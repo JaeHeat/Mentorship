@@ -1337,6 +1337,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const { name = 'My Portfolio', initialBalance = '10000' } = req.body;
 
+      console.log("Creating portfolio with data:", { userId, name, initialBalance });
+
       const portfolio = await storage.createPortfolio({
         userId,
         name,
@@ -1347,10 +1349,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isActive: true,
       });
 
+      console.log("Portfolio created successfully:", portfolio);
       res.json(portfolio);
     } catch (error) {
-      console.error("Error creating portfolio:", error);
-      res.status(500).json({ message: "Failed to create portfolio" });
+      console.error("Error creating portfolio - Full error:", error);
+      console.error("Error stack:", (error as Error).stack);
+      res.status(500).json({ message: "Failed to create portfolio", error: (error as Error).message });
     }
   });
 
