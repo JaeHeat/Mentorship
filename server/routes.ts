@@ -831,6 +831,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
       const currentWeek = Math.floor(daysSinceEnrollment / 7) + 1; // 1-based week number
       
+      // Calculate week number and year for deterministic challenge
+      const now = new Date();
+      const startOfYear = new Date(now.getFullYear(), 0, 1);
+      const dayOfYear = Math.floor((now.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24));
+      const weekNumber = Math.ceil(dayOfYear / 7);
+      const year = now.getFullYear();
+      
       // Get chapters user has access to (completed or unlocked)
       const chapters = await storage.getChaptersByCourse(enrollment.courseId);
       const eligibleChapters = chapters.filter((ch: any) => {
@@ -843,37 +850,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Get quiz questions from eligible chapters
-      const eligibleQuestions: any[] = [];
+      const eligibleQuestionIds: string[] = [];
       for (const chapter of eligibleChapters) {
         const quiz = await storage.getQuizByChapter(chapter.id);
         if (quiz && quiz.isPublished) {
           const questions = await storage.getQuizQuestions(quiz.id);
-          eligibleQuestions.push(...questions.map(q => ({ ...q, chapterWeek: chapter.weekNumber })));
+          eligibleQuestionIds.push(...questions.map(q => q.id));
         }
       }
       
-      if (eligibleQuestions.length < 10) {
+      if (eligibleQuestionIds.length < 10) {
         return res.json(null); // Not enough questions yet
       }
       
-      // Randomly select 10 questions
-      const shuffled = [...eligibleQuestions].sort(() => Math.random() - 0.5);
-      const selectedQuestions = shuffled.slice(0, 10);
+      // Get or create deterministic challenge for this week
+      const challenge = await storage.getOrCreateWeeklyChallengeForWeek(
+        weekNumber,
+        year,
+        eligibleQuestionIds
+      );
       
-      // Generate ephemeral challenge for this user
-      const challenge = {
-        id: `user-${userId}-week-${currentWeek}`,
-        weekNumber: currentWeek,
-        year: new Date().getFullYear(),
-        questionIds: selectedQuestions.map(q => q.id),
-        questions: selectedQuestions, // Include full questions for display
-        xpReward: 500,
-        bonusXPForPerfect: 200,
+      // Fetch the full questions for display
+      const questions = await storage.getQuizQuestionsByIds(challenge.questionIds);
+      
+      // Check if user has already attempted this challenge
+      const existingAttempt = await storage.getUserChallengeAttempt(userId, challenge.id);
+      
+      res.json({
+        ...challenge,
+        questions,
+        currentWeek,
         eligibleWeeks: eligibleChapters.map((ch: any) => ch.weekNumber),
-        isActive: true,
-      };
-      
-      res.json(challenge);
+        hasAttempted: !!existingAttempt,
+        attemptScore: existingAttempt?.score,
+        attemptXP: existingAttempt?.xpEarned,
+      });
     } catch (error) {
       console.error("Error fetching weekly challenge:", error);
       res.status(500).json({ message: "Failed to fetch weekly challenge" });
@@ -944,13 +955,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid attempt data" });
       }
 
-      // Verify challenge belongs to this user
-      const expectedChallengeId = challengeId.startsWith('user-') 
-        ? challengeId 
-        : `user-${userId}-week-${challengeId}`;
-      
-      if (!expectedChallengeId.includes(userId)) {
-        return res.status(403).json({ message: "Unauthorized challenge access" });
+      // Check if user has already attempted this challenge
+      const existingAttempt = await storage.getUserChallengeAttempt(userId, challengeId);
+      if (existingAttempt) {
+        return res.status(400).json({ 
+          message: "You have already completed this weekly challenge",
+          attempt: existingAttempt,
+        });
       }
 
       // Get questions for this challenge
@@ -962,7 +973,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let correctCount = 0;
       for (const questionId of questionIds) {
         const question = questionMap.get(questionId);
-        if (question && answers[questionId] === question.correctOptionIndex) {
+        if (question && answers[questionId] === question.correctAnswer) {
           correctCount++;
         }
       }
@@ -973,29 +984,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bonusXP = 200;
       const xpEarned = isPerfect ? baseXP + bonusXP : baseXP;
 
-      // Award XP directly (since we're not storing these challenges in DB)
-      await storage.awardXP(
-        userId,
-        xpEarned,
-        'weekly_challenge',
-        challengeId,
-        `Weekly Challenge - Score: ${correctCount}/${totalQuestions}`
-      );
-
-      // Return results
-      const result = {
-        id: `attempt-${Date.now()}`,
+      // Save attempt and award XP
+      const attemptData = {
         userId,
         challengeId,
         score: correctCount,
         totalQuestions,
         xpEarned,
         answers,
-        isPerfect,
-        submittedAt: new Date(),
+        completionTimeSeconds: 0, // Can be enhanced with timer tracking
       };
 
-      res.json(result);
+      const attempt = await storage.submitWeeklyChallengeAttempt(attemptData);
+
+      // Return results
+      res.json({
+        ...attempt,
+        isPerfect,
+      });
     } catch (error) {
       console.error("Error submitting weekly challenge attempt:", error);
       res.status(500).json({ message: "Failed to submit attempt" });
