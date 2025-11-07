@@ -5,9 +5,11 @@ import { SiBitcoin } from "react-icons/si";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import type { Course } from "@shared/schema";
+import { useAuth } from "@/hooks/useAuth";
 
 export function HeroSection() {
   const [, setLocation] = useLocation();
+  const { user, isLoading } = useAuth();
 
   const { data: courses } = useQuery<Course[]>({
     queryKey: ['/api/courses'],
@@ -16,7 +18,12 @@ export function HeroSection() {
   const course = courses?.[0];
 
   const handleEnroll = () => {
-    if (course) {
+    if (!course) return;
+    
+    if (!user && !isLoading) {
+      // Redirect to login with return URL to checkout
+      window.location.href = `/api/login?returnTo=${encodeURIComponent(`/checkout?courseId=${course.id}`)}`;
+    } else if (user) {
       setLocation(`/checkout?courseId=${course.id}`);
     }
   };

@@ -24,13 +24,18 @@ export default function Landing() {
   const course = courses?.[0];
 
   const handleEnroll = () => {
-    if (course) {
+    if (!course) return;
+    
+    if (!user) {
+      // Redirect to login with return URL to checkout
+      window.location.href = `/api/login?returnTo=${encodeURIComponent(`/checkout?courseId=${course.id}`)}`;
+    } else {
       setLocation(`/checkout?courseId=${course.id}`);
     }
   };
 
   const handleLogin = () => {
-    window.location.href = '/api/auth/login';
+    window.location.href = '/api/login';
   };
 
   return (

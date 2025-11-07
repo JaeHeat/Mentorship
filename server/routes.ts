@@ -358,7 +358,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       
       // Check if user already has an active enrollment
-      const existingEnrollment = await storage.getEnrollmentByUserAndCourse(userId, courseId);
+      const existingEnrollment = await storage.getEnrollment(userId, courseId);
       if (existingEnrollment && existingEnrollment.status === 'active') {
         return res.status(400).json({ message: "You are already enrolled in this course" });
       }
@@ -415,7 +415,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check if enrollment exists
       const courseId = paymentIntent.metadata.courseId;
-      const enrollment = await storage.getEnrollmentByUserAndCourse(userId, courseId);
+      const enrollment = await storage.getEnrollment(userId, courseId);
 
       if (!enrollment) {
         // Create enrollment if payment succeeded but enrollment doesn't exist

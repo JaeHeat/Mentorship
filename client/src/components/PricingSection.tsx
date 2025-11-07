@@ -3,6 +3,7 @@ import { CheckCircle2, Zap } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import type { Course } from "@shared/schema";
+import { useAuth } from "@/hooks/useAuth";
 
 const features = [
   "12 weeks of premium video content",
@@ -17,6 +18,7 @@ const features = [
 
 export function PricingSection() {
   const [, setLocation] = useLocation();
+  const { user, isLoading } = useAuth();
 
   const { data: courses } = useQuery<Course[]>({
     queryKey: ['/api/courses'],
@@ -25,7 +27,12 @@ export function PricingSection() {
   const course = courses?.[0];
 
   const handleEnroll = () => {
-    if (course) {
+    if (!course) return;
+    
+    if (!user && !isLoading) {
+      // Redirect to login with return URL to checkout
+      window.location.href = `/api/login?returnTo=${encodeURIComponent(`/checkout?courseId=${course.id}`)}`;
+    } else if (user) {
       setLocation(`/checkout?courseId=${course.id}`);
     }
   };

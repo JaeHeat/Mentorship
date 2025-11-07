@@ -90,7 +90,7 @@ export default function Checkout() {
         variant: "destructive",
       });
       setTimeout(() => {
-        window.location.href = '/api/auth/login';
+        window.location.href = `/api/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`;
       }, 1500);
     }
   }, [user, isLoading, toast]);
