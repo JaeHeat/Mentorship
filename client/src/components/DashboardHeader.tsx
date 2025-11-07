@@ -14,6 +14,8 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { XPProgress } from "@/components/XPProgress";
+import type { UserStats } from "@shared/schema";
 
 interface DashboardHeaderProps {
   onMenuClick?: () => void;
@@ -27,6 +29,11 @@ export function DashboardHeader({ onMenuClick }: DashboardHeaderProps) {
     queryKey: ['/api/admin/check'],
     enabled: !!user,
     retry: false,
+  });
+
+  const { data: userStats } = useQuery<UserStats>({
+    queryKey: user?.id ? ['/api/stats', user.id] : ['/api/stats/none'],
+    enabled: !!user?.id,
   });
 
   const handleLogout = () => {
@@ -64,6 +71,17 @@ export function DashboardHeader({ onMenuClick }: DashboardHeaderProps) {
             </div>
           </div>
         </div>
+
+        {userStats && (
+          <div className="hidden lg:block flex-1 max-w-md mx-6">
+            <XPProgress 
+              totalXP={userStats.totalXP} 
+              currentLevel={userStats.currentLevel}
+              size="sm"
+              showTitle={true}
+            />
+          </div>
+        )}
 
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" className="relative" data-testid="button-notifications">
