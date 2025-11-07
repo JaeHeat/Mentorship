@@ -48,7 +48,7 @@ function AppContent() {
   const publicRoutes = ["/", "/checkout", "/enrollment-success"];
   const isPublicRoute = publicRoutes.includes(location);
 
-  if (isLoading) {
+  if (isLoading && !isPublicRoute) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="text-muted-foreground">Loading...</div>
