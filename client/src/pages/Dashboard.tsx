@@ -5,10 +5,64 @@ import { ChapterCard } from "@/components/ChapterCard";
 import { DiscordWidget } from "@/components/DiscordWidget";
 import { ProgressChart } from "@/components/ProgressChart";
 import { ActivityHeatmap } from "@/components/ActivityHeatmap";
-import { TrendingUp, CheckCircle2, Target, Award, Play } from "lucide-react";
+import { TrendingUp, CheckCircle2, Target, Award, Play, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { useLocation } from "wouter";
+import type { Enrollment, Chapter } from "@shared/schema";
 
 export default function Dashboard() {
+  const { user } = useAuth();
+  const [, setLocation] = useLocation();
+
+  const { data: stats, isLoading: statsLoading } = useQuery<{
+    courseProgress: number;
+    lessonsCompleted: number;
+    totalLessons: number;
+    quizScore: number;
+    certificates: number;
+    achievements: number;
+  }>({
+    queryKey: ['/api/dashboard/stats'],
+    enabled: !!user,
+  });
+
+  const { data: enrollments, isLoading: enrollmentsLoading } = useQuery<Enrollment[]>({
+    queryKey: ['/api/enrollments'],
+    enabled: !!user,
+  });
+
+  const { data: chapters, isLoading: chaptersLoading } = useQuery<Array<Chapter & { isUnlocked: boolean; unlockDate: Date }>>({
+    queryKey: ['/api/courses', enrollments?.[0]?.courseId, 'chapters'],
+    enabled: !!user && !!enrollments?.[0]?.courseId,
+  });
+
+  const isLoading = statsLoading || enrollmentsLoading || chaptersLoading;
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4">Please log in to view your dashboard</h2>
+          <Button onClick={() => setLocation('/')} data-testid="button-go-home">
+            Go to Home
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" data-testid="loader-dashboard" />
+      </div>
+    );
+  }
+
+  const userName = user.email?.split('@')[0] || 'Trader';
+
   return (
     <div className="min-h-screen bg-background bg-grid-pattern">
       <DashboardHeader />
@@ -16,7 +70,7 @@ export default function Dashboard() {
       <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
         <div>
           <h2 className="text-3xl font-serif font-bold mb-2">
-            Welcome back, <span className="text-gradient-orange">John</span>!
+            Welcome back, <span className="text-gradient-orange">{userName}</span>!
           </h2>
           <p className="text-muted-foreground">Continue your journey to trading mastery</p>
         </div>
@@ -24,31 +78,31 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatsCard
             title="Course Progress"
-            value="67%"
+            value={`${stats?.courseProgress || 0}%`}
             icon={TrendingUp}
-            description="8 of 12 chapters"
-            sparklineData={[10, 20, 30, 42, 50, 58, 67]}
-            tooltip="Your progress over the past 8 weeks"
+            description={`${Math.floor((stats?.courseProgress || 0) / 8.33)} of 12 chapters`}
+            sparklineData={Array.from({ length: 7 }, (_, i) => Math.floor(((i + 1) / 7) * (stats?.courseProgress || 0)))}
+            tooltip="Your progress over time"
           />
           <StatsCard
             title="Lessons Completed"
-            value="42"
+            value={`${stats?.lessonsCompleted || 0}`}
             icon={CheckCircle2}
-            description="Out of 60 total"
-            sparklineData={[5, 12, 18, 25, 30, 36, 42]}
-            tooltip="Lessons completed each week"
+            description={`Out of ${stats?.totalLessons || 60} total`}
+            sparklineData={Array.from({ length: 7 }, (_, i) => Math.floor(((i + 1) / 7) * (stats?.lessonsCompleted || 0)))}
+            tooltip="Lessons completed over time"
           />
           <StatsCard
             title="Quiz Score"
-            value="85%"
+            value={`${stats?.quizScore || 0}%`}
             icon={Target}
-            description="Average across 8 quizzes"
-            sparklineData={[75, 82, 78, 88, 85, 90, 83, 87]}
+            description={`Average across all quizzes`}
+            sparklineData={[75, 82, 78, 88, 85, 90, 83, stats?.quizScore || 0]}
             tooltip="Quiz performance trend"
           />
           <StatsCard
             title="Certificates"
-            value="0"
+            value={`${stats?.certificates || 0}`}
             icon={Award}
             description="Complete course to earn"
             animated={false}
@@ -63,14 +117,16 @@ export default function Dashboard() {
                 <div className="flex-1">
                   <h3 className="text-2xl font-semibold mb-2">Current Progress</h3>
                   <p className="text-muted-foreground">
-                    You're making great progress! Complete the remaining chapters to earn your certificate.
+                    {stats?.courseProgress === 100 
+                      ? "Congratulations! You've completed the course!" 
+                      : "You're making great progress! Complete the remaining chapters to earn your certificate."}
                   </p>
                 </div>
-                <ProgressCircle percentage={67} size={100} label="" />
+                <ProgressCircle percentage={stats?.courseProgress || 0} size={100} label="" />
               </div>
               <Button data-testid="button-continue-learning" className="glow-orange">
                 <Play className="mr-2 h-5 w-5" />
-                Continue Learning
+                {stats?.courseProgress === 100 ? 'Review Course' : 'Continue Learning'}
               </Button>
             </div>
 
@@ -80,35 +136,28 @@ export default function Dashboard() {
 
             <div>
               <h3 className="text-2xl font-semibold mb-6">Your Chapters</h3>
-              <div className="space-y-4">
-                <ChapterCard
-                  week={8}
-                  title="Market Analysis Deep Dive"
-                  description="Learn on-chain metrics, news trading strategies, and sentiment analysis techniques."
-                  status="available"
-                  lessonCount={6}
-                  duration="58 min"
-                  onClick={() => console.log('Chapter 8 clicked')}
-                />
-                <ChapterCard
-                  week={9}
-                  title="Advanced Trading Techniques"
-                  description="Master scalping, swing trading, and dollar-cost averaging strategies."
-                  status="locked"
-                  lessonCount={7}
-                  duration="1h 12min"
-                  unlockDate="Dec 20"
-                />
-                <ChapterCard
-                  week={10}
-                  title="Portfolio Management"
-                  description="Diversification strategies, rebalancing techniques, and tax considerations."
-                  status="locked"
-                  lessonCount={6}
-                  duration="55 min"
-                  unlockDate="Dec 27"
-                />
-              </div>
+              {chapters && chapters.length > 0 ? (
+                <div className="space-y-4">
+                  {chapters.slice(0, 5).map((chapter) => (
+                    <ChapterCard
+                      key={chapter.id}
+                      week={chapter.weekNumber}
+                      title={chapter.title}
+                      description={chapter.description || ''}
+                      status={chapter.isUnlocked ? 'available' : 'locked'}
+                      lessonCount={5}
+                      duration="50 min"
+                      unlockDate={chapter.isUnlocked ? undefined : new Date(chapter.unlockDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                      onClick={() => chapter.isUnlocked && setLocation(`/chapters/${chapter.id}`)}
+                      data-testid={`chapter-card-${chapter.weekNumber}`}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="glass p-8 rounded-xl text-center">
+                  <p className="text-muted-foreground">No chapters available. Please enroll in a course to get started.</p>
+                </div>
+              )}
             </div>
           </div>
 
