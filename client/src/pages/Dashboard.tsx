@@ -3,6 +3,7 @@ import { StatsCard } from "@/components/StatsCard";
 import { ProgressCircle } from "@/components/ProgressCircle";
 import { ChapterCard } from "@/components/ChapterCard";
 import { DiscordWidget } from "@/components/DiscordWidget";
+import { WeeklyChallengeCard } from "@/components/WeeklyChallengeCard";
 import { ProgressChart } from "@/components/ProgressChart";
 import { ActivityHeatmap } from "@/components/ActivityHeatmap";
 import { TrendingUp, CheckCircle2, Target, Award, Play, Loader2, Trophy, Flame } from "lucide-react";
@@ -41,6 +42,11 @@ export default function Dashboard() {
 
   const { data: userStats } = useQuery<UserStats>({
     queryKey: ['/api/stats', user?.id],
+    enabled: !!user,
+  });
+
+  const { data: weeklyChallenge } = useQuery({
+    queryKey: ['/api/weekly-challenge'],
     enabled: !!user,
   });
 
@@ -205,6 +211,8 @@ export default function Dashboard() {
                 </Button>
               </CardContent>
             </Card>
+
+            <WeeklyChallengeCard challenge={weeklyChallenge} />
 
             <DiscordWidget />
 
