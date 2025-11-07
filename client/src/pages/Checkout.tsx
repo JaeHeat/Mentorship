@@ -5,7 +5,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
-import { Loader2, CheckCircle2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
 if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
   throw new Error('Missing required Stripe key: VITE_STRIPE_PUBLIC_KEY');
@@ -16,7 +17,6 @@ const CheckoutForm = ({ courseId }: { courseId: string }) => {
   const stripe = useStripe();
   const elements = useElements();
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
   const [isProcessing, setIsProcessing] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -75,14 +75,33 @@ export default function Checkout() {
   const [error, setError] = useState("");
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+  const { user, isLoading } = useAuth();
 
   // Get courseId from URL params
   const urlParams = new URLSearchParams(window.location.search);
   const courseId = urlParams.get('courseId');
 
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (!isLoading && !user) {
+      toast({
+        title: "Authentication Required",
+        description: "Please log in to enroll in the course",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = '/api/auth/login';
+      }, 1500);
+    }
+  }, [user, isLoading, toast]);
+
   useEffect(() => {
     if (!courseId) {
       setError("No course selected");
+      return;
+    }
+
+    if (!user) {
       return;
     }
 
@@ -93,14 +112,34 @@ export default function Checkout() {
       })
       .catch((err) => {
         console.error("Error creating payment intent:", err);
-        setError("Failed to initialize checkout");
-        toast({
-          title: "Error",
-          description: "Failed to initialize checkout. Please try again.",
-          variant: "destructive",
-        });
+        if (err.message?.includes("already enrolled")) {
+          toast({
+            title: "Already Enrolled",
+            description: "You are already enrolled in this course. Redirecting to dashboard...",
+          });
+          setTimeout(() => setLocation('/dashboard'), 2000);
+        } else {
+          setError("Failed to initialize checkout");
+          toast({
+            title: "Error",
+            description: "Failed to initialize checkout. Please try again.",
+            variant: "destructive",
+          });
+        }
       });
-  }, [courseId, toast]);
+  }, [courseId, toast, user]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" data-testid="loader-auth" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
 
   if (error) {
     return (

@@ -355,6 +355,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/create-payment-intent", isAuthenticated, async (req: any, res) => {
     try {
       const { courseId } = req.body;
+      const userId = req.user.claims.sub;
+      
+      // Check if user already has an active enrollment
+      const existingEnrollment = await storage.getEnrollmentByUserAndCourse(userId, courseId);
+      if (existingEnrollment && existingEnrollment.status === 'active') {
+        return res.status(400).json({ message: "You are already enrolled in this course" });
+      }
       
       // Get course to verify price
       const course = await storage.getCourse(courseId);
@@ -368,7 +375,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         amount: Math.round(amount * 100), // Convert to cents
         currency: "usd",
         metadata: {
-          userId: req.user.claims.sub,
+          userId: userId,
           courseId: courseId,
         },
       });
@@ -377,6 +384,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error creating payment intent:", error);
       res.status(500).json({ message: "Error creating payment intent: " + error.message });
+    }
+  });
+
+  // Verify payment and enrollment status
+  app.get("/api/verify-payment/:paymentIntentId", isAuthenticated, async (req: any, res) => {
+    try {
+      const { paymentIntentId } = req.params;
+      const userId = req.user.claims.sub;
+
+      // Retrieve the payment intent from Stripe
+      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+
+      if (!paymentIntent) {
+        return res.status(404).json({ message: "Payment not found" });
+      }
+
+      // Verify the payment belongs to the current user
+      if (paymentIntent.metadata.userId !== userId) {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+
+      // Check payment status
+      if (paymentIntent.status !== 'succeeded') {
+        return res.status(400).json({ 
+          message: "Payment not completed", 
+          status: paymentIntent.status 
+        });
+      }
+
+      // Check if enrollment exists
+      const courseId = paymentIntent.metadata.courseId;
+      const enrollment = await storage.getEnrollmentByUserAndCourse(userId, courseId);
+
+      if (!enrollment) {
+        // Create enrollment if payment succeeded but enrollment doesn't exist
+        await storage.createEnrollment({
+          userId,
+          courseId,
+          status: 'active',
+        });
+      }
+
+      res.json({ 
+        success: true, 
+        paymentStatus: paymentIntent.status,
+        enrollmentExists: !!enrollment 
+      });
+    } catch (error: any) {
+      console.error("Error verifying payment:", error);
+      res.status(500).json({ message: "Error verifying payment: " + error.message });
     }
   });
 
