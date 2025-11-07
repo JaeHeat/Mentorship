@@ -19,6 +19,9 @@ import {
   xpTransactions,
   weeklyChallenges,
   weeklyChallengeAttempts,
+  paperTradingPortfolios,
+  paperTradingTransactions,
+  paperTradingHoldings,
   type User,
   type UpsertUser,
   type Course,
@@ -33,6 +36,9 @@ import {
   type Achievement,
   type Assignment,
   type AssignmentSubmission,
+  type PaperTradingPortfolio,
+  type PaperTradingTransaction,
+  type PaperTradingHolding,
   type InsertCourse,
   type InsertChapter,
   type InsertLesson,
@@ -45,6 +51,9 @@ import {
   type InsertAchievement,
   type InsertAssignment,
   type InsertAssignmentSubmission,
+  type InsertPaperTradingPortfolio,
+  type InsertPaperTradingTransaction,
+  type InsertPaperTradingHolding,
   XP_REWARDS,
   calculateLevel,
 } from "@shared/schema";
@@ -152,6 +161,18 @@ export interface IStorage {
   submitWeeklyChallengeAttempt(attempt: any): Promise<any>;
   getOrCreateWeeklyChallengeForWeek(weekNumber: number, year: number, eligibleQuestionIds: string[]): Promise<any>;
   getUserChallengeAttempt(userId: string, challengeId: string): Promise<any | undefined>;
+  
+  // Paper Trading operations
+  createPortfolio(portfolio: InsertPaperTradingPortfolio): Promise<PaperTradingPortfolio>;
+  getPortfolio(id: string): Promise<PaperTradingPortfolio | undefined>;
+  getUserPortfolios(userId: string): Promise<PaperTradingPortfolio[]>;
+  updatePortfolioBalance(portfolioId: string, newBalance: number, newTotalValue: number, returnPercentage: number): Promise<void>;
+  createTransaction(transaction: InsertPaperTradingTransaction): Promise<PaperTradingTransaction>;
+  getPortfolioTransactions(portfolioId: string, limit?: number): Promise<PaperTradingTransaction[]>;
+  getPortfolioHoldings(portfolioId: string): Promise<PaperTradingHolding[]>;
+  getHolding(portfolioId: string, symbol: string): Promise<PaperTradingHolding | undefined>;
+  createOrUpdateHolding(holding: InsertPaperTradingHolding): Promise<PaperTradingHolding>;
+  updateHoldingPrices(holdingId: string, currentPrice: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1394,6 +1415,133 @@ export class DatabaseStorage implements IStorage {
       .limit(1);
 
     return attempt;
+  }
+
+  // Paper Trading operations
+  async createPortfolio(portfolioData: InsertPaperTradingPortfolio): Promise<PaperTradingPortfolio> {
+    const [portfolio] = await db
+      .insert(paperTradingPortfolios)
+      .values(portfolioData)
+      .returning();
+    return portfolio;
+  }
+
+  async getPortfolio(id: string): Promise<PaperTradingPortfolio | undefined> {
+    const [portfolio] = await db
+      .select()
+      .from(paperTradingPortfolios)
+      .where(eq(paperTradingPortfolios.id, id));
+    return portfolio;
+  }
+
+  async getUserPortfolios(userId: string): Promise<PaperTradingPortfolio[]> {
+    return await db
+      .select()
+      .from(paperTradingPortfolios)
+      .where(eq(paperTradingPortfolios.userId, userId))
+      .orderBy(desc(paperTradingPortfolios.createdAt));
+  }
+
+  async updatePortfolioBalance(
+    portfolioId: string,
+    newBalance: number,
+    newTotalValue: number,
+    returnPercentage: number
+  ): Promise<void> {
+    await db
+      .update(paperTradingPortfolios)
+      .set({
+        currentBalance: newBalance.toString(),
+        totalValue: newTotalValue.toString(),
+        returnPercentage: returnPercentage.toString(),
+        updatedAt: new Date(),
+      })
+      .where(eq(paperTradingPortfolios.id, portfolioId));
+  }
+
+  async createTransaction(transactionData: InsertPaperTradingTransaction): Promise<PaperTradingTransaction> {
+    const [transaction] = await db
+      .insert(paperTradingTransactions)
+      .values(transactionData)
+      .returning();
+    return transaction;
+  }
+
+  async getPortfolioTransactions(portfolioId: string, limit: number = 50): Promise<PaperTradingTransaction[]> {
+    return await db
+      .select()
+      .from(paperTradingTransactions)
+      .where(eq(paperTradingTransactions.portfolioId, portfolioId))
+      .orderBy(desc(paperTradingTransactions.createdAt))
+      .limit(limit);
+  }
+
+  async getPortfolioHoldings(portfolioId: string): Promise<PaperTradingHolding[]> {
+    return await db
+      .select()
+      .from(paperTradingHoldings)
+      .where(eq(paperTradingHoldings.portfolioId, portfolioId));
+  }
+
+  async getHolding(portfolioId: string, symbol: string): Promise<PaperTradingHolding | undefined> {
+    const [holding] = await db
+      .select()
+      .from(paperTradingHoldings)
+      .where(
+        and(
+          eq(paperTradingHoldings.portfolioId, portfolioId),
+          eq(paperTradingHoldings.symbol, symbol)
+        )
+      );
+    return holding;
+  }
+
+  async createOrUpdateHolding(holdingData: InsertPaperTradingHolding): Promise<PaperTradingHolding> {
+    const existing = await this.getHolding(holdingData.portfolioId, holdingData.symbol);
+
+    if (existing) {
+      const [updated] = await db
+        .update(paperTradingHoldings)
+        .set({
+          ...holdingData,
+          updatedAt: new Date(),
+        })
+        .where(eq(paperTradingHoldings.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db
+        .insert(paperTradingHoldings)
+        .values(holdingData)
+        .returning();
+      return created;
+    }
+  }
+
+  async updateHoldingPrices(holdingId: string, currentPrice: number): Promise<void> {
+    const [holding] = await db
+      .select()
+      .from(paperTradingHoldings)
+      .where(eq(paperTradingHoldings.id, holdingId));
+
+    if (!holding) return;
+
+    const quantity = parseFloat(holding.quantity);
+    const averageBuyPrice = parseFloat(holding.averageBuyPrice);
+    const currentValue = quantity * currentPrice;
+    const profitLoss = currentValue - (quantity * averageBuyPrice);
+    const profitLossPercentage = ((profitLoss / (quantity * averageBuyPrice)) * 100);
+
+    await db
+      .update(paperTradingHoldings)
+      .set({
+        currentPrice: currentPrice.toString(),
+        currentValue: currentValue.toString(),
+        profitLoss: profitLoss.toString(),
+        profitLossPercentage: profitLossPercentage.toString(),
+        updatedAt: new Date(),
+      })
+      .where(eq(paperTradingHoldings.id, holdingId));
   }
 }
 
