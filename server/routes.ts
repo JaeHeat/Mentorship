@@ -814,6 +814,124 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Weekly Challenge routes
+  app.get('/api/weekly-challenge', isAuthenticated, async (req, res) => {
+    try {
+      const challenge = await storage.getActiveWeeklyChallenge();
+      res.json(challenge || null);
+    } catch (error) {
+      console.error("Error fetching weekly challenge:", error);
+      res.status(500).json({ message: "Failed to fetch weekly challenge" });
+    }
+  });
+
+  app.post('/api/weekly-challenge', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { questionCount = 10, startDate, endDate } = req.body;
+
+      // Get all quizzes with their questions
+      const allQuizzesWithQuestions = await storage.getAllQuizzesWithQuestions();
+      
+      // Build pool from published quizzes only
+      const eligibleQuestions: any[] = [];
+      for (const quizData of allQuizzesWithQuestions) {
+        if (quizData.quiz.isPublished) {
+          const questions = await storage.getQuizQuestions(quizData.quiz.id);
+          eligibleQuestions.push(...questions);
+        }
+      }
+      
+      if (eligibleQuestions.length < questionCount) {
+        return res.status(400).json({ 
+          message: `Not enough eligible questions available. Need ${questionCount}, have ${eligibleQuestions.length}` 
+        });
+      }
+
+      // Randomly select questions
+      const shuffled = [...eligibleQuestions].sort(() => Math.random() - 0.5);
+      const selectedQuestions = shuffled.slice(0, questionCount);
+      const questionIds = selectedQuestions.map((q: any) => q.id);
+
+      // Calculate dates for this week if not provided
+      const now = new Date();
+      const weekStart = startDate ? new Date(startDate) : new Date(now);
+      const weekEnd = endDate ? new Date(endDate) : new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+      // Calculate 1-based week number
+      const startOfYear = new Date(now.getFullYear(), 0, 1);
+      const weekNumber = Math.floor((now.getTime() - startOfYear.getTime()) / (7 * 24 * 60 * 60 * 1000)) + 1;
+
+      const challengeData = {
+        weekNumber,
+        year: now.getFullYear(),
+        questionIds,
+        xpReward: 500,
+        bonusXPForPerfect: 200,
+        startsAt: weekStart,
+        endsAt: weekEnd,
+        isActive: true,
+      };
+
+      const challenge = await storage.createWeeklyChallenge(challengeData);
+      res.json(challenge);
+    } catch (error) {
+      console.error("Error creating weekly challenge:", error);
+      res.status(500).json({ message: "Failed to create weekly challenge" });
+    }
+  });
+
+  app.post('/api/weekly-challenge/attempt', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { challengeId, answers } = req.body;
+
+      if (!challengeId || !answers || typeof answers !== 'object') {
+        return res.status(400).json({ message: "Invalid attempt data" });
+      }
+
+      // Get the challenge to calculate score
+      const challenge = await storage.getActiveWeeklyChallenge();
+      if (!challenge || challenge.id !== challengeId) {
+        return res.status(404).json({ message: "Challenge not found or expired" });
+      }
+
+      // Calculate score
+      let correctCount = 0;
+      const questionIds = challenge.questionIds as string[];
+      
+      // Get questions for this challenge
+      const questions = await storage.getQuizQuestionsByIds(questionIds);
+      const questionMap = new Map(questions.map(q => [q.id, q]));
+
+      for (const questionId of questionIds) {
+        const question = questionMap.get(questionId);
+        if (question && answers[questionId] === question.correctOptionIndex) {
+          correctCount++;
+        }
+      }
+
+      const totalQuestions = questionIds.length;
+      const isPerfect = correctCount === totalQuestions;
+      const xpEarned = isPerfect 
+        ? challenge.xpReward + challenge.bonusXPForPerfect 
+        : challenge.xpReward;
+
+      const attempt = await storage.submitWeeklyChallengeAttempt({
+        userId,
+        challengeId,
+        score: correctCount,
+        totalQuestions,
+        xpEarned,
+        answers,
+      });
+
+      res.json(attempt);
+    } catch (error) {
+      console.error("Error submitting weekly challenge attempt:", error);
+      res.status(500).json({ message: "Failed to submit attempt" });
+    }
+  });
+
   // AI Chatbot route
   app.post('/api/chat', isAuthenticated, async (req, res) => {
     try {

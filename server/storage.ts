@@ -75,6 +75,8 @@ export interface IStorage {
   createQuiz(quiz: InsertQuiz): Promise<Quiz>;
   getQuizQuestions(quizId: string): Promise<QuizQuestion[]>;
   createQuizQuestion(question: InsertQuizQuestion): Promise<QuizQuestion>;
+  getQuizQuestionsByIds(questionIds: string[]): Promise<QuizQuestion[]>;
+  getAllQuizQuestions(): Promise<QuizQuestion[]>;
   
   // Enrollment operations
   getEnrollment(userId: string, courseId: string): Promise<Enrollment | undefined>;
@@ -252,6 +254,18 @@ export class DatabaseStorage implements IStorage {
   async createQuizQuestion(questionData: InsertQuizQuestion): Promise<QuizQuestion> {
     const [question] = await db.insert(quizQuestions).values(questionData).returning();
     return question;
+  }
+
+  async getQuizQuestionsByIds(questionIds: string[]): Promise<QuizQuestion[]> {
+    if (questionIds.length === 0) return [];
+    return await db
+      .select()
+      .from(quizQuestions)
+      .where(sql`${quizQuestions.id} = ANY(${questionIds})`);
+  }
+
+  async getAllQuizQuestions(): Promise<QuizQuestion[]> {
+    return await db.select().from(quizQuestions);
   }
 
   // Enrollment operations
