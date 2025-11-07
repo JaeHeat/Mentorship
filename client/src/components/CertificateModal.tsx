@@ -55,10 +55,10 @@ export function CertificateModal({
 
             <div>
               <h3 className="font-serif text-2xl md:text-3xl font-semibold text-foreground mb-2">
-                Bitcoin Daily Mentorship
+                90 Day Trading Bootcamp
               </h3>
               <p className="text-muted-foreground">
-                90-Day Crypto Trading Mastery Program
+                Bitcoin Daily Trading Group
               </p>
             </div>
 

@@ -171,7 +171,7 @@ export default function Checkout() {
             Complete Your <span className="text-gradient-orange">Enrollment</span>
           </h1>
           <p className="text-muted-foreground">
-            Join the Bitcoin Daily Mentorship and start your 90-day trading journey
+            Join the 90 Day Trading Bootcamp and transform your trading skills
           </p>
         </div>
 
@@ -179,8 +179,8 @@ export default function Checkout() {
           <h2 className="text-xl font-semibold mb-4">Order Summary</h2>
           <div className="flex justify-between items-center py-4 border-t border-white/10">
             <div>
-              <p className="font-semibold">Bitcoin Daily Mentorship - 90 Day Program</p>
-              <p className="text-sm text-muted-foreground">12 weeks of comprehensive training</p>
+              <p className="font-semibold">90 Day Trading Bootcamp</p>
+              <p className="text-sm text-muted-foreground">6 weeks of intensive training</p>
             </div>
             <p className="text-2xl font-bold text-gradient-orange">$997</p>
           </div>

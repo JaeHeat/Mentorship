@@ -34,7 +34,7 @@ export default function Landing() {
             </div>
             <div>
               <h1 className="font-serif text-xl font-bold text-gradient-orange">Bitcoin Daily</h1>
-              <p className="text-xs text-muted-foreground font-mono">Trading Mentorship</p>
+              <p className="text-xs text-muted-foreground font-mono">Trading Group</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -86,10 +86,10 @@ export default function Landing() {
               <h2 className="font-serif text-2xl font-bold text-gradient-orange">Bitcoin Daily</h2>
             </div>
             <p className="text-muted-foreground mb-2">
-              © 2024 Bitcoin Daily Mentorship. All rights reserved.
+              © 2024 Bitcoin Daily Trading Group LLC. All rights reserved.
             </p>
             <p className="text-sm text-muted-foreground font-mono">
-              Master Bitcoin Trading in 90 Days
+              90 Day Trading Bootcamp
             </p>
           </div>
         </footer>
