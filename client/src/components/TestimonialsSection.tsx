@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import student1 from "@assets/generated_images/Student_testimonial_1_18444a95.png";
+import michaelChen from "@assets/generated_images/Michael_Chen_professional_headshot_5b2e6c4b.png";
 import student2 from "@assets/generated_images/Student_testimonial_2_d77ecf66.png";
 import student3 from "@assets/generated_images/Student_testimonial_3_2fd69e2c.png";
 import { Star } from "lucide-react";
@@ -9,7 +9,7 @@ const testimonials = [
   {
     name: "Michael Chen",
     role: "Software Engineer",
-    image: student1,
+    image: michaelChen,
     content: "This course completely changed how I approach trading. The weekly structure kept me accountable, and the community support was invaluable. I'm now confidently managing my own portfolio.",
     rating: 5
   },
