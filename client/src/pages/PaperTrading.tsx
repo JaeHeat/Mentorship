@@ -447,7 +447,7 @@ export default function PaperTrading() {
                 <AlertDescription>
                   <strong>Poor Risk:Reward Setup</strong> - Your potential loss is greater than your potential gain. 
                   Mathematically, you'd need to win more than 50% of your trades just to break even. Professional traders 
-                  aim for at least 1:2 R:R, meaning every winner covers two losses. This setup puts you at a statistical disadvantage.
+                  aim for at least 1:1 R:R, meaning every winner equals every loss. This setup puts you at a statistical disadvantage.
                 </AlertDescription>
               </Alert>
             )}
