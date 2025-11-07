@@ -107,6 +107,17 @@ export interface IStorage {
   getUserAssignmentSubmissions(userId: string): Promise<AssignmentSubmission[]>;
   createAssignmentSubmission(submission: InsertAssignmentSubmission): Promise<AssignmentSubmission>;
   updateAssignmentSubmissionFeedback(id: string, feedback: string, status: string): Promise<AssignmentSubmission>;
+
+  // Admin operations
+  getAllLessonsWithDetails(): Promise<any[]>;
+  updateLesson(id: string, lesson: Partial<InsertLesson>): Promise<Lesson>;
+  deleteLesson(id: string): Promise<void>;
+  getAllChaptersWithDetails(): Promise<any[]>;
+  updateChapter(id: string, chapter: Partial<InsertChapter>): Promise<Chapter>;
+  getAllQuizzesWithQuestions(): Promise<any[]>;
+  updateQuiz(id: string, quiz: Partial<InsertQuiz>): Promise<Quiz>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  getAllUsers(): Promise<User[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -471,6 +482,110 @@ export class DatabaseStorage implements IStorage {
       .where(eq(assignmentSubmissions.id, id))
       .returning();
     return submission;
+  }
+
+  // Admin operations
+  async getAllLessonsWithDetails(): Promise<any[]> {
+    const result = await db
+      .select({
+        lesson: lessons,
+        chapter: chapters,
+      })
+      .from(lessons)
+      .leftJoin(chapters, eq(lessons.chapterId, chapters.id))
+      .orderBy(chapters.orderIndex, lessons.orderIndex);
+    
+    return result.map(r => ({
+      ...r.lesson,
+      chapterTitle: r.chapter?.title,
+      weekNumber: r.chapter?.weekNumber,
+    }));
+  }
+
+  async updateLesson(id: string, lessonData: Partial<InsertLesson>): Promise<Lesson> {
+    const [lesson] = await db
+      .update(lessons)
+      .set(lessonData)
+      .where(eq(lessons.id, id))
+      .returning();
+    return lesson;
+  }
+
+  async deleteLesson(id: string): Promise<void> {
+    await db.delete(lessons).where(eq(lessons.id, id));
+  }
+
+  async getAllChaptersWithDetails(): Promise<any[]> {
+    const result = await db
+      .select({
+        chapter: chapters,
+        course: courses,
+      })
+      .from(chapters)
+      .leftJoin(courses, eq(chapters.courseId, courses.id))
+      .orderBy(chapters.orderIndex);
+    
+    return result.map(r => ({
+      ...r.chapter,
+      courseTitle: r.course?.title,
+    }));
+  }
+
+  async updateChapter(id: string, chapterData: Partial<InsertChapter>): Promise<Chapter> {
+    const [chapter] = await db
+      .update(chapters)
+      .set(chapterData)
+      .where(eq(chapters.id, id))
+      .returning();
+    return chapter;
+  }
+
+  async getAllQuizzesWithQuestions(): Promise<any[]> {
+    const allQuizzes = await db
+      .select({
+        quiz: quizzes,
+        chapter: chapters,
+      })
+      .from(quizzes)
+      .leftJoin(chapters, eq(quizzes.chapterId, chapters.id))
+      .orderBy(chapters.orderIndex);
+
+    const quizzesWithQuestions = await Promise.all(
+      allQuizzes.map(async (q) => {
+        const questions = await db
+          .select()
+          .from(quizQuestions)
+          .where(eq(quizQuestions.quizId, q.quiz.id))
+          .orderBy(quizQuestions.orderIndex);
+        
+        return {
+          ...q.quiz,
+          chapterTitle: q.chapter?.title,
+          weekNumber: q.chapter?.weekNumber,
+          questions,
+        };
+      })
+    );
+
+    return quizzesWithQuestions;
+  }
+
+  async updateQuiz(id: string, quizData: Partial<InsertQuiz>): Promise<Quiz> {
+    const [quiz] = await db
+      .update(quizzes)
+      .set(quizData)
+      .where(eq(quizzes.id, id))
+      .returning();
+    return quiz;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(desc(users.createdAt));
   }
 }
 

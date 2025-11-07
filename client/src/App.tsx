@@ -12,6 +12,7 @@ import Leaderboard from "@/pages/Leaderboard";
 import Lesson from "@/pages/Lesson";
 import Checkout from "@/pages/Checkout";
 import EnrollmentSuccess from "@/pages/EnrollmentSuccess";
+import Admin from "@/pages/Admin";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/lesson" component={Lesson} />
       <Route path="/checkout" component={Checkout} />
       <Route path="/enrollment-success" component={EnrollmentSuccess} />
+      <Route path="/admin" component={Admin} />
       <Route component={NotFound} />
     </Switch>
   );

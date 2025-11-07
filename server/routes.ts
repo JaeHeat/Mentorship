@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import { isAdmin } from "./middleware/isAdmin";
 import { insertEnrollmentSchema, insertLessonProgressSchema, insertQuizAttemptSchema, insertAchievementSchema, insertAssignmentSubmissionSchema } from "@shared/schema";
 import { getChatResponse } from "./ai";
 import Stripe from "stripe";
@@ -795,6 +796,189 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error in chat:", error);
       res.status(500).json({ message: "Failed to get chat response" });
+    }
+  });
+
+  // ========================================
+  // ADMIN ROUTES
+  // ========================================
+
+  // Admin check route
+  app.get('/api/admin/check', isAuthenticated, isAdmin, async (req, res) => {
+    res.json({ isAdmin: true });
+  });
+
+  // Lesson management
+  app.get('/api/admin/lessons', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const lessons = await storage.getAllLessonsWithDetails();
+      res.json(lessons);
+    } catch (error) {
+      console.error("Error fetching lessons:", error);
+      res.status(500).json({ message: "Failed to fetch lessons" });
+    }
+  });
+
+  app.put('/api/admin/lessons/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { title, description, videoUrl, durationMinutes, content, isPublished } = req.body;
+      const updated = await storage.updateLesson(req.params.id, {
+        title,
+        description,
+        videoUrl,
+        durationMinutes,
+        content,
+        isPublished,
+      });
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating lesson:", error);
+      res.status(500).json({ message: "Failed to update lesson" });
+    }
+  });
+
+  app.post('/api/admin/lessons', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { chapterId, title, description, videoUrl, durationMinutes, content, orderIndex } = req.body;
+      const lesson = await storage.createLesson({
+        chapterId,
+        title,
+        description,
+        videoUrl,
+        durationMinutes,
+        content,
+        orderIndex,
+        isPublished: true,
+      });
+      res.json(lesson);
+    } catch (error) {
+      console.error("Error creating lesson:", error);
+      res.status(500).json({ message: "Failed to create lesson" });
+    }
+  });
+
+  app.delete('/api/admin/lessons/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deleteLesson(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting lesson:", error);
+      res.status(500).json({ message: "Failed to delete lesson" });
+    }
+  });
+
+  // Chapter management
+  app.get('/api/admin/chapters', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const chapters = await storage.getAllChaptersWithDetails();
+      res.json(chapters);
+    } catch (error) {
+      console.error("Error fetching chapters:", error);
+      res.status(500).json({ message: "Failed to fetch chapters" });
+    }
+  });
+
+  app.put('/api/admin/chapters/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { title, description, weekNumber, unlockDelayDays, isPublished } = req.body;
+      const updated = await storage.updateChapter(req.params.id, {
+        title,
+        description,
+        weekNumber,
+        unlockDelayDays,
+        isPublished,
+      });
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating chapter:", error);
+      res.status(500).json({ message: "Failed to update chapter" });
+    }
+  });
+
+  app.post('/api/admin/chapters', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { courseId, title, description, weekNumber, unlockDelayDays, orderIndex } = req.body;
+      const chapter = await storage.createChapter({
+        courseId,
+        title,
+        description,
+        weekNumber,
+        unlockDelayDays,
+        orderIndex,
+        isPublished: true,
+      });
+      res.json(chapter);
+    } catch (error) {
+      console.error("Error creating chapter:", error);
+      res.status(500).json({ message: "Failed to create chapter" });
+    }
+  });
+
+  // Quiz management
+  app.get('/api/admin/quizzes', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const quizzes = await storage.getAllQuizzesWithQuestions();
+      res.json(quizzes);
+    } catch (error) {
+      console.error("Error fetching quizzes:", error);
+      res.status(500).json({ message: "Failed to fetch quizzes" });
+    }
+  });
+
+  app.put('/api/admin/quizzes/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { title, description, passingScore } = req.body;
+      const updated = await storage.updateQuiz(req.params.id, {
+        title,
+        description,
+        passingScore,
+      });
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating quiz:", error);
+      res.status(500).json({ message: "Failed to update quiz" });
+    }
+  });
+
+  // User enrollment management (for manually enrolling after strategy calls)
+  app.post('/api/admin/enroll', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { email, courseId } = req.body;
+      
+      // Find user by email
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Check if already enrolled
+      const existing = await storage.getEnrollment(user.id, courseId);
+      if (existing) {
+        return res.status(400).json({ message: "User already enrolled" });
+      }
+
+      // Create enrollment
+      const enrollment = await storage.createEnrollment({
+        userId: user.id,
+        courseId,
+        status: 'active',
+      });
+
+      res.json(enrollment);
+    } catch (error) {
+      console.error("Error enrolling user:", error);
+      res.status(500).json({ message: "Failed to enroll user" });
+    }
+  });
+
+  // Get all users (for enrollment management)
+  app.get('/api/admin/users', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
     }
   });
 
