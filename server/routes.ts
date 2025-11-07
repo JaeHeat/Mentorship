@@ -1012,7 +1012,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI Mentor Chat - Get history
   app.get('/api/ai-mentor/history', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user!.claims.sub;
       const history = await storage.getUserChatHistory(userId, 50);
       
       // Return in reverse order (oldest first) for chat display
@@ -1026,7 +1026,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI Mentor Chat - Send message
   app.post('/api/ai-mentor/chat', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user!.claims.sub;
       const { message } = req.body;
       
       if (!message || typeof message !== 'string') {
