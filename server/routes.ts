@@ -608,6 +608,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ received: true });
   });
 
+  // Dashboard assignments (protected)
+  app.get('/api/dashboard/assignments', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      const enrollments = await storage.getUserEnrollments(userId);
+      if (enrollments.length === 0) {
+        return res.json([]);
+      }
+      
+      const enrollment = enrollments[0];
+      const chapters = await storage.getChaptersByCourse(enrollment.courseId);
+      
+      // Calculate unlock status for each chapter
+      const daysSinceEnrollment = Math.floor(
+        (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
+      );
+      
+      // Filter unlocked chapters
+      const unlockedChapters = chapters.filter(
+        chapter => daysSinceEnrollment >= chapter.unlockDelayDays
+      );
+      
+      // Get assignments for unlocked chapters
+      const chaptersWithAssignments = await Promise.all(
+        unlockedChapters.map(async (chapter) => {
+          const assignments = await storage.getAssignmentsByChapter(chapter.id);
+          
+          // Get user submissions
+          const userSubmissions = await storage.getUserAssignmentSubmissions(userId);
+          const submissionMap = new Map(userSubmissions.map(s => [s.assignmentId, s]));
+          
+          // Add submission and due date info
+          const assignmentsWithStatus = assignments.map(assignment => ({
+            ...assignment,
+            submission: submissionMap.get(assignment.id) || null,
+            dueDate: new Date(
+              enrollment.enrolledAt.getTime() + 
+              (chapter.unlockDelayDays + assignment.dueAfterUnlockDays) * 24 * 60 * 60 * 1000
+            )
+          }));
+          
+          return {
+            ...chapter,
+            assignments: assignmentsWithStatus
+          };
+        })
+      );
+      
+      // Filter chapters that have assignments
+      const chaptersWithActualAssignments = chaptersWithAssignments.filter(
+        chapter => chapter.assignments.length > 0
+      );
+      
+      res.json(chaptersWithActualAssignments);
+    } catch (error) {
+      console.error("Error fetching dashboard assignments:", error);
+      res.status(500).json({ message: "Failed to fetch assignments" });
+    }
+  });
+
   // Dashboard stats (protected)
   app.get('/api/dashboard/stats', isAuthenticated, async (req: any, res) => {
     try {

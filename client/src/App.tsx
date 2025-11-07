@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
+import Assignments from "@/pages/Assignments";
 import Lesson from "@/pages/Lesson";
 import Checkout from "@/pages/Checkout";
 import EnrollmentSuccess from "@/pages/EnrollmentSuccess";
@@ -16,6 +17,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Landing} />
       <Route path="/dashboard" component={Dashboard} />
+      <Route path="/assignments" component={Assignments} />
       <Route path="/lesson" component={Lesson} />
       <Route path="/checkout" component={Checkout} />
       <Route path="/enrollment-success" component={EnrollmentSuccess} />
