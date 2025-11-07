@@ -20,6 +20,8 @@ Preferred communication style: Simple, everyday language.
 - `/` - Landing page with course marketing
 - `/dashboard` - Student dashboard showing progress and chapters
 - `/lesson` - Individual lesson viewer with video and quizzes
+- `/leaderboard` - Gamification leaderboards with three ranking categories
+- `/assignments` - Assignment submission and tracking interface
 - `/checkout` - Stripe payment integration
 - `/enrollment-success` - Post-payment confirmation
 
@@ -56,8 +58,11 @@ Preferred communication style: Simple, everyday language.
   - `quizzes` & `quiz_questions` - Assessment content
   - `enrollments` - User-course relationships with enrollment date tracking
   - `lesson_progress` - Completion tracking per lesson
-  - `quiz_attempts` - Quiz scoring history
+  - `quiz_attempts` - Quiz scoring history with completion_time_seconds for speed tracking
+  - `user_stats` - Gamification metrics (streaks, quiz scores, consistency)
   - `achievements` - Gamification badges
+  - `assignments` - Homework assignments linked to lessons
+  - `assignment_submissions` - Student assignment submissions with status tracking
   - `sessions` - PostgreSQL-backed session storage
 
 **Storage Pattern**: Repository pattern abstracted through `storage.ts` interface (IStorage) providing CRUD operations for all entities. This allows for potential future database swaps without changing business logic.
@@ -69,6 +74,10 @@ Preferred communication style: Simple, everyday language.
 - `/api/dashboard/*` - Aggregated stats and progress data
 - `/api/lessons/*` - Lesson content and progress updates
 - `/api/quizzes/*` - Quiz attempts and scoring
+- `/api/assignments/*` - Assignment submission and retrieval
+- `/api/leaderboard/*` - Gamification leaderboards (quiz scores, speed, consistency)
+- `/api/stats/:userId` - User statistics and streak tracking
+- `/api/chat` - AI chatbot conversation endpoint
 - `/api/stripe/*` - Payment processing webhooks
 - `/api/verify-payment/*` - Payment verification after checkout
 
@@ -93,6 +102,12 @@ Preferred communication style: Simple, everyday language.
 - `openid-client` - OIDC protocol implementation
 - `passport` - Authentication middleware
 - Environment variables: `ISSUER_URL` (defaults to https://replit.com/oidc), `REPL_ID`, `SESSION_SECRET`
+
+**AI Integration**: OpenAI GPT-4o-mini via Replit AI Integrations
+- `openai` - Official OpenAI SDK for chat completions
+- Environment variables: `AI_INTEGRATIONS_OPENAI_API_KEY`, `AI_INTEGRATIONS_OPENAI_BASE_URL`
+- Server module: `server/ai.ts` handles chat logic with trading mentor personality
+- Model configuration: GPT-4o-mini, max_tokens: 500, temperature: 0.7
 
 **Third-Party UI Libraries**:
 - `canvas-confetti` - Celebration animations on achievements/completions
@@ -144,3 +159,30 @@ Preferred communication style: Simple, everyday language.
 - **Choice**: Repository pattern with storage abstraction vs. direct Drizzle queries in routes
 - **Rationale**: Cleaner separation of concerns, easier testing, potential for caching layer insertion
 - **Implementation**: `IStorage` interface in `storage.ts` with all data access methods
+
+## Recent Changes (November 2025)
+
+### Gamification System
+**Implemented**: Complete leaderboard and streak tracking system
+- **Leaderboard Page**: Three-tab interface showing Quiz Scores, Speed Runs, and Consistency rankings
+- **Speed Tracking**: Quiz attempts now record completion_time_seconds for speed competitions
+- **User Stats**: New table tracks current_streak, longest_streak, total_points, consistency_score
+- **Dashboard Integration**: Streak card and leaderboard navigation added to student dashboard
+- **API Endpoints**: `/api/leaderboard/quiz-scores`, `/api/leaderboard/speed`, `/api/leaderboard/consistency`
+- **Bug Fix**: Corrected SQL query in speed leaderboard (removed misplaced desc() in WHERE clause)
+
+### AI Chatbot Assistant
+**Implemented**: Floating chatbot widget with OpenAI integration
+- **Component**: `ChatbotWidget.tsx` - bottom-right floating interface with conversation UI
+- **Integration**: Replit AI Integrations for zero-config OpenAI access (billing via Replit credits)
+- **Personality**: Trading mentor with Bitcoin expertise, encouraging educational tone
+- **Features**: Real-time chat, message history, loading states, auto-scroll
+- **API**: POST `/api/chat` endpoint handles conversation context and GPT-4o-mini responses
+- **UX**: Glass morphism styled card, responsive design, keyboard shortcuts (Enter to send)
+
+### Assignments System
+**Previously Implemented**: Full homework submission workflow
+- **Database**: assignments and assignment_submissions tables
+- **UI**: Modal-based submission interface with status tracking
+- **API**: `/api/assignments/:assignmentId/submit` for text submissions
+- **Integration**: Linked to lessons for contextual homework delivery
