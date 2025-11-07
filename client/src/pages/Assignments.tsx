@@ -27,10 +27,12 @@ export default function Assignments() {
   const [selectedAssignment, setSelectedAssignment] = useState<AssignmentWithSubmission | null>(null);
   const [submissionContent, setSubmissionContent] = useState("");
 
-  const { data: enrollment } = useQuery({
-    queryKey: ['/api/enrollments/user'],
+  const { data: enrollments } = useQuery<any[]>({
+    queryKey: ['/api/enrollments'],
     enabled: !!user,
   });
+  
+  const enrollment = enrollments?.[0];
 
   const { data: chaptersWithAssignments, isLoading } = useQuery<ChapterWithAssignments[]>({
     queryKey: ['/api/dashboard/assignments'],
@@ -39,7 +41,7 @@ export default function Assignments() {
 
   const submitMutation = useMutation({
     mutationFn: async ({ assignmentId, content }: { assignmentId: string; content: string }) => {
-      return await apiRequest(`/api/assignments/${assignmentId}/submit`, 'POST', { content });
+      return await apiRequest('POST', `/api/assignments/${assignmentId}/submit`, { content });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard/assignments'] });

@@ -614,27 +614,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       
       const enrollments = await storage.getUserEnrollments(userId);
+      console.log(`[Assignments] User ${userId} has ${enrollments.length} enrollments`);
       if (enrollments.length === 0) {
         return res.json([]);
       }
       
       const enrollment = enrollments[0];
+      console.log(`[Assignments] Enrollment courseId: ${enrollment.courseId}`);
       const chapters = await storage.getChaptersByCourse(enrollment.courseId);
+      console.log(`[Assignments] Found ${chapters.length} chapters for course`);
       
       // Calculate unlock status for each chapter
+      const enrolledAtDate = new Date(enrollment.enrolledAt);
       const daysSinceEnrollment = Math.floor(
-        (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
+        (Date.now() - enrolledAtDate.getTime()) / (1000 * 60 * 60 * 24)
       );
+      console.log(`[Assignments] Days since enrollment: ${daysSinceEnrollment}`);
       
       // Filter unlocked chapters
       const unlockedChapters = chapters.filter(
         chapter => daysSinceEnrollment >= chapter.unlockDelayDays
       );
+      console.log(`[Assignments] Unlocked chapters: ${unlockedChapters.length}/${chapters.length}`);
       
       // Get assignments for unlocked chapters
       const chaptersWithAssignments = await Promise.all(
         unlockedChapters.map(async (chapter) => {
           const assignments = await storage.getAssignmentsByChapter(chapter.id);
+          console.log(`[Assignments] Chapter ${chapter.weekNumber} has ${assignments.length} assignments`);
           
           // Get user submissions
           const userSubmissions = await storage.getUserAssignmentSubmissions(userId);
@@ -645,7 +652,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             ...assignment,
             submission: submissionMap.get(assignment.id) || null,
             dueDate: new Date(
-              enrollment.enrolledAt.getTime() + 
+              enrolledAtDate.getTime() + 
               (chapter.unlockDelayDays + assignment.dueAfterUnlockDays) * 24 * 60 * 60 * 1000
             )
           }));
