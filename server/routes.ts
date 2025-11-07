@@ -464,12 +464,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (userId && courseId) {
         try {
-          // Create enrollment
-          await storage.createEnrollment({
-            userId,
-            courseId,
-            status: 'active',
-          });
+          // Check if enrollment already exists to avoid duplicates
+          const existing = await storage.getEnrollment(userId, courseId);
+          if (!existing) {
+            // Create enrollment only if it doesn't exist
+            await storage.createEnrollment({
+              userId,
+              courseId,
+              status: 'active',
+            });
+            console.log(`Created enrollment for user ${userId} in course ${courseId} via webhook`);
+          } else {
+            console.log(`Enrollment already exists for user ${userId} in course ${courseId}, skipping`);
+          }
         } catch (error) {
           console.error('Error creating enrollment:', error);
         }
