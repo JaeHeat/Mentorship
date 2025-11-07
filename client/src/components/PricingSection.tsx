@@ -1,5 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, Zap } from "lucide-react";
+import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import type { Course } from "@shared/schema";
 
 const features = [
   "12 weeks of premium video content",
@@ -13,6 +16,20 @@ const features = [
 ];
 
 export function PricingSection() {
+  const [, setLocation] = useLocation();
+
+  const { data: courses } = useQuery<Course[]>({
+    queryKey: ['/api/courses'],
+  });
+
+  const course = courses?.[0];
+
+  const handleEnroll = () => {
+    if (course) {
+      setLocation(`/checkout?courseId=${course.id}`);
+    }
+  };
+
   return (
     <section className="py-24 px-6 lg:px-8 relative">
       <div className="absolute inset-0 bg-grid-pattern" />
@@ -39,7 +56,7 @@ export function PricingSection() {
                 <span className="text-sm font-medium text-primary">Limited Time Offer - 50% Off</span>
               </div>
               <div className="flex items-baseline justify-center gap-3 mb-3">
-                <span className="font-mono text-6xl md:text-7xl font-bold text-gradient-orange">$997</span>
+                <span className="font-mono text-6xl md:text-7xl font-bold text-gradient-orange">${course?.price || '997'}</span>
                 <span className="text-2xl text-muted-foreground line-through">$1,997</span>
               </div>
               <p className="text-muted-foreground">One-time payment • Lifetime access • No subscriptions</p>
@@ -49,6 +66,7 @@ export function PricingSection() {
               size="lg"
               className="w-full md:w-auto text-lg px-16 h-16 mb-12 glow-orange font-semibold"
               data-testid="button-enroll-pricing"
+              onClick={handleEnroll}
             >
               Start Learning Now
             </Button>

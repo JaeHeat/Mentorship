@@ -8,8 +8,31 @@ import { FAQSection } from "@/components/FAQSection";
 import { FadeInSection } from "@/components/FadeInSection";
 import { Button } from "@/components/ui/button";
 import { SiBitcoin } from "react-icons/si";
+import { useLocation } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
+import type { Course } from "@shared/schema";
 
 export default function Landing() {
+  const [, setLocation] = useLocation();
+  const { user } = useAuth();
+
+  const { data: courses } = useQuery<Course[]>({
+    queryKey: ['/api/courses'],
+  });
+
+  const course = courses?.[0];
+
+  const handleEnroll = () => {
+    if (course) {
+      setLocation(`/checkout?courseId=${course.id}`);
+    }
+  };
+
+  const handleLogin = () => {
+    window.location.href = '/api/auth/login';
+  };
+
   return (
     <div className="min-h-screen">
       <nav className="fixed top-0 left-0 right-0 z-50 glass-strong border-b border-white/10 backdrop-blur-xl">
@@ -24,10 +47,16 @@ export default function Landing() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="ghost" data-testid="button-login" className="hidden md:inline-flex">
-              Log In
-            </Button>
-            <Button data-testid="button-enroll-nav" className="glow-orange">
+            {user ? (
+              <Button onClick={() => setLocation('/dashboard')} data-testid="button-dashboard" className="hidden md:inline-flex">
+                Dashboard
+              </Button>
+            ) : (
+              <Button variant="ghost" onClick={handleLogin} data-testid="button-login" className="hidden md:inline-flex">
+                Log In
+              </Button>
+            )}
+            <Button onClick={handleEnroll} data-testid="button-enroll-nav" className="glow-orange">
               Enroll Now
             </Button>
           </div>

@@ -2,8 +2,25 @@ import { Button } from "@/components/ui/button";
 import heroImage from "@assets/generated_images/Dark_trading_terminal_hero_24d5b81f.png";
 import { ArrowRight, TrendingUp, Zap } from "lucide-react";
 import { SiBitcoin } from "react-icons/si";
+import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import type { Course } from "@shared/schema";
 
 export function HeroSection() {
+  const [, setLocation] = useLocation();
+
+  const { data: courses } = useQuery<Course[]>({
+    queryKey: ['/api/courses'],
+  });
+
+  const course = courses?.[0];
+
+  const handleEnroll = () => {
+    if (course) {
+      setLocation(`/checkout?courseId=${course.id}`);
+    }
+  };
+
   return (
     <section className="relative min-h-[85vh] flex items-center justify-center overflow-hidden bg-grid-pattern">
       <div
@@ -34,6 +51,7 @@ export function HeroSection() {
             size="lg"
             className="text-lg px-10 h-14 glow-orange"
             data-testid="button-enroll"
+            onClick={handleEnroll}
           >
             <TrendingUp className="mr-2 h-5 w-5" />
             Start Learning
@@ -43,6 +61,7 @@ export function HeroSection() {
             variant="outline"
             className="text-lg px-10 h-14 glass border-secondary/50"
             data-testid="button-preview"
+            onClick={() => document.getElementById('curriculum')?.scrollIntoView({ behavior: 'smooth' })}
           >
             Watch Demo
             <ArrowRight className="ml-2 h-5 w-5" />
