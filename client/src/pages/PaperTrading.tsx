@@ -71,7 +71,6 @@ export default function PaperTrading() {
       symbol: string;
       type: "buy" | "sell";
       quantity: string;
-      pricePerUnit: string;
     }) => {
       return await apiRequest("/api/paper-trading/trade", "POST", data);
     },
@@ -101,18 +100,11 @@ export default function PaperTrading() {
       return;
     }
 
-    const selectedPrice = prices?.find(p => p.symbol === selectedSymbol);
-    if (!selectedPrice) {
-      toast({ title: "Price not available", variant: "destructive" });
-      return;
-    }
-
     tradeMutation.mutate({
       portfolioId: selectedPortfolioId,
       symbol: selectedSymbol,
       type: tradeType,
       quantity,
-      pricePerUnit: selectedPrice.currentPrice.toString(),
     });
   };
 

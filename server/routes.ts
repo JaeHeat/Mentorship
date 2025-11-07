@@ -1386,14 +1386,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/paper-trading/trade', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { portfolioId, symbol, type, quantity, pricePerUnit } = req.body;
+      const { portfolioId, symbol, type, quantity } = req.body;
 
-      if (!portfolioId || !symbol || !type || !quantity || !pricePerUnit) {
+      if (!portfolioId || !symbol || !type || !quantity) {
         return res.status(400).json({ message: "Missing required fields" });
       }
 
       if (type !== 'buy' && type !== 'sell') {
         return res.status(400).json({ message: "Type must be 'buy' or 'sell'" });
+      }
+
+      // Validate quantity is numeric and positive
+      const quantityNum = parseFloat(quantity);
+      if (isNaN(quantityNum) || quantityNum <= 0) {
+        return res.status(400).json({ message: "Quantity must be a positive number" });
       }
 
       const portfolio = await storage.getPortfolio(portfolioId);
@@ -1405,6 +1411,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
+      // Fetch current price from CoinGecko (server-side) to prevent price manipulation
+      const currentPrice = await cryptoPriceService.getPrice(symbol);
+      if (!currentPrice) {
+        return res.status(400).json({ message: "Unable to fetch current price for this asset" });
+      }
+
+      const pricePerUnit = currentPrice.currentPrice.toString();
       const totalAmount = parseFloat(quantity) * parseFloat(pricePerUnit);
       const currentBalance = parseFloat(portfolio.currentBalance);
 
