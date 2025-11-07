@@ -18,7 +18,7 @@ export function ChatbotWidget() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Hey there! I'm your Bitcoin trading mentor. Ask me anything about trading, the course, or how to improve your skills!",
+      content: "Hey there! I'm Josh AI, your Bitcoin trading mentor. Ask me anything about trading, the course, or how to improve your skills!",
     },
   ]);
   const [input, setInput] = useState("");
@@ -111,7 +111,7 @@ export function ChatbotWidget() {
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 border-b">
         <CardTitle className="flex items-center gap-2 text-lg">
           <Bot className="w-5 h-5 text-primary" />
-          Trading Mentor
+          Josh AI
         </CardTitle>
         <Button
           variant="ghost"
@@ -132,8 +132,8 @@ export function ChatbotWidget() {
             >
               {message.role === "assistant" && (
                 <Avatar className="w-8 h-8 flex-shrink-0">
-                  <AvatarFallback className="bg-primary text-primary-foreground">
-                    <Bot className="w-4 h-4" />
+                  <AvatarFallback className="bg-primary text-primary-foreground font-bold text-xs">
+                    JA
                   </AvatarFallback>
                 </Avatar>
               )}
@@ -151,8 +151,8 @@ export function ChatbotWidget() {
           {chatMutation.isPending && (
             <div className="flex gap-3 justify-start">
               <Avatar className="w-8 h-8 flex-shrink-0">
-                <AvatarFallback className="bg-primary text-primary-foreground">
-                  <Bot className="w-4 h-4" />
+                <AvatarFallback className="bg-primary text-primary-foreground font-bold text-xs">
+                  JA
                 </AvatarFallback>
               </Avatar>
               <div className="rounded-lg px-4 py-2 bg-accent">
