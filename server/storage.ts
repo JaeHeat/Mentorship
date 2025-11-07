@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql, isNotNull } from "drizzle-orm";
 import {
   users,
   courses,
@@ -390,7 +390,7 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(quizzes, eq(quizAttempts.quizId, quizzes.id))
       .where(and(
         eq(quizAttempts.passed, true),
-        desc(quizAttempts.completionTimeSeconds)
+        isNotNull(quizAttempts.completionTimeSeconds)
       ))
       .orderBy(quizAttempts.completionTimeSeconds)
       .limit(limit);

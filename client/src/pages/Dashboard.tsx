@@ -181,7 +181,7 @@ export default function Dashboard() {
                   <div className="text-6xl font-bold text-gradient-orange mb-2">
                     {userStats?.currentStreak || 0}
                   </div>
-                  <p className="text-muted-foreground mb-4">Day Streak 🔥</p>
+                  <p className="text-muted-foreground mb-4">Day Streak</p>
                   {userStats?.longestStreak && userStats.longestStreak > 0 && (
                     <p className="text-sm text-muted-foreground">
                       Best: {userStats.longestStreak} days

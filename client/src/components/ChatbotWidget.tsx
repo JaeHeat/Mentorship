@@ -17,7 +17,7 @@ export function ChatbotWidget() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Hey! 👋 I'm your Bitcoin trading mentor. Ask me anything about trading, the course, or how to improve your skills!",
+      content: "Hey there! I'm your Bitcoin trading mentor. Ask me anything about trading, the course, or how to improve your skills!",
     },
   ]);
   const [input, setInput] = useState("");
