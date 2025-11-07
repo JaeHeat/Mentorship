@@ -34,7 +34,10 @@ export default function PaperTrading() {
   const [selectedPortfolioId, setSelectedPortfolioId] = useState<string | null>(null);
   const [selectedSymbol, setSelectedSymbol] = useState<string>("");
   const [tradeType, setTradeType] = useState<"buy" | "sell">("buy");
-  const [quantity, setQuantity] = useState("");
+  const [entryPrice, setEntryPrice] = useState("");
+  const [stopLoss, setStopLoss] = useState("");
+  const [takeProfit, setTakeProfit] = useState("");
+  const [riskPercent, setRiskPercent] = useState("1");
   const [showCreatePortfolio, setShowCreatePortfolio] = useState(false);
 
   const { data: portfolios, isLoading: loadingPortfolios } = useQuery<PaperTradingPortfolio[]>({
@@ -94,9 +97,64 @@ export default function PaperTrading() {
     }
   }, [portfolios, selectedPortfolioId]);
 
+  // Auto-populate entry price with current market price
+  useEffect(() => {
+    if (selectedSymbol && prices) {
+      const price = prices.find(p => p.symbol === selectedSymbol);
+      if (price && !entryPrice) {
+        setEntryPrice(price.currentPrice.toString());
+      }
+    }
+  }, [selectedSymbol, prices]);
+
+  // Calculate position size based on risk management
+  const calculatePositionSize = () => {
+    if (!portfolio || !entryPrice || !stopLoss || !riskPercent) {
+      return 0;
+    }
+
+    const entry = parseFloat(entryPrice);
+    const sl = parseFloat(stopLoss);
+    const risk = parseFloat(riskPercent);
+
+    if (isNaN(entry) || isNaN(sl) || isNaN(risk) || sl === entry) {
+      return 0;
+    }
+
+    const balance = parseFloat(portfolio.currentBalance);
+    const riskAmount = balance * (risk / 100);
+    const distanceToSL = Math.abs(entry - sl);
+    const positionSize = riskAmount / distanceToSL;
+
+    return positionSize;
+  };
+
+  const positionSize = calculatePositionSize();
+  const riskAmount = portfolio ? parseFloat(portfolio.currentBalance) * (parseFloat(riskPercent || "0") / 100) : 0;
+  
+  // Calculate Risk:Reward ratio
+  const calculateRR = () => {
+    if (!entryPrice || !stopLoss || !takeProfit) return null;
+    
+    const entry = parseFloat(entryPrice);
+    const sl = parseFloat(stopLoss);
+    const tp = parseFloat(takeProfit);
+    
+    if (isNaN(entry) || isNaN(sl) || isNaN(tp)) return null;
+    
+    const risk = Math.abs(entry - sl);
+    const reward = Math.abs(tp - entry);
+    
+    if (risk === 0) return null;
+    
+    return reward / risk;
+  };
+
+  const rrRatio = calculateRR();
+
   const handleTrade = () => {
-    if (!selectedPortfolioId || !selectedSymbol || !quantity) {
-      toast({ title: "Please fill in all fields", variant: "destructive" });
+    if (!selectedPortfolioId || !selectedSymbol || positionSize <= 0) {
+      toast({ title: "Please fill in all fields correctly", variant: "destructive" });
       return;
     }
 
@@ -104,7 +162,7 @@ export default function PaperTrading() {
       portfolioId: selectedPortfolioId,
       symbol: selectedSymbol,
       type: tradeType,
-      quantity,
+      quantity: positionSize.toFixed(8),
     });
   };
 
@@ -156,7 +214,7 @@ export default function PaperTrading() {
   }
 
   const selectedPrice = prices?.find(p => p.symbol === selectedSymbol);
-  const totalCost = selectedPrice && quantity ? parseFloat(quantity) * selectedPrice.currentPrice : 0;
+  const totalCost = selectedPrice && positionSize > 0 ? positionSize * selectedPrice.currentPrice : 0;
 
   return (
     <div className="container mx-auto p-6 max-w-7xl space-y-6">
@@ -259,14 +317,14 @@ export default function PaperTrading() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card data-testid="card-trading-interface">
           <CardHeader>
-            <CardTitle>Trade Crypto</CardTitle>
-            <CardDescription>Buy or sell cryptocurrencies</CardDescription>
+            <CardTitle>Trade Journal</CardTitle>
+            <CardDescription>Plan your trade with risk management</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Tabs value={tradeType} onValueChange={(v) => setTradeType(v as "buy" | "sell")}>
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="buy" data-testid="tab-buy">Buy</TabsTrigger>
-                <TabsTrigger value="sell" data-testid="tab-sell">Sell</TabsTrigger>
+                <TabsTrigger value="buy" data-testid="tab-buy">Long</TabsTrigger>
+                <TabsTrigger value="sell" data-testid="tab-sell">Short</TabsTrigger>
               </TabsList>
             </Tabs>
 
@@ -291,52 +349,102 @@ export default function PaperTrading() {
               </Select>
             </div>
 
-            {selectedPrice && (
-              <div className="rounded-md bg-muted p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">{selectedPrice.name}</span>
-                  <Badge variant={selectedPrice.priceChangePercentage24h >= 0 ? "default" : "destructive"}>
-                    {formatPercentage(selectedPrice.priceChangePercentage24h)}
-                  </Badge>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Current Price</span>
-                  <span className="text-lg font-bold">{formatCurrency(selectedPrice.currentPrice)}</span>
-                </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="entry">Entry Price</Label>
+                <Input
+                  id="entry"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={entryPrice}
+                  onChange={(e) => setEntryPrice(e.target.value)}
+                  data-testid="input-entry-price"
+                />
               </div>
-            )}
 
-            <div className="space-y-2">
-              <Label htmlFor="quantity">Quantity</Label>
-              <Input
-                id="quantity"
-                type="number"
-                step="0.00000001"
-                placeholder="0.00"
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-                data-testid="input-quantity"
-              />
+              <div className="space-y-2">
+                <Label htmlFor="risk">Risk %</Label>
+                <Input
+                  id="risk"
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  max="100"
+                  placeholder="1.0"
+                  value={riskPercent}
+                  onChange={(e) => setRiskPercent(e.target.value)}
+                  data-testid="input-risk-percent"
+                />
+              </div>
             </div>
 
-            {totalCost > 0 && (
-              <div className="rounded-md border p-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="sl">Stop Loss</Label>
+                <Input
+                  id="sl"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={stopLoss}
+                  onChange={(e) => setStopLoss(e.target.value)}
+                  data-testid="input-stop-loss"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="tp">Take Profit</Label>
+                <Input
+                  id="tp"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={takeProfit}
+                  onChange={(e) => setTakeProfit(e.target.value)}
+                  data-testid="input-take-profit"
+                />
+              </div>
+            </div>
+
+            {positionSize > 0 && (
+              <div className="rounded-md bg-muted p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Total {tradeType === "buy" ? "Cost" : "Proceeds"}</span>
-                  <span className="text-lg font-bold" data-testid="text-total-cost">
+                  <span className="text-sm font-medium">Position Size</span>
+                  <span className="text-lg font-bold" data-testid="text-position-size">
+                    {positionSize.toFixed(8)} {selectedSymbol}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Total Cost</span>
+                  <span className="font-semibold" data-testid="text-total-cost">
                     {formatCurrency(totalCost)}
                   </span>
                 </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Risk Amount</span>
+                  <span className="font-semibold text-destructive" data-testid="text-risk-amount">
+                    {formatCurrency(riskAmount)}
+                  </span>
+                </div>
+                {rrRatio !== null && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Risk:Reward</span>
+                    <Badge variant={rrRatio >= 2 ? "default" : "secondary"} data-testid="text-rr-ratio">
+                      1:{rrRatio.toFixed(2)}
+                    </Badge>
+                  </div>
+                )}
               </div>
             )}
 
             <Button
               className="w-full"
               onClick={handleTrade}
-              disabled={!selectedSymbol || !quantity || tradeMutation.isPending}
+              disabled={!selectedSymbol || positionSize <= 0 || tradeMutation.isPending}
               data-testid="button-execute-trade"
             >
-              {tradeMutation.isPending ? "Processing..." : `${tradeType === "buy" ? "Buy" : "Sell"} ${selectedSymbol || "Asset"}`}
+              {tradeMutation.isPending ? "Processing..." : `Execute ${tradeType === "buy" ? "Long" : "Short"} Trade`}
             </Button>
           </CardContent>
         </Card>
