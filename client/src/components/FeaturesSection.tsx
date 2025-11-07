@@ -1,4 +1,3 @@
-import { Card } from "@/components/ui/card";
 import { Video, FileText, Trophy, Users, Clock, BarChart3 } from "lucide-react";
 
 const features = [
@@ -36,26 +35,34 @@ const features = [
 
 export function FeaturesSection() {
   return (
-    <section className="py-24 px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
+    <section className="py-24 px-6 lg:px-8 bg-grid-pattern relative">
+      <div className="absolute inset-0 bg-gradient-to-b from-background via-transparent to-background" />
+      
+      <div className="max-w-7xl mx-auto relative z-10">
         <div className="text-center mb-16">
           <h2 className="font-serif text-4xl md:text-5xl font-bold mb-4">
-            Everything You Need to Succeed
+            Everything You Need to <span className="text-gradient-orange">Succeed</span>
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Our comprehensive platform provides all the tools and resources for your trading education
+            Comprehensive platform with institutional-grade tools and resources
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {features.map((feature, index) => (
-            <Card key={index} className="p-8 hover-elevate" data-testid={`card-feature-${index}`}>
-              <feature.icon className="h-12 w-12 text-primary mb-4" />
-              <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
+            <div
+              key={index}
+              className="glass p-8 rounded-xl hover-elevate border-glow group"
+              data-testid={`card-feature-${index}`}
+            >
+              <div className="w-14 h-14 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:glow-orange transition-all">
+                <feature.icon className="h-7 w-7 text-primary" />
+              </div>
+              <h3 className="text-xl font-semibold mb-3">{feature.title}</h3>
               <p className="text-muted-foreground leading-relaxed">
                 {feature.description}
               </p>
-            </Card>
+            </div>
           ))}
         </div>
       </div>

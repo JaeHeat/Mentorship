@@ -2,219 +2,202 @@
 
 ## Design Approach
 
-**Reference-Based Approach**: Drawing inspiration from **MasterClass** for premium educational experience, combined with modern SaaS dashboard patterns from Linear and Notion for the learning interface.
+**Reference-Based Approach**: Drawing from **Robinhood**, **Coinbase Pro**, and **TradingView** for sleek fintech/trading platform aesthetic. Dark-first interface with high-tech, data-rich displays that balance professional trustworthiness with dynamic energy.
 
 **Core Principles:**
-- Premium, trustworthy aesthetic that commands authority in crypto education
-- Content-first design that prioritizes video and learning materials
-- Clear progress visualization and achievement celebration
-- Sophisticated restraint - elegant without being flashy
+- Dark theme with neon accent highlights
+- Glass morphism and subtle gradient overlays
+- Terminal-inspired typography for data displays
+- Grid patterns and geometric elements
+- Candlestick charts and price action visuals as design motifs
+
+---
+
+## Color System
+
+**Primary Palette:**
+- Orange Gradient: #FF8C00 → #FFA500 (CTAs, highlights, progress)
+- Electric Blue: #4169E1 (secondary actions, links, data points)
+- Dark Base: #0A0E1A (backgrounds)
+- Charcoal: #1A1F2E (elevated surfaces, cards)
+- Slate: #2A3142 (borders, dividers)
+
+**Functional Colors:**
+- Success/Bullish: #00D4AA (green for profit/completion)
+- Warning: #FFB800 (yellow for pending states)
+- Error/Bearish: #FF4757 (red for losses/locked)
+
+**Glass Morphism:**
+- Background: rgba(26, 31, 46, 0.6)
+- Backdrop blur: 12-20px
+- Border: 1px solid rgba(255, 255, 255, 0.1)
 
 ---
 
 ## Typography System
 
-**Primary Font**: Inter or DM Sans (Google Fonts CDN)
-**Secondary Font**: Fraunces or Playfair Display for premium headlines
+**Primary Font**: Space Grotesk or Outfit (modern, tech-forward)
+**Monospace**: JetBrains Mono (terminal-style data, prices, codes)
+**Display**: Orbitron for premium headlines (sparingly)
 
 **Hierarchy:**
-- Hero Headlines: 4xl-6xl (48-60px), secondary font, font-bold
-- Section Headlines: 3xl-4xl (36-48px), primary font, font-semibold
-- Module/Chapter Titles: xl-2xl (20-30px), primary font, font-semibold
-- Body Text: base-lg (16-18px), primary font, font-normal
-- UI Labels: sm-base (14-16px), primary font, font-medium
-- Captions/Meta: xs-sm (12-14px), primary font, font-normal
-
-**Line Height**: Use relaxed leading for body text (leading-7), tighter for headlines (leading-tight)
+- Hero Headlines: 5xl-6xl, Orbitron, font-bold, orange gradient text
+- Section Titles: 3xl-4xl, primary font, font-semibold
+- Data Displays: xl-2xl, monospace, font-medium, tabular numbers
+- Body Text: base-lg, primary font, font-normal, text-slate-300
+- Labels: sm, primary font, font-medium, text-slate-400
+- Captions: xs, monospace, text-slate-500
 
 ---
 
 ## Layout System
 
-**Spacing Scale**: Use Tailwind units of **4, 6, 8, 12, 16, 20, 24** for consistency
-- Component padding: p-6 to p-8
-- Section spacing: py-16 to py-24
-- Card gaps: gap-6 to gap-8
-- Container max-width: max-w-7xl with px-6 lg:px-8
+**Spacing Scale**: Tailwind units **4, 6, 8, 12, 16, 20, 24**
+- Card padding: p-6 to p-8
+- Section spacing: py-20 to py-32
+- Gaps: gap-6 to gap-8
+- Max widths: max-w-7xl with px-6 lg:px-8
 
-**Grid Systems:**
-- Course module grid: grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6
-- Dashboard metrics: grid-cols-2 lg:grid-cols-4 gap-4
-- Lesson content: Single column max-w-4xl for optimal readability
+**Grid Background Pattern**: Subtle dot or line grid (1px, 20-40px spacing, rgba(255,255,255,0.03)) across dark backgrounds for depth
 
 ---
 
 ## Component Library
 
 ### Navigation
-**Main Navigation (Desktop):**
-- Fixed header with semi-transparent backdrop blur effect
-- Logo left, main nav center, user avatar + CTA right
-- Navigation links with subtle underline on hover
-- Height: h-16 to h-20
-
-**Mobile Navigation:**
-- Hamburger menu with full-screen overlay
-- Slide-in animation from right
-- Large touch targets (min h-12)
+**Main Header:**
+- Glass morphism nav bar with backdrop blur
+- Logo with orange glow effect
+- Navigation links with blue underline on active
+- User avatar with online status indicator (green dot)
+- Height h-20, fixed with z-50
 
 ### Dashboard Layout
 **Sidebar (Desktop):**
-- Fixed left sidebar w-64 with course outline
-- Collapsible chapter sections
-- Active state highlighting for current lesson
-- Progress indicators for each chapter
+- w-72 dark glass panel
+- Course progress ring at top (orange gradient)
+- Chapter list with candlestick mini-icons
+- Locked chapters show lock icon + countdown timer
+- Active lesson highlighted with blue left border
 
-**Mobile:**
-- Bottom navigation bar with 4-5 key actions
-- Swipeable course outline drawer
-
-### Content Cards
-
-**Chapter/Module Cards:**
-- Aspect ratio 16:9 or 4:3 for video thumbnails
-- Overlay gradient on hover revealing lesson count
-- Lock icon and "Unlock in X days" for locked content
-- Completion checkmark badge for finished modules
-- Rounded corners (rounded-lg to rounded-xl)
-- Subtle shadow (shadow-md) lifting to shadow-xl on hover
-
-**Progress Cards:**
-- Circular progress indicators (use Chart.js or similar)
-- Large percentage display with label
-- Compact metric cards in 2x2 or 4-column grid
-- Icons from Heroicons for visual reinforcement
+**Stats Cards:**
+- Grid of 4 metric cards (grid-cols-4)
+- Glass morphism background
+- Large number displays in monospace
+- Sparkline charts (Chart.js) showing progress trend
+- Icons with neon glow effect
 
 ### Video Player
-**Custom Player Controls:**
-- Full-width player with 16:9 aspect ratio
-- Custom controls bar matching brand aesthetic
-- Playback speed, quality selector, fullscreen
-- Completion tracking indicator
-- Next lesson auto-advance with countdown
+**Custom Player:**
+- 16:9 aspect ratio
+- Dark controls with orange/blue accents
+- Progress bar with gradient fill
+- Speed controls, quality selector
+- "Mark Complete" button with checkmark animation
+- Trading chart overlay option (PIP mode)
 
-### Quiz & Assignment Components
+### Course Cards
+**Module Cards:**
+- Glass card with subtle border glow
+- Candlestick chart thumbnail overlay
+- Gradient hover effect (orange to blue)
+- Completion badge (circular, animated check)
+- Lock icon with neon orange glow for locked
+- Shadow-2xl with colored shadow (orange/blue tint)
 
-**Quiz Interface:**
-- Question cards with generous padding (p-8)
-- Radio buttons/checkboxes with custom styling
-- Large, clear "Submit Answer" button
-- Immediate feedback with green checkmark/red X
-- Score summary card with confetti animation on completion
+### Charts & Data Visualization
+**Dashboard Charts:**
+- Area charts with gradient fills (Chart.js or Recharts)
+- Candlestick progress visualizations
+- Heatmap for daily activity
+- Line graphs with neon traces
+- Grid backgrounds on all charts
 
-**Assignment Submission:**
-- Drag-and-drop file upload area
-- Text editor for written responses
-- Clear submission status (pending/submitted/graded)
-
-### Certificate Display
-**Certificate Generator:**
-- Full-page modal with elegant border frame
-- User name, course title, completion date centered
-- Decorative elements (subtle geometric patterns)
-- Download PDF and Share buttons
-- Semi-transparent backdrop blur
-
-### Discord Widget
-**Placement:** 
-- Floating card in dashboard sidebar (desktop)
-- Collapsible section in mobile dashboard
-- Display: member count with icon, online users with green dot
-- Prominent "Join Community" button
-- Rounded card (rounded-xl) with shadow-lg
+### Discord Integration
+**Community Widget:**
+- Floating card (bottom-right desktop)
+- Live member count with animated counter
+- Online status with pulsing green indicators
+- "Join Community" CTA with blue glow
+- Glass background with border
 
 ---
 
 ## Page Structures
 
-### Landing Page (Pre-Login)
-**Hero Section:**
-- Full-width hero with 70vh height
-- Background: High-quality image of trading charts/crypto theme with dark overlay gradient
-- Centered headline + subheadline + CTA
-- Floating video preview or testimonial card on one side
-- Trust indicators below (student count, rating stars)
+### Landing Page
+**Hero Section (60-70vh):**
+- Background: Dark gradient with animated grid pattern
+- Floating candlestick chart visualization (animated)
+- Centered headline with orange gradient text
+- Subheadline in slate-300
+- Dual CTAs: Orange primary "Start Learning" + Blue secondary "Watch Demo"
+- Trust indicators: student count, success rate with glowing numbers
 
-**Sections Flow:**
-1. Course Overview (3-column feature grid with icons)
-2. Curriculum Breakdown (Timeline visualization of 12 weeks)
-3. Instructor Bio (2-column: image + credentials)
-4. Success Stories (Testimonial carousel with student photos)
-5. Pricing (Single centered card with Stripe CTA)
-6. FAQ (Accordion component)
-7. Final CTA with Discord community preview
+**Sections:**
+1. **Curriculum Timeline** - Vertical timeline with 12 weekly milestones, candlestick icons, glass cards
+2. **Live Stats Dashboard** - Interactive preview of student progress (3-column grid: completion rates, average gains, active learners)
+3. **Trading Simulator Preview** - Dark themed mockup of practice environment
+4. **Instructor Credentials** - 2-column: headshot with blue glow border + bio with key metrics
+5. **Success Metrics** - 3-column testimonial cards with profit/loss charts, student photos with neon borders
+6. **Pricing** - Centered glass card with gradient border, feature list with checkmarks, Stripe CTA
+7. **FAQ** - Accordion with glass backgrounds, blue expand icons
+8. **Final CTA** - Full-width section with grid background, Discord preview, orange gradient CTA
 
 ### Dashboard (Post-Login)
-**Layout:**
-- Top: Welcome header with progress stats (3-4 metric cards)
-- Main: Current lesson + suggested next steps
-- Grid: Recently viewed + upcoming unlocks
-- Sidebar: Course outline navigation + Discord widget
+**Top Metrics Row:** 4 glass cards showing streak days, lessons completed, portfolio value simulation, next unlock
+**Main Area:** Current lesson card (large) + video continue prompt
+**Grid Below:** 2x3 recently viewed thumbnails + upcoming lessons with countdown timers
+**Sidebar:** Course outline tree + Discord live feed
 
 ### Lesson Page
-**Layout:**
-- Video player (full-width above fold)
-- Lesson title + metadata (duration, module #)
-- Tabs: Overview | Resources | Quiz | Discussion
-- Download section with PDF/spreadsheet links
-- Progress bar footer showing lesson completion
+**Video Section:** Full-width player with terminal-style metadata bar
+**Content Tabs:** Glass tab bar (Overview | Resources | Quiz | Discussion) with blue active state
+**Resources:** Download cards with file icons, sizes in monospace
+**Quiz:** Dark cards with radio buttons, immediate feedback with green/red neon borders
+**Footer:** Lesson navigation (Previous/Next) with progress bar showing course completion
 
 ### Admin Panel
-**Layout:**
-- Sidebar navigation: Users | Content | Analytics
-- Content upload: Drag-drop video + form fields
-- User table with search, filters, progress columns
-- Analytics cards: completion rates, engagement metrics
+**Sidebar Navigation:** Users | Content | Analytics | Settings
+**User Table:** Glass table with search, sortable columns, status badges with colored glows
+**Analytics Dashboard:** Grid of chart cards, time range selectors, export buttons
+**Content Upload:** Drag-drop zone with grid background, form fields with glass inputs
 
 ---
 
 ## Images
 
-**Hero Image:** 
-Yes - use a premium stock photo or custom render showing Bitcoin/crypto trading charts with professional aesthetic. Dark overlay (bg-black/60) for text readability.
+**Hero Section:** Use high-quality image of trading terminal/charts with Bitcoin overlays. Apply dark gradient overlay (from #0A0E1A at 70% opacity) for text readability. Buttons on hero use glass morphism backgrounds with backdrop blur.
 
-**Other Images:**
-- Instructor headshot: Professional, circular crop, subtle border
-- Student testimonials: Authentic photos, not stock imagery
-- Module thumbnails: Custom or stock trading imagery per chapter theme
-- Icons throughout: Heroicons for UI elements
+**Module Thumbnails:** Each chapter uses custom candlestick chart renders or crypto trading visuals with colored overlays matching lesson theme.
 
-**Treatment:**
-- Rounded corners consistently (rounded-lg for cards, rounded-full for avatars)
-- Subtle overlays on interactive images
-- Lazy loading for performance
+**Instructor Photo:** Professional headshot with subtle blue neon border glow, circular crop.
+
+**Testimonials:** Student photos with orange/blue gradient border rings.
+
+**Background Patterns:** Dot grids, circuit board patterns, geometric shapes as SVG overlays at low opacity across sections.
 
 ---
 
 ## Interactions & Animations
 
-**Micro-interactions (Minimal):**
-- Card hover: Subtle lift (translateY -2px) + shadow increase
-- Button hover: Slight scale (scale-105) for primary CTAs
-- Progress fills: Smooth transitions (transition-all duration-300)
-- Chapter unlock: Single confetti burst animation
-- Certificate earn: Fade-in with scale animation
+**Micro-interactions:**
+- Card hover: Lift 4px + glow increase on border
+- Button hover: Neon glow expansion (orange/blue)
+- Progress fills: Smooth gradient animations
+- Number counters: Animated count-up on view
+- Chart reveals: Stagger animation on load
 
-**Page Transitions:**
-- Smooth fade between dashboard sections
-- Slide animation for mobile menu
-- No page reloads; use SPA routing
+**Unlock Animations:** Neon particle burst when lesson unlocks
 
-**Loading States:**
-- Skeleton screens for content loading
-- Progress spinner for video buffering
-- Shimmer effect for lazy-loaded images
+**Loading States:** Terminal-style loading text animations, shimmer effects on glass cards
 
 ---
 
 ## Responsive Breakpoints
 
-- Mobile: < 768px (single column, bottom nav, stacked content)
-- Tablet: 768px - 1024px (2-column grids, collapsible sidebar)
-- Desktop: > 1024px (full sidebar, multi-column grids)
+- **Mobile** (<768px): Single column, bottom nav with 5 glass buttons, collapsible stats
+- **Tablet** (768-1024px): 2-column grids, slide-out sidebar
+- **Desktop** (>1024px): Full sidebar, 3-4 column grids, floating Discord widget
 
-**Mobile-Specific:**
-- Larger tap targets (min h-12 for buttons)
-- Simplified navigation
-- Collapsible sections for content density
-- Sticky video player that minimizes on scroll
+Mobile receives same dark aesthetic with larger touch targets (min-h-14), simplified chart displays showing key metrics only.

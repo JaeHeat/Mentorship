@@ -1,4 +1,3 @@
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Lock, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,16 +24,20 @@ export function ChapterCard({
   onClick 
 }: ChapterCardProps) {
   return (
-    <Card 
-      className={`p-6 ${status !== 'locked' ? 'hover-elevate cursor-pointer' : ''}`}
+    <div 
+      className={`glass p-6 rounded-xl border-glow ${status !== 'locked' ? 'hover-elevate cursor-pointer' : 'opacity-60'}`}
       onClick={status !== 'locked' ? onClick : undefined}
       data-testid={`card-chapter-${week}`}
     >
       <div className="flex items-start justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+          <div className={`w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${
+            status === 'completed' ? 'bg-chart-3/10 glow-green' :
+            status === 'locked' ? 'bg-muted/50' :
+            'bg-primary/10 glow-orange'
+          }`}>
             {status === 'completed' ? (
-              <CheckCircle2 className="h-6 w-6 text-primary" />
+              <CheckCircle2 className="h-6 w-6 text-chart-3" />
             ) : status === 'locked' ? (
               <Lock className="h-6 w-6 text-muted-foreground" />
             ) : (
@@ -42,7 +45,10 @@ export function ChapterCard({
             )}
           </div>
           <div>
-            <Badge variant={status === 'completed' ? 'default' : 'secondary'} className="mb-1">
+            <Badge 
+              variant={status === 'completed' ? 'default' : 'secondary'} 
+              className={`mb-1 font-mono ${status === 'completed' ? 'bg-chart-3/20 text-chart-3' : ''}`}
+            >
               Week {week}
             </Badge>
           </div>
@@ -52,18 +58,19 @@ export function ChapterCard({
       <h3 className="font-semibold text-lg mb-2">{title}</h3>
       <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{description}</p>
 
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
+      <div className="flex items-center justify-between text-sm text-muted-foreground font-mono">
         <span>{lessonCount} lessons • {duration}</span>
         {status === 'locked' && unlockDate && (
-          <span className="text-xs">Unlocks {unlockDate}</span>
+          <span className="text-xs text-primary">Unlocks {unlockDate}</span>
         )}
       </div>
 
       {status === 'available' && (
-        <Button className="w-full mt-4" data-testid={`button-start-${week}`}>
+        <Button className="w-full mt-4 glow-orange" data-testid={`button-start-${week}`}>
+          <Play className="mr-2 h-4 w-4" />
           Start Chapter
         </Button>
       )}
-    </Card>
+    </div>
   );
 }

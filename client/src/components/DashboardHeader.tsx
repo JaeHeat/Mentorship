@@ -1,7 +1,7 @@
-import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Bell, Menu } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { SiBitcoin } from "react-icons/si";
 
 interface DashboardHeaderProps {
   onMenuClick?: () => void;
@@ -9,7 +9,7 @@ interface DashboardHeaderProps {
 
 export function DashboardHeader({ onMenuClick }: DashboardHeaderProps) {
   return (
-    <header className="border-b bg-card sticky top-0 z-50">
+    <header className="glass-strong border-b border-white/10 sticky top-0 z-50">
       <div className="flex items-center justify-between px-6 py-4">
         <div className="flex items-center gap-4">
           <Button
@@ -21,19 +21,27 @@ export function DashboardHeader({ onMenuClick }: DashboardHeaderProps) {
           >
             <Menu className="h-5 w-5" />
           </Button>
-          <h1 className="font-serif text-xl md:text-2xl font-bold">
-            Bitcoin Daily Mentorship
-          </h1>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-amber-400 flex items-center justify-center glow-orange">
+              <SiBitcoin className="h-6 w-6 text-black" />
+            </div>
+            <div className="hidden md:block">
+              <h1 className="font-serif text-lg font-bold text-gradient-orange">
+                Bitcoin Daily
+              </h1>
+              <p className="text-xs text-muted-foreground font-mono">Dashboard</p>
+            </div>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" data-testid="button-notifications">
+          <Button variant="ghost" size="icon" className="relative" data-testid="button-notifications">
             <Bell className="h-5 w-5" />
+            <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full" />
           </Button>
-          <ThemeToggle />
-          <Avatar className="cursor-pointer" data-testid="avatar-user">
+          <Avatar className="cursor-pointer ring-2 ring-primary/20" data-testid="avatar-user">
             <AvatarImage src="" />
-            <AvatarFallback>JD</AvatarFallback>
+            <AvatarFallback className="bg-primary/10 text-primary font-semibold">JD</AvatarFallback>
           </Avatar>
         </div>
       </div>

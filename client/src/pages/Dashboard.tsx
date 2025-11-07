@@ -3,18 +3,19 @@ import { StatsCard } from "@/components/StatsCard";
 import { ProgressCircle } from "@/components/ProgressCircle";
 import { ChapterCard } from "@/components/ChapterCard";
 import { DiscordWidget } from "@/components/DiscordWidget";
-import { TrendingUp, CheckCircle2, Target, Award } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { TrendingUp, CheckCircle2, Target, Award, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Dashboard() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background bg-grid-pattern">
       <DashboardHeader />
 
       <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
         <div>
-          <h2 className="text-3xl font-serif font-bold mb-2">Welcome back, John!</h2>
+          <h2 className="text-3xl font-serif font-bold mb-2">
+            Welcome back, <span className="text-gradient-orange">John</span>!
+          </h2>
           <p className="text-muted-foreground">Continue your journey to trading mastery</p>
         </div>
 
@@ -47,18 +48,21 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
-            <Card className="p-8">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-2xl font-semibold">Current Progress</h3>
+            <div className="glass-strong p-8 rounded-xl border-glow">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-6">
+                <div className="flex-1">
+                  <h3 className="text-2xl font-semibold mb-2">Current Progress</h3>
+                  <p className="text-muted-foreground">
+                    You're making great progress! Complete the remaining chapters to earn your certificate.
+                  </p>
+                </div>
                 <ProgressCircle percentage={67} size={100} label="" />
               </div>
-              <p className="text-muted-foreground mb-6">
-                You're making great progress! Complete the remaining chapters to earn your certificate.
-              </p>
-              <Button data-testid="button-continue-learning">
+              <Button data-testid="button-continue-learning" className="glow-orange">
+                <Play className="mr-2 h-5 w-5" />
                 Continue Learning
               </Button>
-            </Card>
+            </div>
 
             <div>
               <h3 className="text-2xl font-semibold mb-6">Your Chapters</h3>
@@ -97,32 +101,24 @@ export default function Dashboard() {
           <div className="space-y-6">
             <DiscordWidget />
 
-            <Card className="p-6">
+            <div className="glass p-6 rounded-xl">
               <h3 className="font-semibold text-lg mb-4">Recent Activity</h3>
               <div className="space-y-4 text-sm">
-                <div className="flex items-start gap-3">
-                  <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0" />
-                  <div>
-                    <p className="font-medium">Completed Quiz 7</p>
-                    <p className="text-muted-foreground">2 hours ago</p>
+                {[
+                  { label: "Completed Quiz 7", time: "2 hours ago", active: true },
+                  { label: "Watched \"Trading Psychology\"", time: "Yesterday", active: true },
+                  { label: "Completed Chapter 6", time: "3 days ago", active: false }
+                ].map((activity, i) => (
+                  <div key={i} className="flex items-start gap-3">
+                    <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${activity.active ? 'bg-primary glow-orange' : 'bg-muted-foreground'}`} />
+                    <div>
+                      <p className="font-medium">{activity.label}</p>
+                      <p className="text-muted-foreground font-mono text-xs">{activity.time}</p>
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0" />
-                  <div>
-                    <p className="font-medium">Watched "Trading Psychology"</p>
-                    <p className="text-muted-foreground">Yesterday</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-2 h-2 rounded-full bg-muted-foreground mt-2 flex-shrink-0" />
-                  <div>
-                    <p className="font-medium">Completed Chapter 6</p>
-                    <p className="text-muted-foreground">3 days ago</p>
-                  </div>
-                </div>
+                ))}
               </div>
-            </Card>
+            </div>
           </div>
         </div>
       </main>
