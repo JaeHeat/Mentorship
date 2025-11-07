@@ -1009,19 +1009,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // AI Chatbot route
-  app.post('/api/chat', isAuthenticated, async (req, res) => {
+  // AI Mentor Chat - Get history
+  app.get('/api/ai-mentor/history', isAuthenticated, async (req, res) => {
     try {
-      const { messages } = req.body;
+      const userId = req.user.claims.sub;
+      const history = await storage.getUserChatHistory(userId, 50);
       
-      if (!messages || !Array.isArray(messages)) {
-        return res.status(400).json({ message: "Invalid messages format" });
+      // Return in reverse order (oldest first) for chat display
+      res.json(history.reverse());
+    } catch (error) {
+      console.error("Error fetching chat history:", error);
+      res.status(500).json({ message: "Failed to fetch chat history" });
+    }
+  });
+
+  // AI Mentor Chat - Send message
+  app.post('/api/ai-mentor/chat', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { message } = req.body;
+      
+      if (!message || typeof message !== 'string') {
+        return res.status(400).json({ message: "Message is required" });
       }
 
-      const response = await getChatResponse(messages);
-      res.json({ message: response });
+      // Get user context for better AI responses
+      const user = await storage.getUser(userId);
+      const stats = await storage.getUserStats(userId);
+      const enrollments = await storage.getUserEnrollments(userId);
+      
+      // Build context snapshot
+      const contextSnapshot = {
+        level: stats?.currentLevel || 1,
+        xp: stats?.totalXP || 0,
+        enrolledCourses: enrollments?.length || 0,
+      };
+
+      // Save user message to database
+      await storage.createChatMessage({
+        userId,
+        role: "user",
+        content: message,
+        contextSnapshot,
+      });
+
+      // Get recent chat history (last 10 messages for context)
+      const history = await storage.getUserChatHistory(userId, 10);
+      
+      // Build messages array for AI (most recent first in DB, reverse for chronological)
+      const previousMessages = history
+        .reverse()
+        .map(msg => ({ role: msg.role, content: msg.content }));
+
+      // Get AI response
+      const aiResponse = await getChatResponse(previousMessages);
+
+      // Save AI response to database
+      await storage.createChatMessage({
+        userId,
+        role: "assistant",
+        content: aiResponse,
+        contextSnapshot,
+      });
+
+      res.json({ message: aiResponse });
     } catch (error) {
-      console.error("Error in chat:", error);
+      console.error("Error in AI mentor chat:", error);
       res.status(500).json({ message: "Failed to get chat response" });
     }
   });
