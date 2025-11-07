@@ -3,6 +3,70 @@ import { pgTable, text, varchar, integer, boolean, timestamp, decimal, json, jso
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// XP System Constants
+export const XP_REWARDS = {
+  LESSON_COMPLETE: 100,
+  QUIZ_PASS: 200,
+  QUIZ_PERFECT: 300, // Bonus for 100% score
+  ASSIGNMENT_SUBMIT: 150,
+  DAILY_LOGIN: 50,
+  STREAK_BONUS_PER_DAY: 25, // Multiplied by streak count
+  WEEKLY_CHALLENGE: 500,
+  WEEKLY_CHALLENGE_PERFECT: 700, // Total if 100% score
+  BADGE_EARNED: 100, // Bonus XP when earning a badge
+} as const;
+
+// Level progression (XP required to reach each level)
+export const LEVEL_THRESHOLDS = [
+  0,      // Level 1
+  500,    // Level 2 - Novice Trader
+  1200,   // Level 3
+  2000,   // Level 4
+  3000,   // Level 5 - Junior Analyst
+  4500,   // Level 6
+  6500,   // Level 7
+  9000,   // Level 8
+  12000,  // Level 9
+  15500,  // Level 10 - Senior Trader
+  20000,  // Level 11
+  25000,  // Level 12
+  30000,  // Level 13
+  36000,  // Level 14
+  43000,  // Level 15 - Portfolio Manager
+  51000,  // Level 16
+  60000,  // Level 17
+  70000,  // Level 18
+  82000,  // Level 19
+  95000,  // Level 20 - Crypto Whale
+] as const;
+
+export const LEVEL_TITLES = [
+  "Novice Trader",        // Levels 1-4
+  "Junior Analyst",       // Levels 5-9
+  "Senior Trader",        // Levels 10-14
+  "Portfolio Manager",    // Levels 15-19
+  "Crypto Whale",         // Level 20+
+] as const;
+
+export function getLevelTitle(level: number): string {
+  if (level <= 4) return LEVEL_TITLES[0];
+  if (level <= 9) return LEVEL_TITLES[1];
+  if (level <= 14) return LEVEL_TITLES[2];
+  if (level <= 19) return LEVEL_TITLES[3];
+  return LEVEL_TITLES[4];
+}
+
+export function calculateLevel(totalXP: number): number {
+  let level = 1;
+  for (let i = LEVEL_THRESHOLDS.length - 1; i >= 0; i--) {
+    if (totalXP >= LEVEL_THRESHOLDS[i]) {
+      level = i + 1;
+      break;
+    }
+  }
+  return level;
+}
+
 // Session storage table for Replit Auth
 export const sessions = pgTable(
   "sessions",
@@ -133,6 +197,10 @@ export const userStats = pgTable("user_stats", {
   totalAssignmentsSubmitted: integer("total_assignments_submitted").notNull().default(0),
   averageQuizScore: decimal("average_quiz_score", { precision: 5, scale: 2 }).default('0'),
   consistencyScore: integer("consistency_score").notNull().default(0),
+  totalXP: integer("total_xp").notNull().default(0),
+  currentLevel: integer("current_level").notNull().default(1),
+  lastLoginDate: timestamp("last_login_date"),
+  consecutiveLoginDays: integer("consecutive_login_days").notNull().default(0),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
@@ -169,6 +237,130 @@ export const assignmentSubmissions = pgTable("assignment_submissions", {
   reviewedAt: timestamp("reviewed_at"),
 });
 
+// Badges (master list)
+export const badges = pgTable("badges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  iconName: text("icon_name").notNull(), // lucide-react icon name
+  category: text("category").notNull(), // completion, performance, consistency, special
+  requirement: text("requirement").notNull(), // JSON string defining unlock conditions
+  xpReward: integer("xp_reward").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// User Badges (many-to-many)
+export const userBadges = pgTable("user_badges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  badgeId: varchar("badge_id").notNull().references(() => badges.id, { onDelete: 'cascade' }),
+  earnedAt: timestamp("earned_at").defaultNow().notNull(),
+});
+
+// XP Transactions (audit trail)
+export const xpTransactions = pgTable("xp_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  amount: integer("amount").notNull(),
+  source: text("source").notNull(), // lesson_complete, quiz_pass, assignment_submit, daily_login, streak_bonus, weekly_challenge, etc.
+  sourceId: varchar("source_id"), // ID of the lesson/quiz/assignment/etc
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Weekly Challenges
+export const weeklyChallenges = pgTable("weekly_challenges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  weekNumber: integer("week_number").notNull(), // Which week of the year
+  year: integer("year").notNull(),
+  questionIds: json("question_ids").notNull().$type<string[]>(), // 10 random question IDs
+  xpReward: integer("xp_reward").notNull().default(500),
+  bonusXPForPerfect: integer("bonus_xp_for_perfect").notNull().default(200),
+  startsAt: timestamp("starts_at").notNull(),
+  endsAt: timestamp("ends_at").notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Weekly Challenge Attempts
+export const weeklyChallengeAttempts = pgTable("weekly_challenge_attempts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  challengeId: varchar("challenge_id").notNull().references(() => weeklyChallenges.id, { onDelete: 'cascade' }),
+  score: integer("score").notNull(),
+  totalQuestions: integer("total_questions").notNull(),
+  xpEarned: integer("xp_earned").notNull(),
+  answers: json("answers").notNull().$type<Record<string, number>>(),
+  completionTimeSeconds: integer("completion_time_seconds"),
+  attemptedAt: timestamp("attempted_at").defaultNow().notNull(),
+});
+
+// Paper Trading Portfolios
+export const paperTradingPortfolios = pgTable("paper_trading_portfolios", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  name: text("name").notNull().default('My Portfolio'),
+  initialBalance: decimal("initial_balance", { precision: 12, scale: 2 }).notNull().default('10000'),
+  currentBalance: decimal("current_balance", { precision: 12, scale: 2 }).notNull().default('10000'),
+  totalValue: decimal("total_value", { precision: 12, scale: 2 }).notNull().default('10000'), // balance + holdings value
+  returnPercentage: decimal("return_percentage", { precision: 8, scale: 4 }).notNull().default('0'),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Paper Trading Transactions
+export const paperTradingTransactions = pgTable("paper_trading_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  portfolioId: varchar("portfolio_id").notNull().references(() => paperTradingPortfolios.id, { onDelete: 'cascade' }),
+  symbol: text("symbol").notNull(), // BTC, ETH, etc.
+  type: text("type").notNull(), // buy, sell
+  quantity: decimal("quantity", { precision: 18, scale: 8 }).notNull(),
+  pricePerUnit: decimal("price_per_unit", { precision: 12, scale: 2 }).notNull(),
+  totalAmount: decimal("total_amount", { precision: 12, scale: 2 }).notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Paper Trading Holdings (current positions)
+export const paperTradingHoldings = pgTable("paper_trading_holdings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  portfolioId: varchar("portfolio_id").notNull().references(() => paperTradingPortfolios.id, { onDelete: 'cascade' }),
+  symbol: text("symbol").notNull(),
+  quantity: decimal("quantity", { precision: 18, scale: 8 }).notNull(),
+  averageBuyPrice: decimal("average_buy_price", { precision: 12, scale: 2 }).notNull(),
+  currentPrice: decimal("current_price", { precision: 12, scale: 2 }),
+  currentValue: decimal("current_value", { precision: 12, scale: 2 }),
+  profitLoss: decimal("profit_loss", { precision: 12, scale: 2 }),
+  profitLossPercentage: decimal("profit_loss_percentage", { precision: 8, scale: 4 }),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Study Buddies (accountability partners)
+export const studyBuddies = pgTable("study_buddies", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  user1Id: varchar("user1_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  user2Id: varchar("user2_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  status: text("status").notNull().default('active'), // active, inactive
+  matchedAt: timestamp("matched_at").defaultNow().notNull(),
+  lastInteractionAt: timestamp("last_interaction_at"),
+});
+
+// Hall of Fame Entries
+export const hallOfFame = pgTable("hall_of_fame", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  type: text("type").notNull(), // top_graduate, student_of_week, alumni_success
+  weekNumber: integer("week_number"), // for student of week
+  year: integer("year"),
+  testimonial: text("testimonial"),
+  successStory: text("success_story"),
+  displayOrder: integer("display_order").notNull().default(0),
+  isVisible: boolean("is_visible").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Insert Schemas
 export const upsertUserSchema = createInsertSchema(users).omit({ createdAt: true, updatedAt: true });
 export const insertCourseSchema = createInsertSchema(courses).omit({ id: true, createdAt: true });
@@ -183,6 +375,16 @@ export const insertUserStatsSchema = createInsertSchema(userStats).omit({ id: tr
 export const insertAchievementSchema = createInsertSchema(achievements).omit({ id: true, unlockedAt: true });
 export const insertAssignmentSchema = createInsertSchema(assignments).omit({ id: true, createdAt: true });
 export const insertAssignmentSubmissionSchema = createInsertSchema(assignmentSubmissions).omit({ id: true, submittedAt: true, reviewedAt: true });
+export const insertBadgeSchema = createInsertSchema(badges).omit({ id: true, createdAt: true });
+export const insertUserBadgeSchema = createInsertSchema(userBadges).omit({ id: true, earnedAt: true });
+export const insertXPTransactionSchema = createInsertSchema(xpTransactions).omit({ id: true, createdAt: true });
+export const insertWeeklyChallengeSchema = createInsertSchema(weeklyChallenges).omit({ id: true, createdAt: true });
+export const insertWeeklyChallengeAttemptSchema = createInsertSchema(weeklyChallengeAttempts).omit({ id: true, attemptedAt: true });
+export const insertPaperTradingPortfolioSchema = createInsertSchema(paperTradingPortfolios).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertPaperTradingTransactionSchema = createInsertSchema(paperTradingTransactions).omit({ id: true, createdAt: true });
+export const insertPaperTradingHoldingSchema = createInsertSchema(paperTradingHoldings).omit({ id: true, updatedAt: true });
+export const insertStudyBuddySchema = createInsertSchema(studyBuddies).omit({ id: true, matchedAt: true });
+export const insertHallOfFameSchema = createInsertSchema(hallOfFame).omit({ id: true, createdAt: true });
 
 // Select Types
 export type User = typeof users.$inferSelect;
@@ -198,6 +400,16 @@ export type UserStats = typeof userStats.$inferSelect;
 export type Achievement = typeof achievements.$inferSelect;
 export type Assignment = typeof assignments.$inferSelect;
 export type AssignmentSubmission = typeof assignmentSubmissions.$inferSelect;
+export type Badge = typeof badges.$inferSelect;
+export type UserBadge = typeof userBadges.$inferSelect;
+export type XPTransaction = typeof xpTransactions.$inferSelect;
+export type WeeklyChallenge = typeof weeklyChallenges.$inferSelect;
+export type WeeklyChallengeAttempt = typeof weeklyChallengeAttempts.$inferSelect;
+export type PaperTradingPortfolio = typeof paperTradingPortfolios.$inferSelect;
+export type PaperTradingTransaction = typeof paperTradingTransactions.$inferSelect;
+export type PaperTradingHolding = typeof paperTradingHoldings.$inferSelect;
+export type StudyBuddy = typeof studyBuddies.$inferSelect;
+export type HallOfFame = typeof hallOfFame.$inferSelect;
 
 // Insert Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
@@ -213,3 +425,13 @@ export type InsertUserStats = z.infer<typeof insertUserStatsSchema>;
 export type InsertAchievement = z.infer<typeof insertAchievementSchema>;
 export type InsertAssignment = z.infer<typeof insertAssignmentSchema>;
 export type InsertAssignmentSubmission = z.infer<typeof insertAssignmentSubmissionSchema>;
+export type InsertBadge = z.infer<typeof insertBadgeSchema>;
+export type InsertUserBadge = z.infer<typeof insertUserBadgeSchema>;
+export type InsertXPTransaction = z.infer<typeof insertXPTransactionSchema>;
+export type InsertWeeklyChallenge = z.infer<typeof insertWeeklyChallengeSchema>;
+export type InsertWeeklyChallengeAttempt = z.infer<typeof insertWeeklyChallengeAttemptSchema>;
+export type InsertPaperTradingPortfolio = z.infer<typeof insertPaperTradingPortfolioSchema>;
+export type InsertPaperTradingTransaction = z.infer<typeof insertPaperTradingTransactionSchema>;
+export type InsertPaperTradingHolding = z.infer<typeof insertPaperTradingHoldingSchema>;
+export type InsertStudyBuddy = z.infer<typeof insertStudyBuddySchema>;
+export type InsertHallOfFame = z.infer<typeof insertHallOfFameSchema>;

@@ -47,3 +47,56 @@ Preferred communication style: Simple, everyday language.
 **Third-Party UI Libraries**: `canvas-confetti` for animations, `recharts` for data visualization, `framer-motion` for animations, `react-icons` and `lucide-react` for iconography.
 **Development Tools**: Replit-specific Vite plugins, Drizzle Kit for database migrations, ESBuild for server bundling.
 **Session Storage**: `connect-pg-simple` for PostgreSQL-backed session management.
+
+## Recent Changes (November 2025)
+
+### XP and Gamification System (Phase 1 - Foundation)
+**Implemented**: Comprehensive XP and leveling system with automated reward distribution across all learning activities
+
+**Database Schema Enhancements**:
+- Extended `userStats` table with XP tracking fields: `totalXP`, `currentLevel`, `lastLoginDate`, `consecutiveLoginDays`
+- New `badges` table: Master list of achievements with requirements, icons, categories, and XP rewards
+- New `userBadges` table: Junction table tracking earned badges per user with timestamps
+- New `xpTransactions` table: Complete audit trail of all XP gains with source tracking and descriptions
+- New `weeklyChallenges` table: Rotating quiz challenges with random question pools
+- New `weeklyChallengeAttempts` table: User submissions for weekly challenges with XP rewards
+
+**XP Reward System**:
+- Lesson completion: 100 XP
+- Quiz pass: 200 XP
+- Quiz perfect score: 300 XP (100% accuracy)
+- Assignment submission: 150 XP
+- Daily login: 50 XP
+- Streak bonus: 25 XP per day multiplied by streak count
+- Weekly challenge: 500 XP (700 XP for perfect score)
+- Badge earned: 100 XP bonus
+
+**Level Progression**:
+- 20 levels with exponentially increasing thresholds (0 XP → 95,000 XP)
+- Level titles: Novice Trader (1-4), Junior Analyst (5-9), Senior Trader (10-14), Portfolio Manager (15-19), Crypto Whale (20+)
+- Automatic level calculation on every XP award
+- Level-up detection triggers badge checks
+
+**Backend Implementation**:
+- `awardXP()` method: Core XP distribution with level progression and transaction logging
+- `checkAndAwardBadges()` method: Automatic badge unlock detection based on user stats
+- `getXPTransactions()` method: Retrieve XP history for user profiles
+- Integrated XP awards into existing actions: `createOrUpdateLessonProgress`, `createQuizAttempt`, `createAssignmentSubmission`
+- `getTopXPEarners()` leaderboard method: Rank students by total XP earned
+
+**Badge System Framework**:
+- Flexible requirement system supporting: streak count, total lessons, quiz average, level milestones
+- Category tags: completion, performance, consistency, special
+- Icon-based visual identification using lucide-react icon names
+- Bonus XP rewards for badge unlocks creating positive feedback loops
+
+**Weekly Challenge System Foundation**:
+- Random 10-question quiz generation from previously completed quizzes
+- Time-bound challenges (weekly rotation with start/end timestamps)
+- Score-based XP rewards with perfect score bonuses
+- Attempt tracking and leaderboard support
+
+**Storage Layer**:
+- Added 8 new interface methods to `IStorage` for XP and gamification operations
+- Complete implementations in `DatabaseStorage` class
+- Transactional integrity for XP awards and level updates

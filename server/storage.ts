@@ -14,6 +14,11 @@ import {
   achievements,
   assignments,
   assignmentSubmissions,
+  badges,
+  userBadges,
+  xpTransactions,
+  weeklyChallenges,
+  weeklyChallengeAttempts,
   type User,
   type UpsertUser,
   type Course,
@@ -40,6 +45,8 @@ import {
   type InsertAchievement,
   type InsertAssignment,
   type InsertAssignmentSubmission,
+  XP_REWARDS,
+  calculateLevel,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -93,6 +100,7 @@ export interface IStorage {
   updateUserActivity(userId: string): Promise<void>;
   
   // Leaderboard operations
+  getTopXPEarners(limit: number): Promise<Array<{ user: User; stats: UserStats }>>;
   getTopQuizScores(limit: number): Promise<Array<{ user: User; stats: UserStats; totalScore: number; quizzesTaken: number }>>;
   getTopSpeedRunners(limit: number): Promise<Array<{ user: User; bestTime: number; quizTitle: string }>>;
   getTopConsistencyUsers(limit: number): Promise<Array<{ user: User; stats: UserStats }>>;
@@ -129,6 +137,17 @@ export interface IStorage {
   getProgressAnalytics(): Promise<any>;
   getQuizAnalytics(): Promise<any>;
   getEngagementAnalytics(): Promise<any>;
+  
+  // XP and Gamification operations
+  awardXP(userId: string, amount: number, source: string, sourceId?: string, description?: string): Promise<{ xpAwarded: number; newLevel: number; leveledUp: boolean }>;
+  getXPTransactions(userId: string, limit?: number): Promise<any[]>;
+  checkAndAwardBadges(userId: string): Promise<any[]>;
+  createBadge(badge: any): Promise<any>;
+  getAllBadges(): Promise<any[]>;
+  getUserBadges(userId: string): Promise<any[]>;
+  getActiveWeeklyChallenge(): Promise<any | undefined>;
+  createWeeklyChallenge(challenge: any): Promise<any>;
+  submitWeeklyChallengeAttempt(attempt: any): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -271,6 +290,10 @@ export class DatabaseStorage implements IStorage {
     const existing = await this.getLessonProgress(progressData.userId, progressData.lessonId);
     
     if (existing) {
+      // Check if this is a new completion (wasn't completed before, now is)
+      const wasCompleted = existing.isCompleted;
+      const nowCompleted = progressData.isCompleted;
+      
       // Update existing progress
       const [progress] = await db
         .update(lessonProgress)
@@ -284,6 +307,20 @@ export class DatabaseStorage implements IStorage {
           eq(lessonProgress.lessonId, progressData.lessonId)
         ))
         .returning();
+      
+      // Award XP if this is a new completion
+      if (!wasCompleted && nowCompleted) {
+        await this.awardXP(
+          progressData.userId,
+          XP_REWARDS.LESSON_COMPLETE,
+          'lesson_complete',
+          progressData.lessonId,
+          'Completed lesson'
+        );
+        // Check for badges
+        await this.checkAndAwardBadges(progressData.userId);
+      }
+      
       return progress;
     } else {
       // Create new progress
@@ -291,6 +328,20 @@ export class DatabaseStorage implements IStorage {
         .insert(lessonProgress)
         .values(progressData)
         .returning();
+      
+      // Award XP if completed on first save
+      if (progressData.isCompleted) {
+        await this.awardXP(
+          progressData.userId,
+          XP_REWARDS.LESSON_COMPLETE,
+          'lesson_complete',
+          progressData.lessonId,
+          'Completed lesson'
+        );
+        // Check for badges
+        await this.checkAndAwardBadges(progressData.userId);
+      }
+      
       return progress;
     }
   }
@@ -298,6 +349,27 @@ export class DatabaseStorage implements IStorage {
   // Quiz attempt operations
   async createQuizAttempt(attemptData: InsertQuizAttempt): Promise<QuizAttempt> {
     const [attempt] = await db.insert(quizAttempts).values(attemptData).returning();
+    
+    // Award XP for quiz attempts
+    if (attemptData.passed) {
+      // Check if perfect score (100%)
+      const scorePercentage = (attemptData.score / attemptData.totalQuestions) * 100;
+      const isPerfect = scorePercentage === 100;
+      
+      const xpAmount = isPerfect ? XP_REWARDS.QUIZ_PERFECT : XP_REWARDS.QUIZ_PASS;
+      
+      await this.awardXP(
+        attemptData.userId,
+        xpAmount,
+        isPerfect ? 'quiz_perfect' : 'quiz_pass',
+        attemptData.quizId,
+        `Quiz ${isPerfect ? 'perfect score' : 'passed'} - ${scorePercentage.toFixed(0)}%`
+      );
+      
+      // Check for badges
+      await this.checkAndAwardBadges(attemptData.userId);
+    }
+    
     return attempt;
   }
 
@@ -381,6 +453,24 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Leaderboard operations
+  async getTopXPEarners(limit: number): Promise<Array<{ user: User; stats: UserStats }>> {
+    const results = await db
+      .select({
+        user: users,
+        stats: userStats,
+      })
+      .from(userStats)
+      .innerJoin(users, eq(userStats.userId, users.id))
+      .where(eq(users.isAdmin, false))
+      .orderBy(desc(userStats.totalXP))
+      .limit(limit);
+
+    return results.map(r => ({
+      user: r.user,
+      stats: r.stats,
+    }));
+  }
+
   async getTopQuizScores(limit: number): Promise<Array<{ user: User; stats: UserStats; totalScore: number; quizzesTaken: number }>> {
     const results = await db
       .select({
@@ -479,6 +569,19 @@ export class DatabaseStorage implements IStorage {
 
   async createAssignmentSubmission(submissionData: InsertAssignmentSubmission): Promise<AssignmentSubmission> {
     const [submission] = await db.insert(assignmentSubmissions).values(submissionData).returning();
+    
+    // Award XP for assignment submission
+    await this.awardXP(
+      submissionData.userId,
+      XP_REWARDS.ASSIGNMENT_SUBMIT,
+      'assignment_submit',
+      submissionData.assignmentId,
+      'Submitted assignment'
+    );
+    
+    // Check for badges
+    await this.checkAndAwardBadges(submissionData.userId);
+    
     return submission;
   }
 
@@ -1005,6 +1108,194 @@ export class DatabaseStorage implements IStorage {
       activeThisWeek: activeThisWeek.filter(Boolean).length,
       avgStreak,
     };
+  }
+
+  // XP and Gamification operations
+  async awardXP(
+    userId: string,
+    amount: number,
+    source: string,
+    sourceId?: string,
+    description?: string
+  ): Promise<{ xpAwarded: number; newLevel: number; leveledUp: boolean }> {
+    // Execute all XP award operations in a transaction for consistency
+    return await db.transaction(async (tx) => {
+      // Lock the row with SELECT FOR UPDATE to prevent duplicate level-up events
+      const [stats] = await tx
+        .select()
+        .from(userStats)
+        .where(eq(userStats.userId, userId))
+        .for('update');
+      
+      if (!stats) {
+        // Create stats if doesn't exist, then retry award
+        await tx.insert(userStats).values({ userId });
+        return await this.awardXP(userId, amount, source, sourceId, description);
+      }
+
+      const oldLevel = stats.currentLevel;
+      const oldTotalXP = stats.totalXP;
+
+      // Atomic XP increment using SQL to prevent race conditions
+      const [updatedStats] = await tx
+        .update(userStats)
+        .set({
+          totalXP: sql`${userStats.totalXP} + ${amount}`,
+          updatedAt: new Date(),
+        })
+        .where(eq(userStats.userId, userId))
+        .returning();
+
+      // Calculate new level based on updated XP
+      const newTotalXP = updatedStats.totalXP;
+      const newLevel = calculateLevel(newTotalXP);
+      const leveledUp = newLevel > oldLevel;
+
+      // Update level if it changed
+      if (leveledUp) {
+        await tx
+          .update(userStats)
+          .set({
+            currentLevel: newLevel,
+            updatedAt: new Date(),
+          })
+          .where(eq(userStats.userId, userId));
+      }
+
+      // Create XP transaction record (will rollback with stats update if this fails)
+      await tx.insert(xpTransactions).values({
+        userId,
+        amount,
+        source,
+        sourceId,
+        description: description || `Earned ${amount} XP from ${source}`,
+      });
+
+      return {
+        xpAwarded: amount,
+        newLevel,
+        leveledUp,
+      };
+    });
+  }
+
+  async getXPTransactions(userId: string, limit: number = 50): Promise<any[]> {
+    return await db
+      .select()
+      .from(xpTransactions)
+      .where(eq(xpTransactions.userId, userId))
+      .orderBy(desc(xpTransactions.createdAt))
+      .limit(limit);
+  }
+
+  async checkAndAwardBadges(userId: string): Promise<any[]> {
+    const stats = await this.getUserStats(userId);
+    if (!stats) return [];
+
+    const allBadges = await this.getAllBadges();
+    const userBadgeRecords = await this.getUserBadges(userId);
+    const earnedBadgeIds = new Set(userBadgeRecords.map((ub: any) => ub.badgeId));
+    const newlyEarnedBadges: any[] = [];
+
+    for (const badge of allBadges) {
+      if (earnedBadgeIds.has(badge.id)) continue;
+
+      const requirement = JSON.parse(badge.requirement);
+      let earned = false;
+
+      // Check badge requirements
+      if (requirement.type === 'streak' && stats.currentStreak >= requirement.value) {
+        earned = true;
+      } else if (requirement.type === 'total_lessons' && stats.totalLessonsCompleted >= requirement.value) {
+        earned = true;
+      } else if (requirement.type === 'quiz_average' && Number(stats.averageQuizScore) >= requirement.value) {
+        earned = true;
+      } else if (requirement.type === 'level' && stats.currentLevel >= requirement.value) {
+        earned = true;
+      }
+
+      if (earned) {
+        // Award the badge
+        await db.insert(userBadges).values({
+          userId,
+          badgeId: badge.id,
+        });
+
+        // Award bonus XP for earning badge
+        if (badge.xpReward > 0) {
+          await this.awardXP(userId, badge.xpReward, 'badge_earned', badge.id, `Earned badge: ${badge.name}`);
+        }
+
+        newlyEarnedBadges.push(badge);
+      }
+    }
+
+    return newlyEarnedBadges;
+  }
+
+  async createBadge(badgeData: any): Promise<any> {
+    const [badge] = await db.insert(badges).values(badgeData).returning();
+    return badge;
+  }
+
+  async getAllBadges(): Promise<any[]> {
+    return await db.select().from(badges).where(eq(badges.isActive, true));
+  }
+
+  async getUserBadges(userId: string): Promise<any[]> {
+    return await db
+      .select({
+        id: userBadges.id,
+        userId: userBadges.userId,
+        badgeId: userBadges.badgeId,
+        earnedAt: userBadges.earnedAt,
+        badge: badges,
+      })
+      .from(userBadges)
+      .leftJoin(badges, eq(userBadges.badgeId, badges.id))
+      .where(eq(userBadges.userId, userId))
+      .orderBy(desc(userBadges.earnedAt));
+  }
+
+  async getActiveWeeklyChallenge(): Promise<any | undefined> {
+    const now = new Date();
+    const [challenge] = await db
+      .select()
+      .from(weeklyChallenges)
+      .where(
+        and(
+          eq(weeklyChallenges.isActive, true),
+          sql`${weeklyChallenges.startsAt} <= ${now}`,
+          sql`${weeklyChallenges.endsAt} >= ${now}`
+        )
+      )
+      .orderBy(desc(weeklyChallenges.createdAt))
+      .limit(1);
+    
+    return challenge;
+  }
+
+  async createWeeklyChallenge(challengeData: any): Promise<any> {
+    const [challenge] = await db.insert(weeklyChallenges).values(challengeData).returning();
+    return challenge;
+  }
+
+  async submitWeeklyChallengeAttempt(attemptData: any): Promise<any> {
+    const [attempt] = await db.insert(weeklyChallengeAttempts).values(attemptData).returning();
+    
+    // Award XP for the attempt
+    await this.awardXP(
+      attemptData.userId,
+      attemptData.xpEarned,
+      'weekly_challenge',
+      attemptData.challengeId,
+      `Weekly Challenge - Score: ${attemptData.score}/${attemptData.totalQuestions}`
+    );
+
+    // Check for badges
+    await this.checkAndAwardBadges(attemptData.userId);
+
+    return attempt;
   }
 }
 
