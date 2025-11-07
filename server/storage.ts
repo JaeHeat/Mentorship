@@ -150,6 +150,8 @@ export interface IStorage {
   getActiveWeeklyChallenge(): Promise<any | undefined>;
   createWeeklyChallenge(challenge: any): Promise<any>;
   submitWeeklyChallengeAttempt(attempt: any): Promise<any>;
+  getOrCreateWeeklyChallengeForWeek(weekNumber: number, year: number, eligibleQuestionIds: string[]): Promise<any>;
+  getUserChallengeAttempt(userId: string, challengeId: string): Promise<any | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1308,6 +1310,88 @@ export class DatabaseStorage implements IStorage {
 
     // Check for badges
     await this.checkAndAwardBadges(attemptData.userId);
+
+    return attempt;
+  }
+
+  async getOrCreateWeeklyChallengeForWeek(
+    weekNumber: number,
+    year: number,
+    eligibleQuestionIds: string[]
+  ): Promise<any> {
+    // Try to find existing challenge for this week
+    const [existingChallenge] = await db
+      .select()
+      .from(weeklyChallenges)
+      .where(
+        and(
+          eq(weeklyChallenges.weekNumber, weekNumber),
+          eq(weeklyChallenges.year, year)
+        )
+      )
+      .limit(1);
+
+    if (existingChallenge) {
+      return existingChallenge;
+    }
+
+    // Create new challenge if none exists
+    // Deterministic selection: shuffle using week number as seed
+    const shuffled = [...eligibleQuestionIds];
+    const seed = weekNumber * year;
+    
+    // Fisher-Yates shuffle with seeded random
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(this.seededRandom(seed + i) * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    const selectedQuestions = shuffled.slice(0, Math.min(10, shuffled.length));
+
+    // Calculate start/end dates for the week (Monday to Sunday)
+    const now = new Date();
+    const startOfWeek = new Date(now);
+    startOfWeek.setDate(now.getDate() - now.getDay() + 1); // Monday
+    startOfWeek.setHours(0, 0, 0, 0);
+
+    const endOfWeek = new Date(startOfWeek);
+    endOfWeek.setDate(startOfWeek.getDate() + 6); // Sunday
+    endOfWeek.setHours(23, 59, 59, 999);
+
+    const [challenge] = await db
+      .insert(weeklyChallenges)
+      .values({
+        weekNumber,
+        year,
+        questionIds: selectedQuestions,
+        xpReward: XP_REWARDS.WEEKLY_CHALLENGE,
+        bonusXPForPerfect: XP_REWARDS.WEEKLY_CHALLENGE_PERFECT - XP_REWARDS.WEEKLY_CHALLENGE,
+        startsAt: startOfWeek,
+        endsAt: endOfWeek,
+        isActive: true,
+      })
+      .returning();
+
+    return challenge;
+  }
+
+  // Seeded random number generator for deterministic shuffling
+  private seededRandom(seed: number): number {
+    const x = Math.sin(seed) * 10000;
+    return x - Math.floor(x);
+  }
+
+  async getUserChallengeAttempt(userId: string, challengeId: string): Promise<any | undefined> {
+    const [attempt] = await db
+      .select()
+      .from(weeklyChallengeAttempts)
+      .where(
+        and(
+          eq(weeklyChallengeAttempts.userId, userId),
+          eq(weeklyChallengeAttempts.challengeId, challengeId)
+        )
+      )
+      .limit(1);
 
     return attempt;
   }
