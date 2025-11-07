@@ -1,0 +1,125 @@
+import { useLocation } from "wouter";
+import {
+  LayoutDashboard,
+  BookOpen,
+  Trophy,
+  Award,
+  Calendar,
+  FileText,
+  LogOut,
+} from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarHeader,
+  SidebarFooter,
+} from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+
+const menuItems = [
+  {
+    title: "Dashboard",
+    url: "/dashboard",
+    icon: LayoutDashboard,
+  },
+  {
+    title: "Leaderboard",
+    url: "/leaderboard",
+    icon: Trophy,
+  },
+  {
+    title: "Badges",
+    url: "/badges",
+    icon: Award,
+  },
+  {
+    title: "Weekly Challenge",
+    url: "/weekly-challenge",
+    icon: Calendar,
+  },
+  {
+    title: "Assignments",
+    url: "/assignments",
+    icon: FileText,
+  },
+];
+
+export function AppSidebar() {
+  const [location, setLocation] = useLocation();
+  const { user } = useAuth();
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.href = "/";
+  };
+
+  return (
+    <Sidebar>
+      <SidebarHeader className="border-b border-border/40 p-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-orange-500">
+            <BookOpen className="h-6 w-6 text-primary-foreground" />
+          </div>
+          <div>
+            <h2 className="text-sm font-semibold">Bitcoin Daily</h2>
+            <p className="text-xs text-muted-foreground">Trading Bootcamp</p>
+          </div>
+        </div>
+      </SidebarHeader>
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Navigation</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {menuItems.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={location === item.url}
+                    data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
+                  >
+                    <a href={item.url} onClick={(e) => {
+                      e.preventDefault();
+                      setLocation(item.url);
+                    }}>
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </a>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter className="border-t border-border/40 p-4">
+        {user && (
+          <div className="space-y-3">
+            <div className="rounded-md bg-muted/50 p-3">
+              <p className="text-sm font-medium truncate">{user.firstName} {user.lastName}</p>
+              <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+            </div>
+            <Button
+              variant="ghost"
+              className="w-full justify-start"
+              onClick={handleLogout}
+              data-testid="button-logout"
+            >
+              <LogOut className="mr-2 h-4 w-4" />
+              Logout
+            </Button>
+          </div>
+        )}
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
