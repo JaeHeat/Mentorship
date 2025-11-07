@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { TrendingUp, TrendingDown, Wallet, DollarSign, Activity, Plus, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { TrendingUp, TrendingDown, Wallet, DollarSign, Activity, Plus, ArrowUpRight, ArrowDownRight, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { PaperTradingPortfolio, PaperTradingHolding, PaperTradingTransaction } from "@shared/schema";
 
@@ -438,6 +439,29 @@ export default function PaperTrading() {
                   </div>
                 )}
               </div>
+            )}
+
+            {rrRatio !== null && rrRatio < 1 && (
+              <Alert variant="destructive" data-testid="alert-poor-rr">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>
+                  <strong>Poor Risk:Reward Setup</strong> - Your potential loss is greater than your potential gain. 
+                  Mathematically, you'd need to win more than 50% of your trades just to break even. Professional traders 
+                  aim for at least 1:2 R:R, meaning every winner covers two losses. This setup puts you at a statistical disadvantage.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {parseFloat(riskPercent) > 3 && (
+              <Alert variant="destructive" data-testid="alert-high-risk">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>
+                  <strong>Risk Too High</strong> - You're risking more than 3% of your portfolio. Our platform rules 
+                  limit risk to 1-3% per trade because we're playing the long game. Even at 3%, losing 10 trades in a 
+                  row would cost you 30% of your capital. Professional traders typically risk 1-2% to survive inevitable 
+                  losing streaks while staying in the game long enough for their edge to play out.
+                </AlertDescription>
+              </Alert>
             )}
 
             <Button
