@@ -5,12 +5,13 @@ import { ChapterCard } from "@/components/ChapterCard";
 import { DiscordWidget } from "@/components/DiscordWidget";
 import { ProgressChart } from "@/components/ProgressChart";
 import { ActivityHeatmap } from "@/components/ActivityHeatmap";
-import { TrendingUp, CheckCircle2, Target, Award, Play, Loader2 } from "lucide-react";
+import { TrendingUp, CheckCircle2, Target, Award, Play, Loader2, Trophy, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation } from "wouter";
-import type { Enrollment, Chapter } from "@shared/schema";
+import type { Enrollment, Chapter, UserStats } from "@shared/schema";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -36,6 +37,11 @@ export default function Dashboard() {
   const { data: chapters, isLoading: chaptersLoading } = useQuery<Array<Chapter & { isUnlocked: boolean; unlockDate: Date }>>({
     queryKey: ['/api/courses', enrollments?.[0]?.courseId, 'chapters'],
     enabled: !!user && !!enrollments?.[0]?.courseId,
+  });
+
+  const { data: userStats } = useQuery<UserStats>({
+    queryKey: ['/api/stats', user?.id],
+    enabled: !!user,
   });
 
   const isLoading = statsLoading || enrollmentsLoading || chaptersLoading;
@@ -162,6 +168,44 @@ export default function Dashboard() {
           </div>
 
           <div className="space-y-6">
+            <Card className="glass-strong border-glow">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Flame className="w-5 h-5 text-orange-500" />
+                  Your Streak
+                </CardTitle>
+                <CardDescription>Keep your momentum going!</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-4">
+                  <div className="text-6xl font-bold text-gradient-orange mb-2">
+                    {userStats?.currentStreak || 0}
+                  </div>
+                  <p className="text-muted-foreground mb-4">Day Streak 🔥</p>
+                  {userStats?.longestStreak && userStats.longestStreak > 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      Best: {userStats.longestStreak} days
+                    </p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="glass-strong border-glow hover-elevate cursor-pointer" onClick={() => setLocation('/leaderboard')}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Trophy className="w-5 h-5 text-primary" />
+                  Leaderboard
+                </CardTitle>
+                <CardDescription>See how you rank against other traders</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button className="w-full" variant="default" data-testid="button-view-leaderboard">
+                  View Rankings
+                </Button>
+              </CardContent>
+            </Card>
+
             <DiscordWidget />
 
             <div className="glass p-6 rounded-xl">
