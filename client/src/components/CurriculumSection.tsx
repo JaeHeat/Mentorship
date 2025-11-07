@@ -29,10 +29,10 @@ export function CurriculumSection() {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16">
           <h2 className="font-serif text-4xl md:text-5xl font-bold mb-4">
-            6-Week Curriculum
+            12-Week Curriculum
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            A systematic path from beginner to profitable trader
+            A systematic path from beginner to profitable trader (Weeks 1-6 available now, 7-12 coming soon)
           </p>
         </div>
 

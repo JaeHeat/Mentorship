@@ -1,10 +1,10 @@
 import { storage } from "./storage";
 
 const courseData = {
-  title: "90 Day Trading Bootcamp",
-  description: "Transform from beginner to confident Bitcoin trader in 90 days with our proven systematic approach. Master institutional strategies, risk management, and technical analysis.",
+  title: "Bitcoin Daily Mentorship - 90 Day Program",
+  description: "Transform from beginner to confident Bitcoin trader in 90 days (12 weeks) with our proven systematic approach. Master institutional strategies, risk management, and technical analysis.",
   price: "997.00",
-  durationWeeks: 6,
+  durationWeeks: 12,
   isPublished: true,
 };
 
