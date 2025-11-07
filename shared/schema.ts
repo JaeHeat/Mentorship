@@ -116,6 +116,8 @@ export const quizAttempts = pgTable("quiz_attempts", {
   passed: boolean("passed").notNull(),
   answers: json("answers").notNull().$type<Record<string, number>>(),
   completionTimeSeconds: integer("completion_time_seconds"),
+  instructorFeedback: text("instructor_feedback"),
+  reviewedAt: timestamp("reviewed_at"),
   attemptedAt: timestamp("attempted_at").defaultNow().notNull(),
 });
 
