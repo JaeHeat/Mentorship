@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, and, desc, sql, isNotNull } from "drizzle-orm";
+import { eq, and, desc, sql, isNotNull, inArray } from "drizzle-orm";
 import {
   users,
   courses,
@@ -263,7 +263,7 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select()
       .from(quizQuestions)
-      .where(sql`${quizQuestions.id} = ANY(${questionIds})`);
+      .where(inArray(quizQuestions.id, questionIds));
   }
 
   async getAllQuizQuestions(): Promise<QuizQuestion[]> {
