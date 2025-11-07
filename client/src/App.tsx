@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { ChatbotWidget } from "@/components/ChatbotWidget";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import Assignments from "@/pages/Assignments";
@@ -35,6 +36,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <Router />
+          <ChatbotWidget />
         </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>

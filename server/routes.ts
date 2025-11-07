@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertEnrollmentSchema, insertLessonProgressSchema, insertQuizAttemptSchema, insertAchievementSchema, insertAssignmentSubmissionSchema } from "@shared/schema";
+import { getChatResponse } from "./ai";
 import Stripe from "stripe";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -777,6 +778,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user stats:", error);
       res.status(500).json({ message: "Failed to fetch user stats" });
+    }
+  });
+
+  // AI Chatbot route
+  app.post('/api/chat', isAuthenticated, async (req, res) => {
+    try {
+      const { messages } = req.body;
+      
+      if (!messages || !Array.isArray(messages)) {
+        return res.status(400).json({ message: "Invalid messages format" });
+      }
+
+      const response = await getChatResponse(messages);
+      res.json({ message: response });
+    } catch (error) {
+      console.error("Error in chat:", error);
+      res.status(500).json({ message: "Failed to get chat response" });
     }
   });
 
