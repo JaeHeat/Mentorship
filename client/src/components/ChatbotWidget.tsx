@@ -14,6 +14,7 @@ type Message = {
 
 export function ChatbotWidget() {
   const [isOpen, setIsOpen] = useState(false);
+  const [hasUnread, setHasUnread] = useState(true);
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
@@ -41,6 +42,9 @@ export function ChatbotWidget() {
     },
     onSuccess: (assistantMessage: string) => {
       setMessages(prev => [...prev, { role: "assistant", content: assistantMessage }]);
+      if (!isOpen) {
+        setHasUnread(true);
+      }
     },
     onError: () => {
       setMessages(prev => [
@@ -65,20 +69,29 @@ export function ChatbotWidget() {
 
   if (!isOpen) {
     return (
-      <Button
-        onClick={() => setIsOpen(true)}
-        className="h-14 w-14 rounded-full shadow-lg glow-orange"
-        style={{ 
-          position: 'fixed',
-          bottom: '1rem',
-          right: '1rem',
-          zIndex: 9999
-        }}
-        size="icon"
-        data-testid="button-open-chat"
-      >
-        <MessageCircle className="h-6 w-6" />
-      </Button>
+      <div style={{ position: 'fixed', bottom: '1rem', right: '1rem', zIndex: 9999 }}>
+        <Button
+          onClick={() => {
+            setIsOpen(true);
+            setHasUnread(false);
+          }}
+          className="h-14 w-14 rounded-full shadow-lg glow-orange"
+          style={{ position: 'relative' }}
+          size="icon"
+          data-testid="button-open-chat"
+        >
+          <MessageCircle className="h-6 w-6" />
+          {hasUnread && (
+            <span 
+              className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-destructive flex items-center justify-center text-xs font-bold text-destructive-foreground"
+              style={{ border: '2px solid hsl(var(--background))' }}
+              data-testid="chat-notification-badge"
+            >
+              1
+            </span>
+          )}
+        </Button>
+      </div>
     );
   }
 
