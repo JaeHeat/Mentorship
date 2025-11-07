@@ -5,6 +5,7 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 import { isAdmin } from "./middleware/isAdmin";
 import { insertEnrollmentSchema, insertLessonProgressSchema, insertQuizAttemptSchema, insertAchievementSchema, insertAssignmentSubmissionSchema } from "@shared/schema";
 import { getChatResponse } from "./ai";
+import { cryptoPriceService } from "./cryptoPriceService";
 import Stripe from "stripe";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -1314,6 +1315,235 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching engagement analytics:", error);
       res.status(500).json({ message: "Failed to fetch engagement analytics" });
+    }
+  });
+
+  // Paper Trading routes
+  // Get all portfolios for current user
+  app.get('/api/paper-trading/portfolios', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const portfolios = await storage.getUserPortfolios(userId);
+      res.json(portfolios);
+    } catch (error) {
+      console.error("Error fetching portfolios:", error);
+      res.status(500).json({ message: "Failed to fetch portfolios" });
+    }
+  });
+
+  // Create new portfolio
+  app.post('/api/paper-trading/portfolios', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { name = 'My Portfolio', initialBalance = '10000' } = req.body;
+
+      const portfolio = await storage.createPortfolio({
+        userId,
+        name,
+        initialBalance,
+        currentBalance: initialBalance,
+        totalValue: initialBalance,
+        returnPercentage: '0',
+        isActive: true,
+      });
+
+      res.json(portfolio);
+    } catch (error) {
+      console.error("Error creating portfolio:", error);
+      res.status(500).json({ message: "Failed to create portfolio" });
+    }
+  });
+
+  // Get portfolio with holdings
+  app.get('/api/paper-trading/portfolio/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const portfolio = await storage.getPortfolio(req.params.id);
+
+      if (!portfolio) {
+        return res.status(404).json({ message: "Portfolio not found" });
+      }
+
+      if (portfolio.userId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const holdings = await storage.getPortfolioHoldings(portfolio.id);
+      const transactions = await storage.getPortfolioTransactions(portfolio.id, 20);
+
+      res.json({
+        ...portfolio,
+        holdings,
+        recentTransactions: transactions,
+      });
+    } catch (error) {
+      console.error("Error fetching portfolio details:", error);
+      res.status(500).json({ message: "Failed to fetch portfolio details" });
+    }
+  });
+
+  // Execute trade (buy or sell)
+  app.post('/api/paper-trading/trade', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { portfolioId, symbol, type, quantity, pricePerUnit } = req.body;
+
+      if (!portfolioId || !symbol || !type || !quantity || !pricePerUnit) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+
+      if (type !== 'buy' && type !== 'sell') {
+        return res.status(400).json({ message: "Type must be 'buy' or 'sell'" });
+      }
+
+      const portfolio = await storage.getPortfolio(portfolioId);
+      if (!portfolio) {
+        return res.status(404).json({ message: "Portfolio not found" });
+      }
+
+      if (portfolio.userId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const totalAmount = parseFloat(quantity) * parseFloat(pricePerUnit);
+      const currentBalance = parseFloat(portfolio.currentBalance);
+
+      if (type === 'buy') {
+        if (totalAmount > currentBalance) {
+          return res.status(400).json({ message: "Insufficient balance" });
+        }
+
+        // Create transaction
+        await storage.createTransaction({
+          portfolioId,
+          symbol: symbol.toUpperCase(),
+          type: 'buy',
+          quantity,
+          pricePerUnit,
+          totalAmount: totalAmount.toString(),
+        });
+
+        // Update or create holding
+        const existingHolding = await storage.getHolding(portfolioId, symbol.toUpperCase());
+        
+        if (existingHolding) {
+          const existingQuantity = parseFloat(existingHolding.quantity);
+          const existingAvg = parseFloat(existingHolding.averageBuyPrice);
+          const newQuantity = existingQuantity + parseFloat(quantity);
+          const newAvgPrice = ((existingQuantity * existingAvg) + totalAmount) / newQuantity;
+
+          await storage.createOrUpdateHolding({
+            portfolioId,
+            symbol: symbol.toUpperCase(),
+            quantity: newQuantity.toString(),
+            averageBuyPrice: newAvgPrice.toString(),
+            currentPrice: pricePerUnit,
+            currentValue: (newQuantity * parseFloat(pricePerUnit)).toString(),
+          });
+        } else {
+          await storage.createOrUpdateHolding({
+            portfolioId,
+            symbol: symbol.toUpperCase(),
+            quantity,
+            averageBuyPrice: pricePerUnit,
+            currentPrice: pricePerUnit,
+            currentValue: totalAmount.toString(),
+          });
+        }
+
+        // Update portfolio balance
+        const newBalance = currentBalance - totalAmount;
+        await storage.updatePortfolioBalance(portfolioId, newBalance, newBalance, 0);
+
+      } else if (type === 'sell') {
+        const holding = await storage.getHolding(portfolioId, symbol.toUpperCase());
+        
+        if (!holding) {
+          return res.status(400).json({ message: "You don't own this asset" });
+        }
+
+        const holdingQuantity = parseFloat(holding.quantity);
+        if (parseFloat(quantity) > holdingQuantity) {
+          return res.status(400).json({ message: "Insufficient quantity to sell" });
+        }
+
+        // Create transaction
+        await storage.createTransaction({
+          portfolioId,
+          symbol: symbol.toUpperCase(),
+          type: 'sell',
+          quantity,
+          pricePerUnit,
+          totalAmount: totalAmount.toString(),
+        });
+
+        // Update holding
+        const newQuantity = holdingQuantity - parseFloat(quantity);
+        
+        if (newQuantity > 0) {
+          await storage.createOrUpdateHolding({
+            portfolioId,
+            symbol: symbol.toUpperCase(),
+            quantity: newQuantity.toString(),
+            averageBuyPrice: holding.averageBuyPrice,
+            currentPrice: pricePerUnit,
+            currentValue: (newQuantity * parseFloat(pricePerUnit)).toString(),
+          });
+        }
+
+        // Update portfolio balance
+        const newBalance = currentBalance + totalAmount;
+        await storage.updatePortfolioBalance(portfolioId, newBalance, newBalance, 0);
+      }
+
+      // Get updated portfolio
+      const updatedPortfolio = await storage.getPortfolio(portfolioId);
+      const holdings = await storage.getPortfolioHoldings(portfolioId);
+
+      res.json({
+        portfolio: updatedPortfolio,
+        holdings,
+        message: `Successfully ${type === 'buy' ? 'bought' : 'sold'} ${quantity} ${symbol}`,
+      });
+    } catch (error) {
+      console.error("Error executing trade:", error);
+      res.status(500).json({ message: "Failed to execute trade" });
+    }
+  });
+
+  // Get crypto prices
+  app.get('/api/paper-trading/prices', async (req, res) => {
+    try {
+      const symbols = req.query.symbols as string;
+      
+      if (!symbols) {
+        const allSymbols = cryptoPriceService.getSupportedSymbols();
+        const prices = await cryptoPriceService.getPrices(allSymbols);
+        return res.json(prices);
+      }
+
+      const symbolArray = symbols.split(',').map(s => s.trim());
+      const prices = await cryptoPriceService.getPrices(symbolArray);
+      res.json(prices);
+    } catch (error) {
+      console.error("Error fetching prices:", error);
+      res.status(500).json({ message: "Failed to fetch prices" });
+    }
+  });
+
+  // Get single price
+  app.get('/api/paper-trading/price/:symbol', async (req, res) => {
+    try {
+      const price = await cryptoPriceService.getPrice(req.params.symbol);
+      
+      if (!price) {
+        return res.status(404).json({ message: "Price not found for symbol" });
+      }
+
+      res.json(price);
+    } catch (error) {
+      console.error("Error fetching price:", error);
+      res.status(500).json({ message: "Failed to fetch price" });
     }
   });
 
