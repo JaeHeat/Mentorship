@@ -5,10 +5,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Trophy, Sparkles, ArrowLeft, Check, X, Award } from "lucide-react";
+import { Trophy, Sparkles, ArrowLeft, Check, X, Award, Clock, AlertCircle } from "lucide-react";
 import { useLocation } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useCountdown, formatCountdown } from "@/hooks/useCountdown";
 // @ts-ignore
 import confetti from "canvas-confetti";
 
@@ -23,6 +24,10 @@ export default function WeeklyChallenge() {
     queryKey: ['/api/weekly-challenge'],
     enabled: !!user,
   });
+
+  const countdown = useCountdown(challenge?.endsAt);
+  const isExpired = countdown.isExpired;
+  const hasAttempted = challenge?.hasAttempted;
 
   const submitMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -145,7 +150,7 @@ export default function WeeklyChallenge() {
           </div>
 
           <Card className="mb-6 border-primary/20" data-testid="card-challenge-info">
-            <CardContent className="pt-6">
+            <CardContent className="pt-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-sm text-muted-foreground">Progress</div>
@@ -161,6 +166,40 @@ export default function WeeklyChallenge() {
                   </div>
                 </div>
               </div>
+
+              {/* Countdown Timer */}
+              <div 
+                className={`flex items-center justify-between p-3 rounded-lg ${
+                  isExpired ? 'bg-destructive/10' : 'bg-primary/10'
+                }`}
+                data-testid="container-countdown"
+              >
+                <div className="flex items-center gap-2">
+                  <Clock className={`h-4 w-4 ${isExpired ? 'text-destructive' : 'text-primary'}`} />
+                  <span className="text-sm font-medium">
+                    {isExpired ? 'Challenge Expired' : 'Time Remaining'}
+                  </span>
+                </div>
+                <span 
+                  className={`font-mono font-bold ${isExpired ? 'text-destructive' : 'text-primary'}`}
+                  data-testid="text-countdown"
+                >
+                  {formatCountdown(countdown)}
+                </span>
+              </div>
+
+              {/* Already Attempted Warning */}
+              {hasAttempted && (
+                <div 
+                  className="flex items-center gap-2 p-3 rounded-lg bg-amber-500/10"
+                  data-testid="container-already-attempted"
+                >
+                  <AlertCircle className="h-4 w-4 text-amber-500" />
+                  <span className="text-sm font-medium">
+                    You have already completed this challenge. Viewing in read-only mode.
+                  </span>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -207,10 +246,22 @@ export default function WeeklyChallenge() {
               className="w-full"
               size="lg"
               onClick={handleSubmit}
-              disabled={answeredCount < totalQuestions || submitMutation.isPending}
+              disabled={
+                answeredCount < totalQuestions || 
+                submitMutation.isPending || 
+                isExpired || 
+                hasAttempted
+              }
               data-testid="button-submit-challenge"
             >
-              {submitMutation.isPending ? 'Submitting...' : `Submit Challenge (${answeredCount}/${totalQuestions})`}
+              {submitMutation.isPending 
+                ? 'Submitting...' 
+                : isExpired 
+                  ? 'Challenge Expired' 
+                  : hasAttempted 
+                    ? 'Already Completed' 
+                    : `Submit Challenge (${answeredCount}/${totalQuestions})`
+              }
             </Button>
           </div>
         </>

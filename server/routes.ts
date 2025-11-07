@@ -853,7 +853,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const eligibleQuestionIds: string[] = [];
       for (const chapter of eligibleChapters) {
         const quiz = await storage.getQuizByChapter(chapter.id);
-        if (quiz && quiz.isPublished) {
+        if (quiz) {
           const questions = await storage.getQuizQuestions(quiz.id);
           eligibleQuestionIds.push(...questions.map(q => q.id));
         }
