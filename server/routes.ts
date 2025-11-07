@@ -793,6 +793,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Badge routes
+  app.get('/api/badges', isAuthenticated, async (req, res) => {
+    try {
+      const badges = await storage.getAllBadges();
+      res.json(badges);
+    } catch (error) {
+      console.error("Error fetching badges:", error);
+      res.status(500).json({ message: "Failed to fetch badges" });
+    }
+  });
+
+  app.get('/api/badges/user/:userId', isAuthenticated, async (req, res) => {
+    try {
+      const userBadges = await storage.getUserBadges(req.params.userId);
+      res.json(userBadges);
+    } catch (error) {
+      console.error("Error fetching user badges:", error);
+      res.status(500).json({ message: "Failed to fetch user badges" });
+    }
+  });
+
   // AI Chatbot route
   app.post('/api/chat', isAuthenticated, async (req, res) => {
     try {

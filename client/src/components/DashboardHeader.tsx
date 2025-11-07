@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Bell, Menu, Settings, LogOut, Shield } from "lucide-react";
+import { Bell, Menu, Settings, LogOut, Shield, Award } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { SiBitcoin } from "react-icons/si";
 import { PriceTicker } from "@/components/PriceTicker";
@@ -84,6 +84,15 @@ export function DashboardHeader({ onMenuClick }: DashboardHeaderProps) {
         )}
 
         <div className="flex items-center gap-2">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={() => setLocation('/badges')}
+            data-testid="button-badges"
+          >
+            <Award className="h-5 w-5" />
+          </Button>
+          
           <Button variant="ghost" size="icon" className="relative" data-testid="button-notifications">
             <Bell className="h-5 w-5" />
             <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full" />
