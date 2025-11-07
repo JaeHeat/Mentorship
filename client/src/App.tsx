@@ -57,12 +57,7 @@ function AppContent() {
   }
 
   if (!isAuthenticated || isPublicRoute) {
-    return (
-      <>
-        <Router />
-        <AIMentorChatButton />
-      </>
-    );
+    return <Router />;
   }
 
   const sidebarStyle = {

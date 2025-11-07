@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Bot, X, Send, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import type { AIChatMessage } from "@shared/schema";
 
 interface AIMentorChatProps {
@@ -16,8 +17,9 @@ interface AIMentorChatProps {
 export function AIMentorChat({ isOpen, onClose }: AIMentorChatProps) {
   const [message, setMessage] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
 
-  const { data: history, isLoading } = useQuery<AIChatMessage[]>({
+  const { data: history, isLoading, error: historyError } = useQuery<AIChatMessage[]>({
     queryKey: ["/api/ai-mentor/history"],
     enabled: isOpen,
   });
@@ -29,6 +31,13 @@ export function AIMentorChat({ isOpen, onClose }: AIMentorChatProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/ai-mentor/history"] });
       setMessage("");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to send message",
+        description: error.message || "Please try again in a moment.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -83,8 +92,15 @@ export function AIMentorChat({ isOpen, onClose }: AIMentorChatProps) {
                   Loading chat history...
                 </div>
               )}
+
+              {historyError && (
+                <div className="text-center py-8 text-destructive">
+                  <p className="text-sm">Failed to load chat history.</p>
+                  <p className="text-xs mt-1">Please try refreshing the page.</p>
+                </div>
+              )}
               
-              {!isLoading && history?.length === 0 && (
+              {!isLoading && !historyError && history?.length === 0 && (
                 <div className="text-center py-8 text-muted-foreground">
                   <Bot className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p className="text-sm">Hi! I'm your AI trading mentor.</p>
