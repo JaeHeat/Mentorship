@@ -67,8 +67,13 @@ export function ChatbotWidget() {
     return (
       <Button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-4 right-4 h-14 w-14 rounded-full shadow-lg glow-orange"
-        style={{ zIndex: 9999 }}
+        className="h-14 w-14 rounded-full shadow-lg glow-orange"
+        style={{ 
+          position: 'fixed',
+          bottom: '1rem',
+          right: '1rem',
+          zIndex: 9999
+        }}
         size="icon"
         data-testid="button-open-chat"
       >
@@ -79,8 +84,16 @@ export function ChatbotWidget() {
 
   return (
     <Card 
-      className="fixed bottom-4 right-4 w-[calc(100vw-2rem)] sm:w-96 h-[600px] max-h-[80vh] shadow-2xl flex flex-col glass-strong border-glow"
-      style={{ zIndex: 9999 }}
+      className="shadow-2xl flex flex-col glass-strong border-glow"
+      style={{ 
+        position: 'fixed',
+        bottom: '1rem',
+        right: '1rem',
+        width: 'min(384px, calc(100vw - 2rem))',
+        height: '600px',
+        maxHeight: '80vh',
+        zIndex: 9999
+      }}
     >
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 border-b">
         <CardTitle className="flex items-center gap-2 text-lg">
