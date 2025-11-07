@@ -1,7 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trophy, Sparkles, Calendar, Target } from "lucide-react";
+import { Trophy, Sparkles, Calendar, Target, Clock, CheckCircle } from "lucide-react";
 import { useLocation } from "wouter";
+import { useCountdown, formatCountdown } from "@/hooks/useCountdown";
 
 interface WeeklyChallengeCardProps {
   challenge: any;
@@ -9,6 +10,7 @@ interface WeeklyChallengeCardProps {
 
 export function WeeklyChallengeCard({ challenge }: WeeklyChallengeCardProps) {
   const [, setLocation] = useLocation();
+  const countdown = useCountdown(challenge?.endsAt);
 
   if (!challenge) {
     return (
@@ -29,9 +31,11 @@ export function WeeklyChallengeCard({ challenge }: WeeklyChallengeCardProps) {
     );
   }
 
-  const { xpReward, bonusXPForPerfect, eligibleWeeks, questionIds } = challenge;
+  const { xpReward, bonusXPForPerfect, eligibleWeeks, questionIds, hasAttempted, attemptScore, attemptXP } = challenge;
   const totalXP = xpReward + bonusXPForPerfect;
   const questionCount = questionIds?.length || 10;
+  const isExpired = countdown.isExpired;
+  const canAttempt = !hasAttempted && !isExpired;
 
   return (
     <Card className="border-primary/20" data-testid="card-weekly-challenge">
@@ -83,13 +87,56 @@ export function WeeklyChallengeCard({ challenge }: WeeklyChallengeCardProps) {
           </div>
         </div>
 
+        {/* Countdown Timer */}
+        <div 
+          className={`flex items-center justify-between p-3 rounded-lg ${
+            isExpired ? 'bg-destructive/10' : 'bg-primary/10'
+          }`}
+          data-testid="container-countdown"
+        >
+          <div className="flex items-center gap-2">
+            <Clock className={`h-4 w-4 ${isExpired ? 'text-destructive' : 'text-primary'}`} />
+            <span className="text-sm font-medium">
+              {isExpired ? 'Challenge Expired' : 'Time Remaining'}
+            </span>
+          </div>
+          <span 
+            className={`font-mono font-bold ${isExpired ? 'text-destructive' : 'text-primary'}`}
+            data-testid="text-countdown"
+          >
+            {formatCountdown(countdown)}
+          </span>
+        </div>
+
+        {/* Already Attempted State */}
+        {hasAttempted && (
+          <div 
+            className="flex items-center justify-between p-3 rounded-lg bg-green-500/10"
+            data-testid="container-completed"
+          >
+            <div className="flex items-center gap-2">
+              <CheckCircle className="h-4 w-4 text-green-500" />
+              <span className="text-sm font-medium">Completed</span>
+            </div>
+            <div className="text-right">
+              <div className="text-sm text-muted-foreground">
+                Score: <span className="font-bold" data-testid="text-attempt-score">{attemptScore}/{questionCount}</span>
+              </div>
+              <div className="text-sm text-green-500">
+                +<span className="font-mono" data-testid="text-attempt-xp">{attemptXP.toLocaleString()}</span> XP
+              </div>
+            </div>
+          </div>
+        )}
+
         <Button 
           className="w-full" 
           onClick={() => setLocation('/weekly-challenge')}
+          disabled={!canAttempt}
           data-testid="button-start-challenge"
         >
           <Trophy className="h-4 w-4 mr-2" />
-          Start Challenge
+          {hasAttempted ? 'View Results' : isExpired ? 'Challenge Expired' : 'Start Challenge'}
         </Button>
       </CardContent>
     </Card>
