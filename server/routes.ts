@@ -768,6 +768,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/leaderboard/xp', isAuthenticated, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 10;
+      const topXPEarners = await storage.getTopXPEarners(limit);
+      res.json(topXPEarners);
+    } catch (error) {
+      console.error("Error fetching XP leaderboard:", error);
+      res.status(500).json({ message: "Failed to fetch XP leaderboard" });
+    }
+  });
+
   // User stats route
   app.get('/api/stats/:userId', isAuthenticated, async (req, res) => {
     try {

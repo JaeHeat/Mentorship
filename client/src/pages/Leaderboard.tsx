@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, Zap, Target, Medal, Clock } from "lucide-react";
+import { Trophy, Zap, Target, Medal, Clock, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 
@@ -21,6 +21,8 @@ type LeaderboardUser = {
     totalQuizzesPassed: number;
     averageQuizScore: string;
     consistencyScore: number;
+    totalXP?: number;
+    currentLevel?: number;
   };
   totalScore?: number;
   quizzesTaken?: number;
@@ -31,8 +33,8 @@ type LeaderboardUser = {
 export default function Leaderboard() {
   const { user } = useAuth();
 
-  const { data: quizScores, isLoading: loadingQuiz } = useQuery<LeaderboardUser[]>({
-    queryKey: ['/api/leaderboard/quiz-scores'],
+  const { data: xpLeaders, isLoading: loadingXP } = useQuery<LeaderboardUser[]>({
+    queryKey: ['/api/leaderboard/xp'],
     enabled: !!user,
   });
 
@@ -94,11 +96,11 @@ export default function Leaderboard() {
         </p>
       </div>
 
-      <Tabs defaultValue="quiz" className="w-full">
+      <Tabs defaultValue="xp" className="w-full">
         <TabsList className="grid w-full grid-cols-3 mb-8">
-          <TabsTrigger value="quiz" className="gap-2" data-testid="tab-quiz-scores">
-            <Trophy className="w-4 h-4" />
-            Quiz Scores
+          <TabsTrigger value="xp" className="gap-2" data-testid="tab-xp">
+            <Sparkles className="w-4 h-4" />
+            XP Rankings
           </TabsTrigger>
           <TabsTrigger value="speed" className="gap-2" data-testid="tab-speed">
             <Zap className="w-4 h-4" />
@@ -110,33 +112,33 @@ export default function Leaderboard() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="quiz" className="space-y-4">
+        <TabsContent value="xp" className="space-y-4">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-primary" />
-                Top Quiz Masters
+                <Sparkles className="w-5 h-5 text-primary" />
+                Top XP Earners
               </CardTitle>
               <CardDescription>
-                Ranked by overall quiz performance and scores
+                Ranked by total experience points earned through learning activities
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {loadingQuiz ? (
+              {loadingXP ? (
                 <div className="text-center py-8 text-muted-foreground">Loading leaderboard...</div>
-              ) : !quizScores || quizScores.length === 0 ? (
+              ) : !xpLeaders || xpLeaders.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  No quiz data yet. Be the first to take a quiz!
+                  No XP data yet. Complete lessons and quizzes to earn XP!
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {quizScores.map((entry, index) => (
+                  {xpLeaders.map((entry, index) => (
                     <div
                       key={entry.user.id}
                       className={`flex items-center gap-4 p-4 rounded-lg border ${
                         index < 3 ? 'bg-accent/20' : ''
                       } ${entry.user.id === user.id ? 'ring-2 ring-primary' : ''}`}
-                      data-testid={`leaderboard-entry-quiz-${index}`}
+                      data-testid={`leaderboard-entry-xp-${index}`}
                     >
                       <div className="flex-shrink-0 w-8 flex items-center justify-center">
                         {getRankIcon(index + 1)}
@@ -155,14 +157,14 @@ export default function Leaderboard() {
                           )}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          {entry.quizzesTaken || 0} quizzes taken
+                          Level {entry.stats?.currentLevel || 1}
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="text-2xl font-bold text-primary" data-testid={`text-score-${index}`}>
-                          {entry.stats ? Math.round(Number(entry.stats.averageQuizScore)) : 0}%
+                        <p className="text-2xl font-bold text-primary" data-testid={`text-xp-${index}`}>
+                          {entry.stats?.totalXP?.toLocaleString() || 0}
                         </p>
-                        <p className="text-xs text-muted-foreground">Avg Score</p>
+                        <p className="text-xs text-muted-foreground">XP</p>
                       </div>
                     </div>
                   ))}

@@ -99,4 +99,5 @@ Preferred communication style: Simple, everyday language.
 **Storage Layer**:
 - Added 8 new interface methods to `IStorage` for XP and gamification operations
 - Complete implementations in `DatabaseStorage` class
-- Transactional integrity for XP awards and level updates
+- **Transaction Safety**: `awardXP()` uses `SELECT ... FOR UPDATE` row locking within database transactions to prevent race conditions, duplicate level-ups, and audit trail inconsistencies
+- Atomic SQL increments ensure concurrent XP awards never overwrite each other
