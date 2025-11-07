@@ -732,6 +732,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Leaderboard routes
+  app.get('/api/leaderboard/quiz-scores', isAuthenticated, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 10;
+      const topScores = await storage.getTopQuizScores(limit);
+      res.json(topScores);
+    } catch (error) {
+      console.error("Error fetching quiz scores leaderboard:", error);
+      res.status(500).json({ message: "Failed to fetch quiz scores leaderboard" });
+    }
+  });
+
+  app.get('/api/leaderboard/speed', isAuthenticated, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 10;
+      const topSpeed = await storage.getTopSpeedRunners(limit);
+      res.json(topSpeed);
+    } catch (error) {
+      console.error("Error fetching speed leaderboard:", error);
+      res.status(500).json({ message: "Failed to fetch speed leaderboard" });
+    }
+  });
+
+  app.get('/api/leaderboard/consistency', isAuthenticated, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 10;
+      const topConsistency = await storage.getTopConsistencyUsers(limit);
+      res.json(topConsistency);
+    } catch (error) {
+      console.error("Error fetching consistency leaderboard:", error);
+      res.status(500).json({ message: "Failed to fetch consistency leaderboard" });
+    }
+  });
+
+  // User stats route
+  app.get('/api/stats/:userId', isAuthenticated, async (req, res) => {
+    try {
+      const stats = await storage.getUserStats(req.params.userId);
+      if (!stats) {
+        return res.status(404).json({ message: "User stats not found" });
+      }
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching user stats:", error);
+      res.status(500).json({ message: "Failed to fetch user stats" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
