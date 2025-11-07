@@ -41,7 +41,7 @@ export function HeroSection() {
             onClick={handleBookCall}
           >
             <Calendar className="mr-2 h-5 w-5" />
-            Book a Strategy Call
+            Book a 60-Min Strategy Call
           </Button>
           <Button
             size="lg"
