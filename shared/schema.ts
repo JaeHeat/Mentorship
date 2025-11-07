@@ -114,7 +114,23 @@ export const quizAttempts = pgTable("quiz_attempts", {
   totalQuestions: integer("total_questions").notNull(),
   passed: boolean("passed").notNull(),
   answers: json("answers").notNull().$type<Record<string, number>>(),
+  completionTimeSeconds: integer("completion_time_seconds"),
   attemptedAt: timestamp("attempted_at").defaultNow().notNull(),
+});
+
+// User Stats for gamification
+export const userStats = pgTable("user_stats", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  currentStreak: integer("current_streak").notNull().default(0),
+  longestStreak: integer("longest_streak").notNull().default(0),
+  lastActivityDate: timestamp("last_activity_date"),
+  totalQuizzesPassed: integer("total_quizzes_passed").notNull().default(0),
+  totalLessonsCompleted: integer("total_lessons_completed").notNull().default(0),
+  totalAssignmentsSubmitted: integer("total_assignments_submitted").notNull().default(0),
+  averageQuizScore: decimal("average_quiz_score", { precision: 5, scale: 2 }).default('0'),
+  consistencyScore: integer("consistency_score").notNull().default(0),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 // Achievements
@@ -160,6 +176,7 @@ export const insertQuizQuestionSchema = createInsertSchema(quizQuestions).omit({
 export const insertEnrollmentSchema = createInsertSchema(enrollments).omit({ id: true, enrolledAt: true, completedAt: true });
 export const insertLessonProgressSchema = createInsertSchema(lessonProgress).omit({ id: true, completedAt: true });
 export const insertQuizAttemptSchema = createInsertSchema(quizAttempts).omit({ id: true, attemptedAt: true });
+export const insertUserStatsSchema = createInsertSchema(userStats).omit({ id: true, updatedAt: true });
 export const insertAchievementSchema = createInsertSchema(achievements).omit({ id: true, unlockedAt: true });
 export const insertAssignmentSchema = createInsertSchema(assignments).omit({ id: true, createdAt: true });
 export const insertAssignmentSubmissionSchema = createInsertSchema(assignmentSubmissions).omit({ id: true, submittedAt: true, reviewedAt: true });
@@ -174,6 +191,7 @@ export type QuizQuestion = typeof quizQuestions.$inferSelect;
 export type Enrollment = typeof enrollments.$inferSelect;
 export type LessonProgress = typeof lessonProgress.$inferSelect;
 export type QuizAttempt = typeof quizAttempts.$inferSelect;
+export type UserStats = typeof userStats.$inferSelect;
 export type Achievement = typeof achievements.$inferSelect;
 export type Assignment = typeof assignments.$inferSelect;
 export type AssignmentSubmission = typeof assignmentSubmissions.$inferSelect;
@@ -188,6 +206,7 @@ export type InsertQuizQuestion = z.infer<typeof insertQuizQuestionSchema>;
 export type InsertEnrollment = z.infer<typeof insertEnrollmentSchema>;
 export type InsertLessonProgress = z.infer<typeof insertLessonProgressSchema>;
 export type InsertQuizAttempt = z.infer<typeof insertQuizAttemptSchema>;
+export type InsertUserStats = z.infer<typeof insertUserStatsSchema>;
 export type InsertAchievement = z.infer<typeof insertAchievementSchema>;
 export type InsertAssignment = z.infer<typeof insertAssignmentSchema>;
 export type InsertAssignmentSubmission = z.infer<typeof insertAssignmentSubmissionSchema>;

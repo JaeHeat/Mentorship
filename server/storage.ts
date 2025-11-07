@@ -10,6 +10,7 @@ import {
   enrollments,
   lessonProgress,
   quizAttempts,
+  userStats,
   achievements,
   assignments,
   assignmentSubmissions,
@@ -23,6 +24,7 @@ import {
   type Enrollment,
   type LessonProgress,
   type QuizAttempt,
+  type UserStats,
   type Achievement,
   type Assignment,
   type AssignmentSubmission,
@@ -34,6 +36,7 @@ import {
   type InsertEnrollment,
   type InsertLessonProgress,
   type InsertQuizAttempt,
+  type InsertUserStats,
   type InsertAchievement,
   type InsertAssignment,
   type InsertAssignmentSubmission,
@@ -83,6 +86,16 @@ export interface IStorage {
   // Achievement operations
   getUserAchievements(userId: string): Promise<Achievement[]>;
   createAchievement(achievement: InsertAchievement): Promise<Achievement>;
+  
+  // User stats operations
+  getUserStats(userId: string): Promise<UserStats | undefined>;
+  createOrUpdateUserStats(stats: InsertUserStats): Promise<UserStats>;
+  updateUserActivity(userId: string): Promise<void>;
+  
+  // Leaderboard operations
+  getTopQuizScores(limit: number): Promise<Array<{ user: User; stats: UserStats; totalScore: number; quizzesTaken: number }>>;
+  getTopSpeedRunners(limit: number): Promise<Array<{ user: User; bestTime: number; quizTitle: string }>>;
+  getTopConsistencyUsers(limit: number): Promise<Array<{ user: User; stats: UserStats }>>;
   
   // Assignment operations
   getAssignment(id: string): Promise<Assignment | undefined>;
@@ -282,6 +295,128 @@ export class DatabaseStorage implements IStorage {
   async createAchievement(achievementData: InsertAchievement): Promise<Achievement> {
     const [achievement] = await db.insert(achievements).values(achievementData).returning();
     return achievement;
+  }
+
+  // User stats operations
+  async getUserStats(userId: string): Promise<UserStats | undefined> {
+    const [stats] = await db.select().from(userStats).where(eq(userStats.userId, userId));
+    return stats;
+  }
+
+  async createOrUpdateUserStats(statsData: InsertUserStats): Promise<UserStats> {
+    const [stats] = await db
+      .insert(userStats)
+      .values(statsData)
+      .onConflictDoUpdate({
+        target: userStats.userId,
+        set: {
+          ...statsData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return stats;
+  }
+
+  async updateUserActivity(userId: string): Promise<void> {
+    const stats = await this.getUserStats(userId);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    if (!stats) {
+      await this.createOrUpdateUserStats({
+        userId,
+        currentStreak: 1,
+        longestStreak: 1,
+        lastActivityDate: new Date(),
+        consistencyScore: 10,
+      });
+      return;
+    }
+
+    const lastActivity = stats.lastActivityDate ? new Date(stats.lastActivityDate) : null;
+    if (lastActivity) {
+      lastActivity.setHours(0, 0, 0, 0);
+      const daysDiff = Math.floor((today.getTime() - lastActivity.getTime()) / (1000 * 60 * 60 * 24));
+      
+      if (daysDiff === 1) {
+        const newStreak = stats.currentStreak + 1;
+        await this.createOrUpdateUserStats({
+          ...stats,
+          currentStreak: newStreak,
+          longestStreak: Math.max(newStreak, stats.longestStreak),
+          lastActivityDate: new Date(),
+          consistencyScore: stats.consistencyScore + 10,
+        });
+      } else if (daysDiff > 1) {
+        await this.createOrUpdateUserStats({
+          ...stats,
+          currentStreak: 1,
+          lastActivityDate: new Date(),
+        });
+      }
+    }
+  }
+
+  // Leaderboard operations
+  async getTopQuizScores(limit: number): Promise<Array<{ user: User; stats: UserStats; totalScore: number; quizzesTaken: number }>> {
+    const results = await db
+      .select({
+        user: users,
+        stats: userStats,
+      })
+      .from(userStats)
+      .innerJoin(users, eq(userStats.userId, users.id))
+      .orderBy(desc(userStats.averageQuizScore))
+      .limit(limit);
+
+    return results.map(r => ({
+      user: r.user,
+      stats: r.stats,
+      totalScore: Number(r.stats.averageQuizScore) * r.stats.totalQuizzesPassed,
+      quizzesTaken: r.stats.totalQuizzesPassed,
+    }));
+  }
+
+  async getTopSpeedRunners(limit: number): Promise<Array<{ user: User; bestTime: number; quizTitle: string }>> {
+    const results = await db
+      .select({
+        user: users,
+        quiz: quizzes,
+        attempt: quizAttempts,
+      })
+      .from(quizAttempts)
+      .innerJoin(users, eq(quizAttempts.userId, users.id))
+      .innerJoin(quizzes, eq(quizAttempts.quizId, quizzes.id))
+      .where(and(
+        eq(quizAttempts.passed, true),
+        desc(quizAttempts.completionTimeSeconds)
+      ))
+      .orderBy(quizAttempts.completionTimeSeconds)
+      .limit(limit);
+
+    return results.map(r => ({
+      user: r.user,
+      bestTime: r.attempt.completionTimeSeconds || 0,
+      quizTitle: r.quiz.title,
+    }));
+  }
+
+  async getTopConsistencyUsers(limit: number): Promise<Array<{ user: User; stats: UserStats }>> {
+    const results = await db
+      .select({
+        user: users,
+        stats: userStats,
+      })
+      .from(userStats)
+      .innerJoin(users, eq(userStats.userId, users.id))
+      .orderBy(desc(userStats.consistencyScore))
+      .limit(limit);
+
+    return results.map(r => ({
+      user: r.user,
+      stats: r.stats,
+    }));
   }
 
   // Assignment operations
