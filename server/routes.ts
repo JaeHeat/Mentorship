@@ -1,15 +1,405 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { insertEnrollmentSchema, insertLessonProgressSchema, insertQuizAttemptSchema, insertAchievementSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Auth middleware
+  await setupAuth(app);
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Course routes
+  app.get('/api/courses', async (req, res) => {
+    try {
+      const courses = await storage.getAllCourses();
+      res.json(courses);
+    } catch (error) {
+      console.error("Error fetching courses:", error);
+      res.status(500).json({ message: "Failed to fetch courses" });
+    }
+  });
+
+  app.get('/api/courses/:id', async (req, res) => {
+    try {
+      const course = await storage.getCourse(req.params.id);
+      if (!course) {
+        return res.status(404).json({ message: "Course not found" });
+      }
+      res.json(course);
+    } catch (error) {
+      console.error("Error fetching course:", error);
+      res.status(500).json({ message: "Failed to fetch course" });
+    }
+  });
+
+  // Chapter routes (protected - requires enrollment)
+  app.get('/api/courses/:courseId/chapters', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Check enrollment
+      const enrollment = await storage.getEnrollment(userId, req.params.courseId);
+      if (!enrollment || enrollment.status !== 'active') {
+        return res.status(403).json({ message: "You must be enrolled in this course" });
+      }
+
+      const chapters = await storage.getChaptersByCourse(req.params.courseId);
+      
+      // Add unlock status to each chapter
+      const daysSinceEnrollment = Math.floor(
+        (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
+      );
+
+      const chaptersWithStatus = chapters.map(chapter => ({
+        ...chapter,
+        isUnlocked: daysSinceEnrollment >= chapter.unlockDelayDays,
+        unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
+      }));
+
+      res.json(chaptersWithStatus);
+    } catch (error) {
+      console.error("Error fetching chapters:", error);
+      res.status(500).json({ message: "Failed to fetch chapters" });
+    }
+  });
+
+  // Lesson routes (protected - requires enrollment)
+  app.get('/api/chapters/:chapterId/lessons', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const chapter = await storage.getChapter(req.params.chapterId);
+      
+      if (!chapter) {
+        return res.status(404).json({ message: "Chapter not found" });
+      }
+
+      // Check enrollment
+      const enrollment = await storage.getEnrollment(userId, chapter.courseId);
+      if (!enrollment || enrollment.status !== 'active') {
+        return res.status(403).json({ message: "You must be enrolled in this course" });
+      }
+
+      // Check if chapter is unlocked based on enrollment date and unlock delay
+      const daysSinceEnrollment = Math.floor(
+        (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
+      );
+      
+      if (daysSinceEnrollment < chapter.unlockDelayDays) {
+        return res.status(403).json({ 
+          message: "This chapter is not yet unlocked",
+          unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
+        });
+      }
+
+      const lessons = await storage.getLessonsByChapter(req.params.chapterId);
+      res.json(lessons);
+    } catch (error) {
+      console.error("Error fetching lessons:", error);
+      res.status(500).json({ message: "Failed to fetch lessons" });
+    }
+  });
+
+  app.get('/api/lessons/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const lesson = await storage.getLesson(req.params.id);
+      
+      if (!lesson) {
+        return res.status(404).json({ message: "Lesson not found" });
+      }
+
+      // Get chapter to check enrollment
+      const chapter = await storage.getChapter(lesson.chapterId);
+      if (!chapter) {
+        return res.status(404).json({ message: "Chapter not found" });
+      }
+
+      // Check enrollment
+      const enrollment = await storage.getEnrollment(userId, chapter.courseId);
+      if (!enrollment || enrollment.status !== 'active') {
+        return res.status(403).json({ message: "You must be enrolled in this course" });
+      }
+
+      // Check if chapter is unlocked
+      const daysSinceEnrollment = Math.floor(
+        (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
+      );
+      
+      if (daysSinceEnrollment < chapter.unlockDelayDays) {
+        return res.status(403).json({ 
+          message: "This lesson is not yet unlocked",
+          unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
+        });
+      }
+
+      res.json(lesson);
+    } catch (error) {
+      console.error("Error fetching lesson:", error);
+      res.status(500).json({ message: "Failed to fetch lesson" });
+    }
+  });
+
+  // Enrollment routes (protected)
+  app.get('/api/enrollments', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const enrollments = await storage.getUserEnrollments(userId);
+      res.json(enrollments);
+    } catch (error) {
+      console.error("Error fetching enrollments:", error);
+      res.status(500).json({ message: "Failed to fetch enrollments" });
+    }
+  });
+
+  app.post('/api/enrollments', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validated = insertEnrollmentSchema.parse({
+        ...req.body,
+        userId
+      });
+
+      // Check if already enrolled
+      const existing = await storage.getEnrollment(userId, validated.courseId);
+      if (existing) {
+        return res.status(400).json({ message: "Already enrolled in this course" });
+      }
+
+      const enrollment = await storage.createEnrollment(validated);
+      res.status(201).json(enrollment);
+    } catch (error: any) {
+      console.error("Error creating enrollment:", error);
+      res.status(400).json({ message: error.message || "Failed to create enrollment" });
+    }
+  });
+
+  // Progress routes (protected)
+  app.get('/api/progress', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const progress = await storage.getUserProgress(userId);
+      res.json(progress);
+    } catch (error) {
+      console.error("Error fetching progress:", error);
+      res.status(500).json({ message: "Failed to fetch progress" });
+    }
+  });
+
+  app.post('/api/progress', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validated = insertLessonProgressSchema.parse({
+        ...req.body,
+        userId
+      });
+
+      const progress = await storage.createOrUpdateLessonProgress(validated);
+      res.status(201).json(progress);
+    } catch (error: any) {
+      console.error("Error updating progress:", error);
+      res.status(400).json({ message: error.message || "Failed to update progress" });
+    }
+  });
+
+  // Quiz routes (protected - requires enrollment)
+  app.get('/api/chapters/:chapterId/quiz', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const quiz = await storage.getQuizByChapter(req.params.chapterId);
+      
+      if (!quiz) {
+        return res.status(404).json({ message: "Quiz not found" });
+      }
+
+      // Get chapter to check enrollment
+      const chapter = await storage.getChapter(req.params.chapterId);
+      if (!chapter) {
+        return res.status(404).json({ message: "Chapter not found" });
+      }
+
+      // Check enrollment
+      const enrollment = await storage.getEnrollment(userId, chapter.courseId);
+      if (!enrollment || enrollment.status !== 'active') {
+        return res.status(403).json({ message: "You must be enrolled in this course" });
+      }
+
+      // Check if chapter is unlocked
+      const daysSinceEnrollment = Math.floor(
+        (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
+      );
+      
+      if (daysSinceEnrollment < chapter.unlockDelayDays) {
+        return res.status(403).json({ 
+          message: "This quiz is not yet unlocked",
+          unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
+        });
+      }
+
+      res.json(quiz);
+    } catch (error) {
+      console.error("Error fetching quiz:", error);
+      res.status(500).json({ message: "Failed to fetch quiz" });
+    }
+  });
+
+  app.get('/api/quizzes/:quizId/questions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const quiz = await storage.getQuiz(req.params.quizId);
+      
+      if (!quiz) {
+        return res.status(404).json({ message: "Quiz not found" });
+      }
+
+      // Get chapter to check enrollment
+      const chapter = await storage.getChapter(quiz.chapterId);
+      if (!chapter) {
+        return res.status(404).json({ message: "Chapter not found" });
+      }
+
+      // Check enrollment
+      const enrollment = await storage.getEnrollment(userId, chapter.courseId);
+      if (!enrollment || enrollment.status !== 'active') {
+        return res.status(403).json({ message: "You must be enrolled in this course" });
+      }
+
+      const questions = await storage.getQuizQuestions(req.params.quizId);
+      res.json(questions);
+    } catch (error) {
+      console.error("Error fetching quiz questions:", error);
+      res.status(500).json({ message: "Failed to fetch quiz questions" });
+    }
+  });
+
+  app.post('/api/quizzes/:quizId/attempts', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const quizId = req.params.quizId;
+      
+      const validated = insertQuizAttemptSchema.parse({
+        ...req.body,
+        userId,
+        quizId
+      });
+
+      const attempt = await storage.createQuizAttempt(validated);
+      res.status(201).json(attempt);
+    } catch (error: any) {
+      console.error("Error creating quiz attempt:", error);
+      res.status(400).json({ message: error.message || "Failed to submit quiz" });
+    }
+  });
+
+  app.get('/api/quizzes/:quizId/attempts', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const quizId = req.params.quizId;
+      const attempts = await storage.getUserQuizAttempts(userId, quizId);
+      res.json(attempts);
+    } catch (error) {
+      console.error("Error fetching quiz attempts:", error);
+      res.status(500).json({ message: "Failed to fetch quiz attempts" });
+    }
+  });
+
+  // Achievement routes (protected)
+  app.get('/api/achievements', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const achievements = await storage.getUserAchievements(userId);
+      res.json(achievements);
+    } catch (error) {
+      console.error("Error fetching achievements:", error);
+      res.status(500).json({ message: "Failed to fetch achievements" });
+    }
+  });
+
+  // Internal achievement granting (called by server logic, not exposed as API endpoint)
+  async function grantAchievement(userId: string, type: string) {
+    try {
+      // Check if achievement already exists
+      const existing = await storage.getUserAchievements(userId);
+      if (existing.some(a => a.type === type)) {
+        return; // Already has this achievement
+      }
+
+      await storage.createAchievement({ userId, type });
+    } catch (error) {
+      console.error("Error granting achievement:", error);
+    }
+  }
+
+  // Dashboard stats (protected)
+  app.get('/api/dashboard/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Get all user progress
+      const progress = await storage.getUserProgress(userId);
+      const enrollments = await storage.getUserEnrollments(userId);
+      const achievements = await storage.getUserAchievements(userId);
+      
+      // Calculate stats
+      const completedLessons = progress.filter(p => p.isCompleted).length;
+      const totalLessons = 60; // This should be dynamic based on course
+      
+      // Get quiz attempts for average score
+      const enrollment = enrollments[0];
+      let avgQuizScore = 0;
+      if (enrollment) {
+        const chapters = await storage.getChaptersByCourse(enrollment.courseId);
+        let totalScore = 0;
+        let quizCount = 0;
+        
+        for (const chapter of chapters) {
+          const quiz = await storage.getQuizByChapter(chapter.id);
+          if (quiz) {
+            const attempts = await storage.getUserQuizAttempts(userId, quiz.id);
+            if (attempts.length > 0) {
+              // Get best score
+              const bestAttempt = attempts.reduce((best, current) => 
+                current.score > best.score ? current : best
+              );
+              totalScore += (bestAttempt.score / bestAttempt.totalQuestions) * 100;
+              quizCount++;
+            }
+          }
+        }
+        
+        avgQuizScore = quizCount > 0 ? Math.round(totalScore / quizCount) : 0;
+      }
+
+      const stats = {
+        courseProgress: Math.round((completedLessons / totalLessons) * 100),
+        lessonsCompleted: completedLessons,
+        totalLessons,
+        quizScore: avgQuizScore,
+        certificates: enrollments.filter(e => e.status === 'completed').length,
+        achievements: achievements.length
+      };
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching dashboard stats:", error);
+      res.status(500).json({ message: "Failed to fetch dashboard stats" });
+    }
+  });
 
   const httpServer = createServer(app);
-
   return httpServer;
 }
