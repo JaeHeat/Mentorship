@@ -1,0 +1,186 @@
+import { DashboardHeader } from "@/components/DashboardHeader";
+import { VideoPlayer } from "@/components/VideoPlayer";
+import { QuizCard } from "@/components/QuizCard";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Download, FileText, MessageSquare } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+
+const quizQuestions = [
+  {
+    question: "What is the primary purpose of support and resistance levels?",
+    options: [
+      "To predict exact future prices",
+      "To identify potential reversal or continuation points",
+      "To calculate trading fees",
+      "To determine wallet addresses"
+    ],
+    correctAnswer: 1
+  },
+  {
+    question: "Which indicator is best for identifying overbought/oversold conditions?",
+    options: ["Moving Average", "RSI (Relative Strength Index)", "Volume", "Market Cap"],
+    correctAnswer: 1
+  }
+];
+
+export default function Lesson() {
+  return (
+    <div className="min-h-screen bg-background">
+      <DashboardHeader />
+
+      <main className="max-w-7xl mx-auto px-6 py-8">
+        <div className="mb-6">
+          <Badge className="mb-2">Week 3 • Lesson 2</Badge>
+          <h1 className="text-3xl md:text-4xl font-serif font-bold mb-2">
+            Support and Resistance Levels
+          </h1>
+          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+            <span>Duration: 28 minutes</span>
+            <span>•</span>
+            <span>Technical Analysis Basics</span>
+          </div>
+        </div>
+
+        <div className="mb-6">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm text-muted-foreground">Lesson Progress</span>
+            <span className="text-sm font-medium">3 of 5 sections completed</span>
+          </div>
+          <Progress value={60} className="h-2" />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-8">
+            <VideoPlayer title="Understanding Support and Resistance" />
+
+            <Tabs defaultValue="overview" className="w-full">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
+                <TabsTrigger value="resources" data-testid="tab-resources">Resources</TabsTrigger>
+                <TabsTrigger value="discussion" data-testid="tab-discussion">Discussion</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="overview" className="space-y-6 mt-6">
+                <Card className="p-6">
+                  <h3 className="font-semibold text-lg mb-4">Lesson Overview</h3>
+                  <div className="prose dark:prose-invert max-w-none">
+                    <p className="text-muted-foreground leading-relaxed">
+                      In this lesson, you'll learn how to identify and use support and resistance levels in your trading strategy. These are critical concepts that every successful trader must master.
+                    </p>
+                    <h4 className="font-semibold mt-6 mb-3">Key Topics Covered:</h4>
+                    <ul className="space-y-2 text-muted-foreground">
+                      <li>What are support and resistance levels?</li>
+                      <li>How to identify them on charts</li>
+                      <li>Using them to make trading decisions</li>
+                      <li>Common mistakes to avoid</li>
+                      <li>Practical examples and case studies</li>
+                    </ul>
+                  </div>
+                </Card>
+
+                <QuizCard 
+                  questions={quizQuestions}
+                  onComplete={(score) => console.log('Quiz score:', score)}
+                />
+              </TabsContent>
+
+              <TabsContent value="resources" className="space-y-4 mt-6">
+                <Card className="p-6">
+                  <h3 className="font-semibold text-lg mb-4">Downloadable Resources</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between p-4 border rounded-lg hover-elevate cursor-pointer">
+                      <div className="flex items-center gap-3">
+                        <FileText className="h-8 w-8 text-primary" />
+                        <div>
+                          <p className="font-medium">Support & Resistance Guide.pdf</p>
+                          <p className="text-sm text-muted-foreground">2.4 MB</p>
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="icon" data-testid="button-download-pdf">
+                        <Download className="h-5 w-5" />
+                      </Button>
+                    </div>
+
+                    <div className="flex items-center justify-between p-4 border rounded-lg hover-elevate cursor-pointer">
+                      <div className="flex items-center gap-3">
+                        <FileText className="h-8 w-8 text-primary" />
+                        <div>
+                          <p className="font-medium">Trading Worksheet.xlsx</p>
+                          <p className="text-sm text-muted-foreground">156 KB</p>
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="icon" data-testid="button-download-excel">
+                        <Download className="h-5 w-5" />
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="discussion" className="space-y-4 mt-6">
+                <Card className="p-6">
+                  <h3 className="font-semibold text-lg mb-4">Lesson Discussion</h3>
+                  <div className="flex items-center justify-center py-12 text-center">
+                    <div>
+                      <MessageSquare className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+                      <p className="text-muted-foreground mb-4">
+                        Join the conversation in our Discord community
+                      </p>
+                      <Button data-testid="button-open-discord">
+                        Open Discord
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              </TabsContent>
+            </Tabs>
+          </div>
+
+          <div className="space-y-6">
+            <Card className="p-6">
+              <h3 className="font-semibold text-lg mb-4">Lesson Checklist</h3>
+              <div className="space-y-3 text-sm">
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input type="checkbox" checked className="w-4 h-4 rounded" readOnly />
+                  <span className="line-through text-muted-foreground">Watch introduction video</span>
+                </label>
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input type="checkbox" checked className="w-4 h-4 rounded" readOnly />
+                  <span className="line-through text-muted-foreground">Read lesson guide</span>
+                </label>
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input type="checkbox" className="w-4 h-4 rounded" onChange={(e) => console.log('Checkbox:', e.target.checked)} />
+                  <span>Complete practice quiz</span>
+                </label>
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input type="checkbox" className="w-4 h-4 rounded" onChange={(e) => console.log('Checkbox:', e.target.checked)} />
+                  <span>Download resources</span>
+                </label>
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input type="checkbox" className="w-4 h-4 rounded" onChange={(e) => console.log('Checkbox:', e.target.checked)} />
+                  <span>Join community discussion</span>
+                </label>
+              </div>
+            </Card>
+
+            <Card className="p-6">
+              <h3 className="font-semibold text-lg mb-4">Up Next</h3>
+              <div className="space-y-3">
+                <div className="p-3 border rounded-lg hover-elevate cursor-pointer">
+                  <p className="font-medium text-sm mb-1">Trend Lines & Channels</p>
+                  <p className="text-xs text-muted-foreground">Week 3 • Lesson 3 • 32 min</p>
+                </div>
+                <Button variant="outline" className="w-full" data-testid="button-next-lesson">
+                  Continue to Next Lesson
+                </Button>
+              </div>
+            </Card>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
