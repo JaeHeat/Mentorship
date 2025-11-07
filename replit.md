@@ -50,6 +50,50 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (November 2025)
 
+### Weekly Challenge Fixes (November 7, 2025)
+**Implemented**: Resolved all three critical Weekly Challenge issues identified in testing
+
+**Challenge Determinism**:
+- Added `getOrCreateWeeklyChallengeForWeek(weekNumber, year, questionIds)` storage method
+- Implemented seeded random number generator using `Math.sin(seed)` for reproducible shuffling
+- Challenges now persisted in database with weekNumber + year as unique composite key
+- All users in same calendar week receive identical question sets across multiple visits
+- Fisher-Yates shuffle algorithm ensures consistent question ordering
+
+**Countdown Timer Implementation**:
+- Created reusable `useCountdown` custom hook (client/src/hooks/useCountdown.ts)
+- Hook provides live countdown with days/hours/minutes/seconds breakdown
+- Updates every second via setInterval, automatically cleans up on unmount
+- formatCountdown() helper formats display as "Xd Xh Xm Xs"
+- Integrated countdown display in WeeklyChallengeCard component
+- Integrated countdown display in WeeklyChallenge page with expiration handling
+- Visual feedback: timer changes to red when expired
+- Submit button automatically disabled when challenge expires
+
+**XP Exploit Prevention**:
+- Added `getUserChallengeAttempt(userId, challengeId)` storage method
+- Updated POST /api/weekly-challenge/attempt route with early validation
+- Checks for existing attempt BEFORE processing submission
+- Returns 400 error with message if user already attempted
+- Only awards XP on first successful attempt per challenge
+- Updated GET /api/weekly-challenge to return hasAttempted flag
+- Frontend shows "Already Attempted" warning banner
+- Submit button disabled with "Already Completed" text when hasAttempted
+- WeeklyChallengeCard shows completed status with score/XP display
+
+**Bug Fixes During Testing**:
+- Fixed missing Chapter page route: Created new Chapter.tsx page and registered /chapters/:id route
+- Fixed SQL array handling bug in `getQuizQuestionsByIds`: Replaced incorrect SQL interpolation with Drizzle's `inArray` helper
+- Both bugs were pre-existing issues unrelated to Weekly Challenge feature
+
+**Storage Layer Changes**:
+- `getOrCreateWeeklyChallengeForWeek()`: Deterministic challenge creation with database persistence
+- `seededRandom(seed)`: Private method for reproducible randomization (Math.sin based)
+- `getUserChallengeAttempt()`: Query existing attempts for XP validation
+- `getQuizQuestionsByIds()`: Fixed to use proper Drizzle inArray helper instead of raw SQL
+
+**Architect Review Status**: All fixes passed architect evaluation for security, determinism, and UX compliance
+
 ### XP and Gamification System (Phase 1 - Foundation)
 **Implemented**: Comprehensive XP and leveling system with automated reward distribution across all learning activities
 
