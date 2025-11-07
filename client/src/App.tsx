@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import Assignments from "@/pages/Assignments";
+import Leaderboard from "@/pages/Leaderboard";
 import Lesson from "@/pages/Lesson";
 import Checkout from "@/pages/Checkout";
 import EnrollmentSuccess from "@/pages/EnrollmentSuccess";
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/" component={Landing} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/assignments" component={Assignments} />
+      <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/lesson" component={Lesson} />
       <Route path="/checkout" component={Checkout} />
       <Route path="/enrollment-success" component={EnrollmentSuccess} />
