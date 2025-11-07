@@ -186,3 +186,24 @@ Preferred communication style: Simple, everyday language.
 - **UI**: Modal-based submission interface with status tracking
 - **API**: `/api/assignments/:assignmentId/submit` for text submissions
 - **Integration**: Linked to lessons for contextual homework delivery
+
+### Admin Dashboard System
+**Implemented**: Comprehensive 5-tab instructor dashboard for course management and student monitoring
+- **Access Control**: Admin-only routes protected with `isAdmin` middleware; accessible via user dropdown in dashboard header
+- **Overview Tab**: Key metrics dashboard showing total students, average progress, pending assignments, average quiz scores, and recent activity feed
+- **Lessons Tab**: Video URL management interface for all lessons in the course with edit capabilities
+- **Chapters Tab**: Hierarchical view of course structure with chapter/lesson organization
+- **Students Tab**: Student list with clickable cards showing progress summary; clicking opens detailed student view
+- **Enroll Tab**: Manual enrollment interface for adding students to the course
+- **Student Detail View**: Comprehensive view showing student progress, all assignment submissions with instructor feedback capability, and all quiz attempts with comment/feedback functionality
+- **Feedback Workflow**: Instructors can provide written feedback on both assignments and quizzes; submissions/attempts track feedback status with reviewedAt timestamps
+- **Database Schema**: Extended `assignmentSubmissions` and `quizAttempts` tables with `instructorFeedback` and `reviewedAt` fields
+- **API Endpoints**: 
+  - GET `/api/admin/stats` - Dashboard overview statistics
+  - GET `/api/admin/students` - List of all enrolled students with progress
+  - GET `/api/admin/students/:userId` - Detailed student data with submissions and attempts
+  - POST `/api/admin/assignments/:submissionId/feedback` - Submit assignment feedback
+  - POST `/api/admin/quizzes/:attemptId/feedback` - Submit quiz feedback/comments
+- **Storage Methods**: `getAdminStats()`, `getAllStudentsProgress()`, `getStudentDetail()`, `updateAssignmentFeedback()`, `updateQuizFeedback()`
+- **UI Design**: Maintains dark fintech theme with glass morphism effects, responsive cards, and modal-based feedback forms
+- **Navigation**: Admin dashboard accessible from user dropdown menu (visible only to admin users)
