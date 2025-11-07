@@ -53,7 +53,7 @@ export default function PaperTrading() {
 
   const createPortfolioMutation = useMutation({
     mutationFn: async (data: { name: string; initialBalance: string }) => {
-      return await apiRequest("/api/paper-trading/portfolios", "POST", data);
+      return await apiRequest("POST", "/api/paper-trading/portfolios", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/paper-trading/portfolios"] });
@@ -72,7 +72,7 @@ export default function PaperTrading() {
       type: "buy" | "sell";
       quantity: string;
     }) => {
-      return await apiRequest("/api/paper-trading/trade", "POST", data);
+      return await apiRequest("POST", "/api/paper-trading/trade", data);
     },
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/paper-trading/portfolio", selectedPortfolioId] });
