@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertEnrollmentSchema, insertLessonProgressSchema, insertQuizAttemptSchema, insertAchievementSchema } from "@shared/schema";
+import { insertEnrollmentSchema, insertLessonProgressSchema, insertQuizAttemptSchema, insertAchievementSchema, insertAssignmentSubmissionSchema } from "@shared/schema";
 import Stripe from "stripe";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -321,6 +321,128 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching quiz attempts:", error);
       res.status(500).json({ message: "Failed to fetch quiz attempts" });
+    }
+  });
+
+  // Assignment routes (protected - requires enrollment)
+  app.get('/api/chapters/:chapterId/assignments', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const chapterId = req.params.chapterId;
+      
+      // Get chapter to check enrollment
+      const chapter = await storage.getChapter(chapterId);
+      if (!chapter) {
+        return res.status(404).json({ message: "Chapter not found" });
+      }
+
+      // Check enrollment
+      const enrollment = await storage.getEnrollment(userId, chapter.courseId);
+      if (!enrollment || enrollment.status !== 'active') {
+        return res.status(403).json({ message: "You must be enrolled in this course" });
+      }
+
+      // Check if chapter is unlocked
+      const daysSinceEnrollment = Math.floor(
+        (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
+      );
+      
+      if (daysSinceEnrollment < chapter.unlockDelayDays) {
+        return res.status(403).json({ 
+          message: "This chapter is not yet unlocked",
+          unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
+        });
+      }
+
+      const assignments = await storage.getAssignmentsByChapter(chapterId);
+      
+      // Get user's submissions for these assignments
+      const userSubmissions = await storage.getUserAssignmentSubmissions(userId);
+      const submissionMap = new Map(userSubmissions.map(s => [s.assignmentId, s]));
+      
+      // Add submission status to each assignment
+      const assignmentsWithStatus = assignments.map(assignment => ({
+        ...assignment,
+        submission: submissionMap.get(assignment.id) || null,
+        dueDate: new Date(enrollment.enrolledAt.getTime() + (chapter.unlockDelayDays + assignment.dueAfterUnlockDays) * 24 * 60 * 60 * 1000)
+      }));
+
+      res.json(assignmentsWithStatus);
+    } catch (error) {
+      console.error("Error fetching assignments:", error);
+      res.status(500).json({ message: "Failed to fetch assignments" });
+    }
+  });
+
+  app.get('/api/assignments/:assignmentId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const assignmentId = req.params.assignmentId;
+      
+      const assignment = await storage.getAssignment(assignmentId);
+      if (!assignment) {
+        return res.status(404).json({ message: "Assignment not found" });
+      }
+
+      // Get chapter to check enrollment
+      const chapter = await storage.getChapter(assignment.chapterId);
+      if (!chapter) {
+        return res.status(404).json({ message: "Chapter not found" });
+      }
+
+      // Check enrollment
+      const enrollment = await storage.getEnrollment(userId, chapter.courseId);
+      if (!enrollment || enrollment.status !== 'active') {
+        return res.status(403).json({ message: "You must be enrolled in this course" });
+      }
+
+      // Get user's submission if exists
+      const submission = await storage.getAssignmentSubmission(userId, assignmentId);
+
+      res.json({
+        ...assignment,
+        submission: submission || null,
+        dueDate: new Date(enrollment.enrolledAt.getTime() + (chapter.unlockDelayDays + assignment.dueAfterUnlockDays) * 24 * 60 * 60 * 1000)
+      });
+    } catch (error) {
+      console.error("Error fetching assignment:", error);
+      res.status(500).json({ message: "Failed to fetch assignment" });
+    }
+  });
+
+  app.post('/api/assignments/:assignmentId/submit', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const assignmentId = req.params.assignmentId;
+      
+      const validated = insertAssignmentSubmissionSchema.parse({
+        ...req.body,
+        userId,
+        assignmentId
+      });
+
+      // Check if already submitted
+      const existing = await storage.getAssignmentSubmission(userId, assignmentId);
+      if (existing) {
+        return res.status(400).json({ message: "You have already submitted this assignment" });
+      }
+
+      const submission = await storage.createAssignmentSubmission(validated);
+      res.status(201).json(submission);
+    } catch (error: any) {
+      console.error("Error submitting assignment:", error);
+      res.status(400).json({ message: error.message || "Failed to submit assignment" });
+    }
+  });
+
+  app.get('/api/assignments/user/all', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const submissions = await storage.getUserAssignmentSubmissions(userId);
+      res.json(submissions);
+    } catch (error) {
+      console.error("Error fetching user assignments:", error);
+      res.status(500).json({ message: "Failed to fetch assignments" });
     }
   });
 
