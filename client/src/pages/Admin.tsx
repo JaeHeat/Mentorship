@@ -10,13 +10,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Save, Video, Users, BookOpen, LayoutDashboard, MessageSquare, CheckCircle2, TrendingUp } from "lucide-react";
+import { Loader2, Save, Video, Users, BookOpen, LayoutDashboard, MessageSquare, CheckCircle2, TrendingUp, BarChart3, AlertCircle, Award } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export default function Admin() {
   const { user, isLoading } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState("overview");
+  const [analyticsView, setAnalyticsView] = useState("progress");
 
   // Check if user is admin
   const { data: adminCheck, isLoading: checkingAdmin } = useQuery({
@@ -30,6 +32,22 @@ export default function Admin() {
       setLocation('/dashboard');
     }
   }, [isLoading, checkingAdmin, adminCheck, setLocation]);
+
+  // Handle metric card clicks
+  const handleMetricClick = (metric: string) => {
+    if (metric === 'students') {
+      setActiveTab('students');
+    } else if (metric === 'assignments') {
+      setAnalyticsView('assignments');
+      setActiveTab('analytics');
+    } else if (metric === 'progress') {
+      setAnalyticsView('progress');
+      setActiveTab('analytics');
+    } else if (metric === 'quizzes') {
+      setAnalyticsView('quizzes');
+      setActiveTab('analytics');
+    }
+  };
 
   if (isLoading || checkingAdmin) {
     return (
@@ -51,7 +69,7 @@ export default function Admin() {
           <p className="text-muted-foreground">Manage your course content and students</p>
         </div>
 
-        <Tabs defaultValue="overview" className="space-y-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="glass-strong p-1">
             <TabsTrigger value="overview" data-testid="tab-overview">
               <LayoutDashboard className="w-4 h-4 mr-2" />
@@ -60,6 +78,10 @@ export default function Admin() {
             <TabsTrigger value="students" data-testid="tab-students">
               <Users className="w-4 h-4 mr-2" />
               Students
+            </TabsTrigger>
+            <TabsTrigger value="analytics" data-testid="tab-analytics">
+              <BarChart3 className="w-4 h-4 mr-2" />
+              Analytics
             </TabsTrigger>
             <TabsTrigger value="lessons" data-testid="tab-lessons">
               <Video className="w-4 h-4 mr-2" />
@@ -76,11 +98,15 @@ export default function Admin() {
           </TabsList>
 
           <TabsContent value="overview">
-            <AdminOverview />
+            <AdminOverview onMetricClick={handleMetricClick} />
           </TabsContent>
 
           <TabsContent value="students">
             <StudentsManager />
+          </TabsContent>
+
+          <TabsContent value="analytics">
+            <AnalyticsDashboard view={analyticsView} onViewChange={setAnalyticsView} />
           </TabsContent>
 
           <TabsContent value="lessons">
@@ -440,7 +466,7 @@ function EnrollmentManager() {
   );
 }
 
-function AdminOverview() {
+function AdminOverview({ onMetricClick }: { onMetricClick: (metric: string) => void }) {
   const { data: stats, isLoading } = useQuery({
     queryKey: ['/api/admin/stats'],
   });
@@ -456,7 +482,11 @@ function AdminOverview() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="glass-strong">
+        <Card 
+          className="glass-strong cursor-pointer hover-elevate active-elevate-2" 
+          onClick={() => onMetricClick('students')}
+          data-testid="metric-card-students"
+        >
           <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Students</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
@@ -464,12 +494,16 @@ function AdminOverview() {
           <CardContent>
             <div className="text-2xl font-bold">{stats?.totalStudents || 0}</div>
             <p className="text-xs text-muted-foreground">
-              Enrolled in courses
+              Click to view all students
             </p>
           </CardContent>
         </Card>
 
-        <Card className="glass-strong">
+        <Card 
+          className="glass-strong cursor-pointer hover-elevate active-elevate-2" 
+          onClick={() => onMetricClick('progress')}
+          data-testid="metric-card-progress"
+        >
           <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Avg. Progress</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
@@ -477,12 +511,16 @@ function AdminOverview() {
           <CardContent>
             <div className="text-2xl font-bold">{stats?.averageProgress || 0}%</div>
             <p className="text-xs text-muted-foreground">
-              Course completion
+              Click for detailed analytics
             </p>
           </CardContent>
         </Card>
 
-        <Card className="glass-strong">
+        <Card 
+          className="glass-strong cursor-pointer hover-elevate active-elevate-2" 
+          onClick={() => onMetricClick('assignments')}
+          data-testid="metric-card-assignments"
+        >
           <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Assignments Pending</CardTitle>
             <MessageSquare className="h-4 w-4 text-muted-foreground" />
@@ -490,12 +528,16 @@ function AdminOverview() {
           <CardContent>
             <div className="text-2xl font-bold">{stats?.pendingAssignments || 0}</div>
             <p className="text-xs text-muted-foreground">
-              Need review
+              Click to review submissions
             </p>
           </CardContent>
         </Card>
 
-        <Card className="glass-strong">
+        <Card 
+          className="glass-strong cursor-pointer hover-elevate active-elevate-2" 
+          onClick={() => onMetricClick('quizzes')}
+          data-testid="metric-card-quizzes"
+        >
           <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Avg. Quiz Score</CardTitle>
             <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
@@ -503,7 +545,7 @@ function AdminOverview() {
           <CardContent>
             <div className="text-2xl font-bold">{stats?.averageQuizScore || 0}%</div>
             <p className="text-xs text-muted-foreground">
-              Across all students
+              Click for quiz analytics
             </p>
           </CardContent>
         </Card>
@@ -535,6 +577,435 @@ function AdminOverview() {
           </div>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function AnalyticsDashboard({ view, onViewChange }: { view: string; onViewChange: (view: string) => void }) {
+  return (
+    <div className="space-y-6">
+      <Tabs value={view} onValueChange={onViewChange} className="space-y-4">
+        <TabsList className="glass-strong p-1">
+          <TabsTrigger value="progress" data-testid="analytics-tab-progress">
+            <TrendingUp className="w-4 h-4 mr-2" />
+            Progress
+          </TabsTrigger>
+          <TabsTrigger value="assignments" data-testid="analytics-tab-assignments">
+            <MessageSquare className="w-4 h-4 mr-2" />
+            Pending Assignments
+          </TabsTrigger>
+          <TabsTrigger value="quizzes" data-testid="analytics-tab-quizzes">
+            <CheckCircle2 className="w-4 h-4 mr-2" />
+            Quiz Analytics
+          </TabsTrigger>
+          <TabsTrigger value="engagement" data-testid="analytics-tab-engagement">
+            <AlertCircle className="w-4 h-4 mr-2" />
+            Student Engagement
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="progress">
+          <ProgressAnalytics />
+        </TabsContent>
+
+        <TabsContent value="assignments">
+          <PendingAssignmentsReview />
+        </TabsContent>
+
+        <TabsContent value="quizzes">
+          <QuizAnalytics />
+        </TabsContent>
+
+        <TabsContent value="engagement">
+          <EngagementAnalytics />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function PendingAssignmentsReview() {
+  const { toast } = useToast();
+  const [feedbackText, setFeedbackText] = useState('');
+  const [selectedSubmission, setSelectedSubmission] = useState<string | null>(null);
+
+  const { data: pendingSubmissions, isLoading } = useQuery({
+    queryKey: ['/api/admin/analytics/pending-assignments'],
+  });
+
+  const feedbackMutation = useMutation({
+    mutationFn: async ({ submissionId, feedback }: { submissionId: string; feedback: string }) => {
+      return apiRequest('POST', `/api/admin/assignments/${submissionId}/feedback`, { feedback });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/analytics/pending-assignments'] });
+      setSelectedSubmission(null);
+      setFeedbackText('');
+      toast({
+        title: "Feedback submitted",
+        description: "Student will be notified of your feedback",
+      });
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h2 className="text-2xl font-bold">Pending Assignment Reviews</h2>
+          <p className="text-muted-foreground">
+            {(pendingSubmissions as any[])?.length || 0} assignments waiting for your feedback
+          </p>
+        </div>
+      </div>
+
+      {(pendingSubmissions as any[])?.map((submission: any) => (
+        <Card key={submission.id} className="glass-strong">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div className="flex-1">
+                <CardTitle className="text-lg">{submission.assignmentTitle}</CardTitle>
+                <CardDescription>
+                  Submitted by {submission.studentName} on {new Date(submission.submittedAt).toLocaleDateString()}
+                </CardDescription>
+              </div>
+              <Badge variant="secondary" className="ml-2">Pending Review</Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <Label className="text-sm font-medium">Student Submission</Label>
+              <div className="mt-2 p-4 bg-accent/50 rounded-md">
+                <p className="text-sm whitespace-pre-wrap">{submission.content}</p>
+              </div>
+            </div>
+            
+            {selectedSubmission === submission.id ? (
+              <div className="space-y-3">
+                <Label htmlFor={`feedback-${submission.id}`}>Your Feedback</Label>
+                <Textarea
+                  id={`feedback-${submission.id}`}
+                  value={feedbackText}
+                  onChange={(e) => setFeedbackText(e.target.value)}
+                  placeholder="Provide constructive feedback for the student..."
+                  rows={4}
+                  data-testid={`textarea-feedback-${submission.id}`}
+                />
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => feedbackMutation.mutate({ submissionId: submission.id, feedback: feedbackText })}
+                    disabled={!feedbackText.trim() || feedbackMutation.isPending}
+                    data-testid={`button-submit-feedback-${submission.id}`}
+                  >
+                    {feedbackMutation.isPending ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Submitting...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4 mr-2" />
+                        Submit Feedback
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSelectedSubmission(null);
+                      setFeedbackText('');
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                variant="default"
+                onClick={() => setSelectedSubmission(submission.id)}
+                data-testid={`button-add-feedback-${submission.id}`}
+              >
+                <MessageSquare className="w-4 h-4 mr-2" />
+                Add Feedback
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      ))}
+
+      {(!pendingSubmissions || (pendingSubmissions as any[]).length === 0) && (
+        <Card className="glass-strong">
+          <CardContent className="py-12 text-center">
+            <CheckCircle2 className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+            <p className="text-lg font-medium">All caught up!</p>
+            <p className="text-sm text-muted-foreground">No pending assignment reviews</p>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function ProgressAnalytics() {
+  const { data: analytics, isLoading } = useQuery({
+    queryKey: ['/api/admin/analytics/progress'],
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold mb-2">Progress Analytics</h2>
+        <p className="text-muted-foreground">Detailed breakdown of student progress across the course</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">Students at Risk</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-orange-500">
+              {analytics?.strugglingStudents?.length || 0}
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Progress below 40% or quiz avg below 60%
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">Inactive Students</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-red-500">
+              {analytics?.inactiveStudents?.length || 0}
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              No activity in the past 7 days
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">On Track</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-green-500">
+              {analytics?.onTrackStudents?.length || 0}
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Progress above 60% with good quiz scores
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {analytics?.strugglingStudents && (analytics.strugglingStudents as any[]).length > 0 && (
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle className="text-lg">Students Who Need Your Help</CardTitle>
+            <CardDescription>Reach out to these students to provide additional support</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {(analytics.strugglingStudents as any[]).map((student: any) => (
+                <div key={student.id} className="flex items-center justify-between p-4 rounded-md bg-accent/50" data-testid={`struggling-student-${student.id}`}>
+                  <div className="flex-1">
+                    <p className="font-medium">{student.name}</p>
+                    <p className="text-sm text-muted-foreground">{student.email}</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <p className="text-muted-foreground">Progress</p>
+                      <p className="font-medium text-orange-500">{student.progress}%</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Quiz Avg</p>
+                      <p className="font-medium text-orange-500">{student.quizAverage}%</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function QuizAnalytics() {
+  const { data: analytics, isLoading } = useQuery({
+    queryKey: ['/api/admin/analytics/quizzes'],
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold mb-2">Quiz Performance Analytics</h2>
+        <p className="text-muted-foreground">Detailed breakdown of quiz scores and trends</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">Average Score</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">{analytics?.averageScore || 0}%</div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Across all quiz attempts
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">High Performers</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-green-500">
+              {analytics?.highPerformers || 0}
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Students with avg score above 80%
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">Need Improvement</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-orange-500">
+              {analytics?.needsImprovement || 0}
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Students with avg score below 60%
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {analytics?.quizBreakdown && (analytics.quizBreakdown as any[]).length > 0 && (
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle className="text-lg">Quiz Performance by Topic</CardTitle>
+            <CardDescription>Average scores for each quiz in the course</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {(analytics.quizBreakdown as any[]).map((quiz: any) => (
+                <div key={quiz.id} className="space-y-2" data-testid={`quiz-breakdown-${quiz.id}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">{quiz.title}</span>
+                    <span className="text-sm font-bold">{quiz.averageScore}%</span>
+                  </div>
+                  <div className="w-full bg-accent/50 rounded-full h-2">
+                    <div
+                      className="bg-primary h-2 rounded-full transition-all"
+                      style={{ width: `${quiz.averageScore}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function EngagementAnalytics() {
+  const { data: analytics, isLoading } = useQuery({
+    queryKey: ['/api/admin/analytics/engagement'],
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold mb-2">Student Engagement Analytics</h2>
+        <p className="text-muted-foreground">Monitor activity and engagement patterns</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">Avg. Engagement Score</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">{analytics?.avgEngagementScore || 0}</div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Based on activity consistency
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">Active This Week</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-green-500">
+              {analytics?.activeThisWeek || 0}
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Students with recent activity
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">Avg. Current Streak</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">
+              {analytics?.avgStreak || 0} days
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Average daily learning streak
+            </p>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
@@ -574,12 +1045,19 @@ function StudentsManager() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex-1">
-                <CardTitle className="text-lg">
-                  {student.firstName} {student.lastName}
+                <div className="flex items-center gap-2 mb-1">
+                  <CardTitle className="text-lg">
+                    {student.firstName} {student.lastName}
+                  </CardTitle>
                   {student.isAdmin && (
-                    <Badge variant="default" className="ml-2 text-xs">Admin</Badge>
+                    <Badge variant="default" className="text-xs">Admin</Badge>
                   )}
-                </CardTitle>
+                  {student.pendingAssignments > 0 && (
+                    <Badge variant="secondary" className="text-xs bg-orange-500/20 text-orange-500 border-orange-500/30" data-testid={`badge-pending-${student.id}`}>
+                      {student.pendingAssignments} Pending Review{student.pendingAssignments > 1 ? 's' : ''}
+                    </Badge>
+                  )}
+                </div>
                 <CardDescription>{student.email}</CardDescription>
               </div>
               <div className="text-right">

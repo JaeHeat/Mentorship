@@ -1047,6 +1047,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Analytics: Pending assignments review
+  app.get('/api/admin/analytics/pending-assignments', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const pendingAssignments = await storage.getPendingAssignments();
+      res.json(pendingAssignments);
+    } catch (error) {
+      console.error("Error fetching pending assignments:", error);
+      res.status(500).json({ message: "Failed to fetch pending assignments" });
+    }
+  });
+
+  // Analytics: Progress analytics
+  app.get('/api/admin/analytics/progress', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const progressAnalytics = await storage.getProgressAnalytics();
+      res.json(progressAnalytics);
+    } catch (error) {
+      console.error("Error fetching progress analytics:", error);
+      res.status(500).json({ message: "Failed to fetch progress analytics" });
+    }
+  });
+
+  // Analytics: Quiz analytics
+  app.get('/api/admin/analytics/quizzes', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const quizAnalytics = await storage.getQuizAnalytics();
+      res.json(quizAnalytics);
+    } catch (error) {
+      console.error("Error fetching quiz analytics:", error);
+      res.status(500).json({ message: "Failed to fetch quiz analytics" });
+    }
+  });
+
+  // Analytics: Engagement analytics
+  app.get('/api/admin/analytics/engagement', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const engagementAnalytics = await storage.getEngagementAnalytics();
+      res.json(engagementAnalytics);
+    } catch (error) {
+      console.error("Error fetching engagement analytics:", error);
+      res.status(500).json({ message: "Failed to fetch engagement analytics" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
