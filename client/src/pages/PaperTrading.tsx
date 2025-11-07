@@ -80,7 +80,9 @@ export default function PaperTrading() {
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/paper-trading/portfolio", selectedPortfolioId] });
       queryClient.invalidateQueries({ queryKey: ["/api/paper-trading/portfolios"] });
-      setQuantity("");
+      setEntryPrice("");
+      setStopLoss("");
+      setTakeProfit("");
       toast({ title: data.message });
     },
     onError: (error: any) => {
@@ -105,7 +107,7 @@ export default function PaperTrading() {
         setEntryPrice(price.currentPrice.toString());
       }
     }
-  }, [selectedSymbol, prices]);
+  }, [selectedSymbol, prices, entryPrice]);
 
   // Calculate position size based on risk management
   const calculatePositionSize = () => {
