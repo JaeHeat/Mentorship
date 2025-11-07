@@ -29,7 +29,7 @@ export function HeroSection() {
         </h1>
         
         <p className="text-lg md:text-xl text-muted-foreground mb-10 max-w-3xl mx-auto leading-relaxed">
-          Transform from beginner to confident trader with our proven 12-week mentorship program.
+          Transform from beginner to confident trader with our proven 6-week systematic training program.
           Learn institutional strategies, risk management, and technical analysis.
         </p>
         
@@ -60,7 +60,7 @@ export function HeroSection() {
             { value: "2,500+", label: "Active Traders", icon: SiBitcoin },
             { value: "4.9/5", label: "Rating", icon: TrendingUp },
             { value: "90", label: "Days", icon: Zap },
-            { value: "12", label: "Weeks", icon: TrendingUp }
+            { value: "6", label: "Weeks", icon: TrendingUp }
           ].map((stat, i) => (
             <div key={i} className="glass p-6 rounded-xl border-glow">
               <stat.icon className="h-8 w-8 text-primary mx-auto mb-3" />

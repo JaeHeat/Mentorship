@@ -7,30 +7,18 @@ const curriculum = [
     phase: "Phase 1: Foundation",
     weeks: "Weeks 1-4",
     chapters: [
-      { week: 1, title: "Introduction to Bitcoin & Blockchain", topics: ["Bitcoin basics", "Blockchain technology", "Wallet setup"] },
-      { week: 2, title: "Market Fundamentals", topics: ["Supply & demand", "Market cycles", "Reading charts"] },
-      { week: 3, title: "Technical Analysis Basics", topics: ["Candlestick patterns", "Support & resistance", "Trend lines"] },
-      { week: 4, title: "Risk Management Essentials", topics: ["Position sizing", "Stop losses", "Portfolio allocation"] }
+      { week: 1, title: "Foundations & Tools", topics: ["90-day roadmap", "Trading tools setup", "Market basics"] },
+      { week: 2, title: "Trading Math & Psychology", topics: ["Risk-reward ratios", "Position sizing", "Emotional control"] },
+      { week: 3, title: "Technical Analysis Basics", topics: ["Price action", "Support & resistance", "Chart patterns"] },
+      { week: 4, title: "Risk Management Mastery", topics: ["Stop loss strategies", "Portfolio risk", "Drawdown management"] }
     ]
   },
   {
-    phase: "Phase 2: Strategy",
-    weeks: "Weeks 5-8",
+    phase: "Phase 2: Advanced Strategies",
+    weeks: "Weeks 5-6",
     chapters: [
-      { week: 5, title: "Advanced Technical Indicators", topics: ["RSI & MACD", "Bollinger Bands", "Volume analysis"] },
-      { week: 6, title: "Trading Psychology", topics: ["Emotional control", "Discipline", "Decision making"] },
-      { week: 7, title: "Developing Your Strategy", topics: ["Entry/exit rules", "Backtesting", "Strategy optimization"] },
-      { week: 8, title: "Market Analysis Deep Dive", topics: ["On-chain metrics", "News trading", "Sentiment analysis"] }
-    ]
-  },
-  {
-    phase: "Phase 3: Mastery",
-    weeks: "Weeks 9-12",
-    chapters: [
-      { week: 9, title: "Advanced Trading Techniques", topics: ["Scalping", "Swing trading", "DCA strategies"] },
-      { week: 10, title: "Portfolio Management", topics: ["Diversification", "Rebalancing", "Tax considerations"] },
-      { week: 11, title: "Real-World Application", topics: ["Live trading review", "Case studies", "Common mistakes"] },
-      { week: 12, title: "Building Your Trading Plan", topics: ["Personal strategy", "Goals & metrics", "Long-term success"] }
+      { week: 5, title: "ORB (Opening Range Breakout)", topics: ["ORB strategy fundamentals", "Entry & exit rules", "Live trading examples"] },
+      { week: 6, title: "Support/Resistance & Breakouts", topics: ["Key level identification", "Breakout strategies", "Advanced techniques"] }
     ]
   }
 ];
@@ -41,10 +29,10 @@ export function CurriculumSection() {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16">
           <h2 className="font-serif text-4xl md:text-5xl font-bold mb-4">
-            12-Week Curriculum
+            6-Week Curriculum
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            A structured path from complete beginner to confident trader
+            A systematic path from beginner to profitable trader
           </p>
         </div>
 

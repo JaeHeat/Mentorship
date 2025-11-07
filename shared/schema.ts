@@ -31,7 +31,7 @@ export const courses = pgTable("courses", {
   title: text("title").notNull(),
   description: text("description").notNull(),
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
-  durationWeeks: integer("duration_weeks").notNull().default(12),
+  durationWeeks: integer("duration_weeks").notNull().default(6),
   isPublished: boolean("is_published").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
