@@ -109,7 +109,21 @@ async function seedDatabase() {
         });
       }
 
-      console.log(`✓ Chapter ${chapterData.weekNumber} created with ${lessonCount} lessons and 1 quiz`);
+      // Create assignments for each chapter
+      const assignments = getAssignments(chapterData.weekNumber);
+      for (let i = 0; i < assignments.length; i++) {
+        await storage.createAssignment({
+          chapterId: chapter.id,
+          title: assignments[i].title,
+          description: assignments[i].description,
+          instructions: assignments[i].instructions,
+          dueAfterUnlockDays: 7,
+          orderIndex: i + 1,
+          isPublished: true,
+        });
+      }
+
+      console.log(`✓ Chapter ${chapterData.weekNumber} created with ${lessonCount} lessons, 1 quiz, and ${assignments.length} assignments`);
     }
 
     console.log("\n🎉 Database seeded successfully!");
@@ -144,6 +158,64 @@ function getQuizOptions(week: number, question: number): string[] {
     `Answer C for question ${question}`,
     `Answer D for question ${question}`,
   ];
+}
+
+function getAssignments(week: number): Array<{ title: string; description: string; instructions: string }> {
+  const assignments: Record<number, Array<{ title: string; description: string; instructions: string }>> = {
+    1: [
+      {
+        title: "Trading Journal Setup",
+        description: "Set up your trading journal and document your trading goals",
+        instructions: "Create a trading journal (physical or digital) and write:\n\n1. Your trading goals for the next 90 days\n2. Why you want to become a trader\n3. Your current knowledge level (be honest)\n4. What success looks like to you\n5. Your biggest fears about trading\n\nBe detailed and honest. This journal will be your companion throughout the program."
+      },
+      {
+        title: "Exchange Setup Documentation",
+        description: "Document your exchange setup and security measures",
+        instructions: "Complete the following:\n\n1. Screenshot your exchange account setup (remove sensitive info)\n2. List all security measures you've implemented (2FA, whitelist, etc.)\n3. Describe your process for keeping your account secure\n4. What backup plans do you have if you lose access?\n\nSubmit a summary of your setup and security practices."
+      }
+    ],
+    2: [
+      {
+        title: "Risk-Reward Calculation Exercise",
+        description: "Practice calculating risk-reward ratios for different scenarios",
+        instructions: "Calculate and explain risk-reward for these scenarios:\n\n1. Entry at $50,000, Stop Loss at $49,500, Target at $51,500\n2. Entry at $45,000, Stop Loss at $44,200, Target at $47,400\n3. Entry at $60,000, Stop Loss at $59,000, Target at $63,000\n\nFor each:\n- Calculate the R:R ratio\n- Determine if it's a good trade (explain why)\n- What win rate would you need to be profitable?\n\nShow your work and reasoning."
+      },
+      {
+        title: "Expected Value Analysis",
+        description: "Analyze trading strategies using expected value",
+        instructions: "Given a strategy with:\n- 40% win rate\n- Average win: $300\n- Average loss: $100\n\nCalculate:\n1. Expected value per trade\n2. Expected profit/loss over 100 trades\n3. Is this a profitable strategy? Why or why not?\n4. What would happen if win rate dropped to 35%?\n\nExplain your calculations and conclusions."
+      }
+    ],
+    3: [
+      {
+        title: "Chart Analysis Practice",
+        description: "Analyze Bitcoin charts and identify key structures",
+        instructions: "Using TradingView or your charting platform:\n\n1. Take screenshots of 3 different Bitcoin charts (4H or Daily timeframe)\n2. Mark up each chart identifying:\n   - Support and resistance levels\n   - Current trend direction\n   - Key candlestick patterns\n   - Volume patterns\n\n3. Write a brief analysis for each chart (2-3 paragraphs)\n\nSubmit your marked-up charts with analysis."
+      }
+    ],
+    4: [
+      {
+        title: "Risk Management Plan",
+        description: "Create your personal risk management rules",
+        instructions: "Develop your risk management plan:\n\n1. What % of your account will you risk per trade? (Explain why)\n2. What's your maximum daily loss limit?\n3. What's your maximum weekly drawdown before you stop trading?\n4. How will you size your positions?\n5. What are your rules for increasing position sizes?\n\nBe specific and realistic. This will be your rulebook."
+      }
+    ],
+    5: [
+      {
+        title: "Breakout Pattern Identification",
+        description: "Find and analyze breakout patterns in real charts",
+        instructions: "Find 5 examples of breakout patterns on Bitcoin charts:\n\n1. Screenshot each pattern\n2. Identify the pattern type (bull flag, support/resistance break, etc.)\n3. Mark your ideal entry, stop loss, and target\n4. Calculate the risk-reward\n5. Did the breakout succeed? (if historical data available)\n\nSubmit your analysis with screenshots."
+      }
+    ],
+    6: [
+      {
+        title: "ORB Strategy Analysis",
+        description: "Backtest the Opening Range Breakout strategy",
+        instructions: "Analyze 10 recent trading days using ORB:\n\n1. Define your opening range period (e.g., first 30 min)\n2. For each day, identify:\n   - Opening range high/low\n   - Did price break out? (Direction?)\n   - Entry point based on ORB rules\n   - Theoretical exit\n   - Win or loss?\n\n3. Calculate:\n   - Win rate\n   - Average winner vs average loser\n   - Overall profitability\n\nSubmit your detailed analysis."
+      }
+    ]
+  };
+  return assignments[week] || [];
 }
 
 export { seedDatabase };
