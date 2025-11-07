@@ -123,6 +123,12 @@ export interface IStorage {
   getStudentDetails(studentId: string): Promise<any>;
   updateAssignmentFeedback(submissionId: string, feedback: string): Promise<void>;
   updateQuizAttemptFeedback(attemptId: string, feedback: string): Promise<void>;
+  
+  // Analytics operations
+  getPendingAssignments(): Promise<any[]>;
+  getProgressAnalytics(): Promise<any>;
+  getQuizAnalytics(): Promise<any>;
+  getEngagementAnalytics(): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -681,6 +687,17 @@ export class DatabaseStorage implements IStorage {
 
         const stats = await this.getUserStats(user.id);
 
+        // Get pending assignments count for this student
+        const [pendingCount] = await db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(assignmentSubmissions)
+          .where(
+            and(
+              eq(assignmentSubmissions.userId, user.id),
+              eq(assignmentSubmissions.status, 'submitted')
+            )
+          );
+
         return {
           ...user,
           progress,
@@ -688,6 +705,7 @@ export class DatabaseStorage implements IStorage {
           totalLessons,
           quizAverage: Math.round(Number(stats?.averageQuizScore) || 0),
           currentStreak: stats?.currentStreak || 0,
+          pendingAssignments: pendingCount?.count || 0,
         };
       })
     );
@@ -789,6 +807,204 @@ export class DatabaseStorage implements IStorage {
         reviewedAt: new Date(),
       })
       .where(eq(quizAttempts.id, attemptId));
+  }
+
+  // Analytics operations
+  async getPendingAssignments(): Promise<any[]> {
+    const submissions = await db
+      .select({
+        id: assignmentSubmissions.id,
+        content: assignmentSubmissions.content,
+        submittedAt: assignmentSubmissions.submittedAt,
+        assignmentId: assignmentSubmissions.assignmentId,
+        userId: assignmentSubmissions.userId,
+        assignmentTitle: assignments.title,
+        studentFirstName: users.firstName,
+        studentLastName: users.lastName,
+        studentEmail: users.email,
+      })
+      .from(assignmentSubmissions)
+      .leftJoin(assignments, eq(assignmentSubmissions.assignmentId, assignments.id))
+      .leftJoin(users, eq(assignmentSubmissions.userId, users.id))
+      .where(eq(assignmentSubmissions.status, 'submitted'))
+      .orderBy(desc(assignmentSubmissions.submittedAt));
+
+    return submissions.map(s => ({
+      id: s.id,
+      content: s.content,
+      submittedAt: s.submittedAt,
+      assignmentId: s.assignmentId,
+      assignmentTitle: s.assignmentTitle,
+      studentName: `${s.studentFirstName} ${s.studentLastName}`,
+      studentEmail: s.studentEmail,
+    }));
+  }
+
+  async getProgressAnalytics(): Promise<any> {
+    const enrolledUsers = await db
+      .select({
+        user: users,
+        enrollment: enrollments,
+        stats: userStats,
+      })
+      .from(enrollments)
+      .leftJoin(users, eq(enrollments.userId, users.id))
+      .leftJoin(userStats, eq(users.id, userStats.userId))
+      .where(eq(enrollments.status, 'active'));
+
+    // Get all lessons for total count
+    const allLessons = await db.select().from(lessons);
+    const totalLessons = allLessons.length;
+
+    const studentsWithProgress = await Promise.all(
+      enrolledUsers.map(async ({ user, stats }) => {
+        if (!user) return null;
+
+        // Get completed lessons
+        const progress = await db
+          .select()
+          .from(lessonProgress)
+          .where(eq(lessonProgress.userId, user.id));
+        
+        const completedLessons = progress.filter(p => p.isCompleted).length;
+        const progressPercentage = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+
+        // Get average quiz score
+        const attempts = await db
+          .select()
+          .from(quizAttempts)
+          .where(eq(quizAttempts.userId, user.id));
+        
+        const avgQuizScore = attempts.length > 0
+          ? Math.round(attempts.reduce((sum, a) => sum + (a.score / a.totalQuestions) * 100, 0) / attempts.length)
+          : 0;
+
+        // Check last activity (from lesson progress or quiz attempts)
+        const lastActivityDate = [...progress.map(p => p.completedAt), ...attempts.map(a => a.attemptedAt)]
+          .filter(Boolean)
+          .sort((a: any, b: any) => b.getTime() - a.getTime())[0];
+
+        const daysSinceActivity = lastActivityDate
+          ? Math.floor((Date.now() - lastActivityDate.getTime()) / (1000 * 60 * 60 * 24))
+          : 999;
+
+        return {
+          id: user.id,
+          name: `${user.firstName} ${user.lastName}`,
+          email: user.email,
+          progress: progressPercentage,
+          quizAverage: avgQuizScore,
+          daysSinceActivity,
+        };
+      })
+    );
+
+    const validStudents = studentsWithProgress.filter(Boolean);
+
+    return {
+      strugglingStudents: validStudents.filter(s => s!.progress < 40 || s!.quizAverage < 60),
+      inactiveStudents: validStudents.filter(s => s!.daysSinceActivity > 7),
+      onTrackStudents: validStudents.filter(s => s!.progress >= 60 && s!.quizAverage >= 60),
+    };
+  }
+
+  async getQuizAnalytics(): Promise<any> {
+    // Get all quiz attempts
+    const attempts = await db
+      .select({
+        attempt: quizAttempts,
+        quiz: quizzes,
+        user: users,
+      })
+      .from(quizAttempts)
+      .leftJoin(quizzes, eq(quizAttempts.quizId, quizzes.id))
+      .leftJoin(users, eq(quizAttempts.userId, users.id));
+
+    const avgScore = attempts.length > 0
+      ? Math.round(attempts.reduce((sum, a) => sum + (a.attempt.score / a.attempt.totalQuestions) * 100, 0) / attempts.length)
+      : 0;
+
+    // Group by user to find high performers and those needing improvement
+    const userScores = new Map<string, number[]>();
+    attempts.forEach(({ attempt, user }) => {
+      if (user) {
+        const scores = userScores.get(user.id) || [];
+        scores.push((attempt.score / attempt.totalQuestions) * 100);
+        userScores.set(user.id, scores);
+      }
+    });
+
+    const userAverages = Array.from(userScores.entries()).map(([userId, scores]) => ({
+      userId,
+      average: scores.reduce((sum, s) => sum + s, 0) / scores.length,
+    }));
+
+    const highPerformers = userAverages.filter(u => u.average >= 80).length;
+    const needsImprovement = userAverages.filter(u => u.average < 60).length;
+
+    // Get quiz breakdown by quiz
+    const quizBreakdown = await Promise.all(
+      (await db.select().from(quizzes)).map(async (quiz) => {
+        const quizAttempts = attempts.filter(a => a.quiz?.id === quiz.id);
+        const quizAvg = quizAttempts.length > 0
+          ? Math.round(quizAttempts.reduce((sum, a) => sum + (a.attempt.score / a.attempt.totalQuestions) * 100, 0) / quizAttempts.length)
+          : 0;
+        
+        return {
+          id: quiz.id,
+          title: quiz.title,
+          averageScore: quizAvg,
+        };
+      })
+    );
+
+    return {
+      averageScore: avgScore,
+      highPerformers,
+      needsImprovement,
+      quizBreakdown: quizBreakdown.filter(q => q.averageScore > 0),
+    };
+  }
+
+  async getEngagementAnalytics(): Promise<any> {
+    const allStudents = await db
+      .select({
+        user: users,
+        stats: userStats,
+      })
+      .from(users)
+      .leftJoin(userStats, eq(users.id, userStats.userId))
+      .where(eq(users.isAdmin, false));
+
+    const avgEngagementScore = allStudents.length > 0
+      ? Math.round(allStudents.reduce((sum, s) => sum + (s.stats?.consistencyScore || 0), 0) / allStudents.length)
+      : 0;
+
+    // Check activity in last 7 days
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const activeThisWeek = await Promise.all(
+      allStudents.map(async ({ user }) => {
+        if (!user) return false;
+        
+        const recentProgress = await db
+          .select()
+          .from(lessonProgress)
+          .where(eq(lessonProgress.userId, user.id));
+        
+        const hasRecentActivity = recentProgress.some(p => p.completedAt && p.completedAt >= sevenDaysAgo);
+        return hasRecentActivity;
+      })
+    );
+
+    const avgStreak = allStudents.length > 0
+      ? Math.round(allStudents.reduce((sum, s) => sum + (s.stats?.currentStreak || 0), 0) / allStudents.length)
+      : 0;
+
+    return {
+      avgEngagementScore,
+      activeThisWeek: activeThisWeek.filter(Boolean).length,
+      avgStreak,
+    };
   }
 }
 
