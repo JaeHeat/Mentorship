@@ -5,13 +5,14 @@ import { InstructorSection } from "@/components/InstructorSection";
 import { TestimonialsSection } from "@/components/TestimonialsSection";
 import { PricingSection } from "@/components/PricingSection";
 import { FAQSection } from "@/components/FAQSection";
+import { FadeInSection } from "@/components/FadeInSection";
 import { Button } from "@/components/ui/button";
 import { SiBitcoin } from "react-icons/si";
 
 export default function Landing() {
   return (
     <div className="min-h-screen">
-      <nav className="fixed top-0 left-0 right-0 z-50 glass-strong border-b border-white/10">
+      <nav className="fixed top-0 left-0 right-0 z-50 glass-strong border-b border-white/10 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-6 lg:px-8 h-20 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-amber-400 flex items-center justify-center glow-orange">
@@ -35,12 +36,24 @@ export default function Landing() {
 
       <div className="pt-20">
         <HeroSection />
-        <FeaturesSection />
-        <CurriculumSection />
-        <InstructorSection />
-        <TestimonialsSection />
-        <PricingSection />
-        <FAQSection />
+        <FadeInSection delay={0.1}>
+          <FeaturesSection />
+        </FadeInSection>
+        <FadeInSection delay={0.1}>
+          <CurriculumSection />
+        </FadeInSection>
+        <FadeInSection delay={0.1}>
+          <InstructorSection />
+        </FadeInSection>
+        <FadeInSection delay={0.1}>
+          <TestimonialsSection />
+        </FadeInSection>
+        <FadeInSection delay={0.1}>
+          <PricingSection />
+        </FadeInSection>
+        <FadeInSection delay={0.1}>
+          <FAQSection />
+        </FadeInSection>
 
         <footer className="border-t border-white/10 py-16 px-6 lg:px-8 bg-grid-pattern relative">
           <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />

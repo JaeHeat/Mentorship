@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Bell, Menu } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { SiBitcoin } from "react-icons/si";
+import { PriceTicker } from "@/components/PriceTicker";
 
 interface DashboardHeaderProps {
   onMenuClick?: () => void;
@@ -9,7 +10,9 @@ interface DashboardHeaderProps {
 
 export function DashboardHeader({ onMenuClick }: DashboardHeaderProps) {
   return (
-    <header className="glass-strong border-b border-white/10 sticky top-0 z-50">
+    <header className="sticky top-0 z-50">
+      <PriceTicker />
+      <div className="glass-strong border-b border-white/10">
       <div className="flex items-center justify-between px-6 py-4">
         <div className="flex items-center gap-4">
           <Button
@@ -44,6 +47,7 @@ export function DashboardHeader({ onMenuClick }: DashboardHeaderProps) {
             <AvatarFallback className="bg-primary/10 text-primary font-semibold">JD</AvatarFallback>
           </Avatar>
         </div>
+      </div>
       </div>
     </header>
   );

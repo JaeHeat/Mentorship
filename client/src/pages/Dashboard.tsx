@@ -3,6 +3,8 @@ import { StatsCard } from "@/components/StatsCard";
 import { ProgressCircle } from "@/components/ProgressCircle";
 import { ChapterCard } from "@/components/ChapterCard";
 import { DiscordWidget } from "@/components/DiscordWidget";
+import { ProgressChart } from "@/components/ProgressChart";
+import { ActivityHeatmap } from "@/components/ActivityHeatmap";
 import { TrendingUp, CheckCircle2, Target, Award, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -25,24 +27,32 @@ export default function Dashboard() {
             value="67%"
             icon={TrendingUp}
             description="8 of 12 chapters"
+            sparklineData={[10, 20, 30, 42, 50, 58, 67]}
+            tooltip="Your progress over the past 8 weeks"
           />
           <StatsCard
             title="Lessons Completed"
             value="42"
             icon={CheckCircle2}
             description="Out of 60 total"
+            sparklineData={[5, 12, 18, 25, 30, 36, 42]}
+            tooltip="Lessons completed each week"
           />
           <StatsCard
             title="Quiz Score"
             value="85%"
             icon={Target}
             description="Average across 8 quizzes"
+            sparklineData={[75, 82, 78, 88, 85, 90, 83, 87]}
+            tooltip="Quiz performance trend"
           />
           <StatsCard
             title="Certificates"
             value="0"
             icon={Award}
             description="Complete course to earn"
+            animated={false}
+            tooltip="Earn your certificate by completing all 12 weeks"
           />
         </div>
 
@@ -63,6 +73,10 @@ export default function Dashboard() {
                 Continue Learning
               </Button>
             </div>
+
+            <ProgressChart />
+            
+            <ActivityHeatmap />
 
             <div>
               <h3 className="text-2xl font-semibold mb-6">Your Chapters</h3>
