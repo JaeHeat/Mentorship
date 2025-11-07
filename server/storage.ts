@@ -11,6 +11,8 @@ import {
   lessonProgress,
   quizAttempts,
   achievements,
+  assignments,
+  assignmentSubmissions,
   type User,
   type UpsertUser,
   type Course,
@@ -22,6 +24,8 @@ import {
   type LessonProgress,
   type QuizAttempt,
   type Achievement,
+  type Assignment,
+  type AssignmentSubmission,
   type InsertCourse,
   type InsertChapter,
   type InsertLesson,
@@ -31,6 +35,8 @@ import {
   type InsertLessonProgress,
   type InsertQuizAttempt,
   type InsertAchievement,
+  type InsertAssignment,
+  type InsertAssignmentSubmission,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -77,6 +83,17 @@ export interface IStorage {
   // Achievement operations
   getUserAchievements(userId: string): Promise<Achievement[]>;
   createAchievement(achievement: InsertAchievement): Promise<Achievement>;
+  
+  // Assignment operations
+  getAssignment(id: string): Promise<Assignment | undefined>;
+  getAssignmentsByChapter(chapterId: string): Promise<Assignment[]>;
+  createAssignment(assignment: InsertAssignment): Promise<Assignment>;
+  
+  // Assignment submission operations
+  getAssignmentSubmission(userId: string, assignmentId: string): Promise<AssignmentSubmission | undefined>;
+  getUserAssignmentSubmissions(userId: string): Promise<AssignmentSubmission[]>;
+  createAssignmentSubmission(submission: InsertAssignmentSubmission): Promise<AssignmentSubmission>;
+  updateAssignmentSubmissionFeedback(id: string, feedback: string, status: string): Promise<AssignmentSubmission>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -265,6 +282,60 @@ export class DatabaseStorage implements IStorage {
   async createAchievement(achievementData: InsertAchievement): Promise<Achievement> {
     const [achievement] = await db.insert(achievements).values(achievementData).returning();
     return achievement;
+  }
+
+  // Assignment operations
+  async getAssignment(id: string): Promise<Assignment | undefined> {
+    const [assignment] = await db.select().from(assignments).where(eq(assignments.id, id));
+    return assignment;
+  }
+
+  async getAssignmentsByChapter(chapterId: string): Promise<Assignment[]> {
+    return await db
+      .select()
+      .from(assignments)
+      .where(and(eq(assignments.chapterId, chapterId), eq(assignments.isPublished, true)))
+      .orderBy(assignments.orderIndex);
+  }
+
+  async createAssignment(assignmentData: InsertAssignment): Promise<Assignment> {
+    const [assignment] = await db.insert(assignments).values(assignmentData).returning();
+    return assignment;
+  }
+
+  // Assignment submission operations
+  async getAssignmentSubmission(userId: string, assignmentId: string): Promise<AssignmentSubmission | undefined> {
+    const [submission] = await db
+      .select()
+      .from(assignmentSubmissions)
+      .where(and(eq(assignmentSubmissions.userId, userId), eq(assignmentSubmissions.assignmentId, assignmentId)));
+    return submission;
+  }
+
+  async getUserAssignmentSubmissions(userId: string): Promise<AssignmentSubmission[]> {
+    return await db
+      .select()
+      .from(assignmentSubmissions)
+      .where(eq(assignmentSubmissions.userId, userId))
+      .orderBy(desc(assignmentSubmissions.submittedAt));
+  }
+
+  async createAssignmentSubmission(submissionData: InsertAssignmentSubmission): Promise<AssignmentSubmission> {
+    const [submission] = await db.insert(assignmentSubmissions).values(submissionData).returning();
+    return submission;
+  }
+
+  async updateAssignmentSubmissionFeedback(id: string, feedback: string, status: string): Promise<AssignmentSubmission> {
+    const [submission] = await db
+      .update(assignmentSubmissions)
+      .set({
+        feedback,
+        status,
+        reviewedAt: new Date(),
+      })
+      .where(eq(assignmentSubmissions.id, id))
+      .returning();
+    return submission;
   }
 }
 
