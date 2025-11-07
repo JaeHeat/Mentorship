@@ -39,15 +39,15 @@ export default function Landing() {
           </div>
           <div className="flex items-center gap-3">
             {user ? (
-              <Button onClick={() => setLocation('/dashboard')} data-testid="button-dashboard" className="hidden md:inline-flex">
+              <Button onClick={() => setLocation('/dashboard')} data-testid="button-dashboard">
                 Dashboard
               </Button>
             ) : (
-              <Button variant="ghost" onClick={handleLogin} data-testid="button-login" className="hidden md:inline-flex">
+              <Button variant="ghost" onClick={handleLogin} data-testid="button-login">
                 Log In
               </Button>
             )}
-            <Button onClick={handleBookCall} data-testid="button-book-call-nav" className="glow-orange">
+            <Button onClick={handleBookCall} data-testid="button-book-call-nav" className="glow-orange hidden md:inline-flex">
               <Calendar className="mr-2 h-4 w-4" />
               Book 60-Min Call
             </Button>
