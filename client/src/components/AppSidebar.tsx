@@ -6,6 +6,7 @@ import {
   Award,
   Calendar,
   FileText,
+  TrendingUp,
   LogOut,
 } from "lucide-react";
 import {
@@ -28,6 +29,11 @@ const menuItems = [
     title: "Dashboard",
     url: "/dashboard",
     icon: LayoutDashboard,
+  },
+  {
+    title: "Paper Trading",
+    url: "/paper-trading",
+    icon: TrendingUp,
   },
   {
     title: "Leaderboard",

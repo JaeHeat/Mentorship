@@ -14,6 +14,7 @@ import Assignments from "@/pages/Assignments";
 import Leaderboard from "@/pages/Leaderboard";
 import Badges from "@/pages/Badges";
 import WeeklyChallenge from "@/pages/WeeklyChallenge";
+import PaperTrading from "@/pages/PaperTrading";
 import Chapter from "@/pages/Chapter";
 import Lesson from "@/pages/Lesson";
 import Checkout from "@/pages/Checkout";
@@ -30,6 +31,7 @@ function Router() {
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/badges" component={Badges} />
       <Route path="/weekly-challenge" component={WeeklyChallenge} />
+      <Route path="/paper-trading" component={PaperTrading} />
       <Route path="/chapters/:id" component={Chapter} />
       <Route path="/lesson" component={Lesson} />
       <Route path="/checkout" component={Checkout} />
