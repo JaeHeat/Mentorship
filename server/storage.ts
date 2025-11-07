@@ -22,6 +22,7 @@ import {
   paperTradingPortfolios,
   paperTradingTransactions,
   paperTradingHoldings,
+  aiChatMessages,
   type User,
   type UpsertUser,
   type Course,
@@ -39,6 +40,7 @@ import {
   type PaperTradingPortfolio,
   type PaperTradingTransaction,
   type PaperTradingHolding,
+  type AIChatMessage,
   type InsertCourse,
   type InsertChapter,
   type InsertLesson,
@@ -54,6 +56,7 @@ import {
   type InsertPaperTradingPortfolio,
   type InsertPaperTradingTransaction,
   type InsertPaperTradingHolding,
+  type InsertAIChatMessage,
   XP_REWARDS,
   calculateLevel,
 } from "@shared/schema";
@@ -173,6 +176,10 @@ export interface IStorage {
   getHolding(portfolioId: string, symbol: string): Promise<PaperTradingHolding | undefined>;
   createOrUpdateHolding(holding: InsertPaperTradingHolding): Promise<PaperTradingHolding>;
   updateHoldingPrices(holdingId: string, currentPrice: number): Promise<void>;
+  
+  // AI Mentor Chat operations
+  createChatMessage(message: InsertAIChatMessage): Promise<AIChatMessage>;
+  getUserChatHistory(userId: string, limit?: number): Promise<AIChatMessage[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1542,6 +1549,24 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date(),
       })
       .where(eq(paperTradingHoldings.id, holdingId));
+  }
+
+  // AI Mentor Chat operations
+  async createChatMessage(messageData: InsertAIChatMessage): Promise<AIChatMessage> {
+    const [message] = await db
+      .insert(aiChatMessages)
+      .values(messageData)
+      .returning();
+    return message;
+  }
+
+  async getUserChatHistory(userId: string, limit: number = 50): Promise<AIChatMessage[]> {
+    return await db
+      .select()
+      .from(aiChatMessages)
+      .where(eq(aiChatMessages.userId, userId))
+      .orderBy(desc(aiChatMessages.createdAt))
+      .limit(limit);
   }
 }
 

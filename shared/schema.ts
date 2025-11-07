@@ -361,6 +361,16 @@ export const hallOfFame = pgTable("hall_of_fame", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// AI Mentor Chat Messages
+export const aiChatMessages = pgTable("ai_chat_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  role: text("role").notNull(), // user or assistant
+  content: text("content").notNull(),
+  contextSnapshot: jsonb("context_snapshot"), // stores user's XP, level, current lesson for that moment
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Insert Schemas
 export const upsertUserSchema = createInsertSchema(users).omit({ createdAt: true, updatedAt: true });
 export const insertCourseSchema = createInsertSchema(courses).omit({ id: true, createdAt: true });
@@ -385,6 +395,7 @@ export const insertPaperTradingTransactionSchema = createInsertSchema(paperTradi
 export const insertPaperTradingHoldingSchema = createInsertSchema(paperTradingHoldings).omit({ id: true, updatedAt: true });
 export const insertStudyBuddySchema = createInsertSchema(studyBuddies).omit({ id: true, matchedAt: true });
 export const insertHallOfFameSchema = createInsertSchema(hallOfFame).omit({ id: true, createdAt: true });
+export const insertAIChatMessageSchema = createInsertSchema(aiChatMessages).omit({ id: true, createdAt: true });
 
 // Select Types
 export type User = typeof users.$inferSelect;
@@ -410,6 +421,7 @@ export type PaperTradingTransaction = typeof paperTradingTransactions.$inferSele
 export type PaperTradingHolding = typeof paperTradingHoldings.$inferSelect;
 export type StudyBuddy = typeof studyBuddies.$inferSelect;
 export type HallOfFame = typeof hallOfFame.$inferSelect;
+export type AIChatMessage = typeof aiChatMessages.$inferSelect;
 
 // Insert Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
@@ -435,3 +447,4 @@ export type InsertPaperTradingTransaction = z.infer<typeof insertPaperTradingTra
 export type InsertPaperTradingHolding = z.infer<typeof insertPaperTradingHoldingSchema>;
 export type InsertStudyBuddy = z.infer<typeof insertStudyBuddySchema>;
 export type InsertHallOfFame = z.infer<typeof insertHallOfFameSchema>;
+export type InsertAIChatMessage = z.infer<typeof insertAIChatMessageSchema>;
