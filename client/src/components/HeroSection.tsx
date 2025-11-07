@@ -1,31 +1,11 @@
 import { Button } from "@/components/ui/button";
 import heroImage from "@assets/generated_images/Dark_trading_terminal_hero_24d5b81f.png";
-import { ArrowRight, TrendingUp, Zap } from "lucide-react";
+import { ArrowRight, Calendar, Zap, TrendingUp } from "lucide-react";
 import { SiBitcoin } from "react-icons/si";
-import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
-import type { Course } from "@shared/schema";
-import { useAuth } from "@/hooks/useAuth";
 
 export function HeroSection() {
-  const [, setLocation] = useLocation();
-  const { user, isLoading } = useAuth();
-
-  const { data: courses } = useQuery<Course[]>({
-    queryKey: ['/api/courses'],
-  });
-
-  const course = courses?.[0];
-
-  const handleEnroll = () => {
-    if (!course) return;
-    
-    if (!user && !isLoading) {
-      // Redirect to login with return URL to checkout
-      window.location.href = `/api/login?returnTo=${encodeURIComponent(`/checkout?courseId=${course.id}`)}`;
-    } else if (user) {
-      setLocation(`/checkout?courseId=${course.id}`);
-    }
+  const handleBookCall = () => {
+    window.open('https://calendly.com/joshbtcdaily/strat-call', '_blank');
   };
 
   return (
@@ -57,11 +37,11 @@ export function HeroSection() {
           <Button
             size="lg"
             className="text-lg px-10 h-14 glow-orange"
-            data-testid="button-enroll"
-            onClick={handleEnroll}
+            data-testid="button-book-call"
+            onClick={handleBookCall}
           >
-            <TrendingUp className="mr-2 h-5 w-5" />
-            Start Learning
+            <Calendar className="mr-2 h-5 w-5" />
+            Book a Strategy Call
           </Button>
           <Button
             size="lg"

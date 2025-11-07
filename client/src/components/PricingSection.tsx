@@ -1,9 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, Zap } from "lucide-react";
-import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
-import type { Course } from "@shared/schema";
-import { useAuth } from "@/hooks/useAuth";
+import { CheckCircle2, Calendar, Zap } from "lucide-react";
 
 const features = [
   "12 weeks of premium video content",
@@ -17,24 +13,8 @@ const features = [
 ];
 
 export function PricingSection() {
-  const [, setLocation] = useLocation();
-  const { user, isLoading } = useAuth();
-
-  const { data: courses } = useQuery<Course[]>({
-    queryKey: ['/api/courses'],
-  });
-
-  const course = courses?.[0];
-
-  const handleEnroll = () => {
-    if (!course) return;
-    
-    if (!user && !isLoading) {
-      // Redirect to login with return URL to checkout
-      window.location.href = `/api/login?returnTo=${encodeURIComponent(`/checkout?courseId=${course.id}`)}`;
-    } else if (user) {
-      setLocation(`/checkout?courseId=${course.id}`);
-    }
+  const handleBookCall = () => {
+    window.open('https://calendly.com/joshbtcdaily/strat-call', '_blank');
   };
 
   return (
@@ -45,10 +25,10 @@ export function PricingSection() {
       <div className="max-w-4xl mx-auto relative z-10">
         <div className="text-center mb-12">
           <h2 className="font-serif text-4xl md:text-5xl font-bold mb-4">
-            Transform Your <span className="text-gradient-orange">Trading Today</span>
+            Ready to Transform Your <span className="text-gradient-orange">Trading?</span>
           </h2>
           <p className="text-lg text-muted-foreground">
-            One-time investment for lifetime access
+            Schedule a free strategy call to discuss your trading goals
           </p>
         </div>
 
@@ -60,22 +40,26 @@ export function PricingSection() {
             <div className="mb-8">
               <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-full mb-6 glow-orange">
                 <Zap className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium text-primary">Limited Time Offer - 50% Off</span>
+                <span className="text-sm font-medium text-primary">Limited Spots Available</span>
               </div>
-              <div className="flex items-baseline justify-center gap-3 mb-3">
-                <span className="font-mono text-6xl md:text-7xl font-bold text-gradient-orange">${course?.price || '997'}</span>
-                <span className="text-2xl text-muted-foreground line-through">$1,997</span>
+              <div className="mb-6">
+                <h3 className="text-3xl md:text-4xl font-bold mb-3">
+                  Let's Discuss Your <span className="text-gradient-orange">Trading Goals</span>
+                </h3>
+                <p className="text-muted-foreground text-lg">
+                  Book a 30-minute strategy call to see if our program is the right fit for you
+                </p>
               </div>
-              <p className="text-muted-foreground">One-time payment • Lifetime access • No subscriptions</p>
             </div>
 
             <Button
               size="lg"
               className="w-full md:w-auto text-lg px-16 h-16 mb-12 glow-orange font-semibold"
-              data-testid="button-enroll-pricing"
-              onClick={handleEnroll}
+              data-testid="button-book-call-pricing"
+              onClick={handleBookCall}
             >
-              Start Learning Now
+              <Calendar className="mr-2 h-5 w-5" />
+              Book Your Free Strategy Call
             </Button>
 
             <div className="border-t border-white/10 pt-8">
@@ -92,7 +76,7 @@ export function PricingSection() {
 
             <div className="mt-8 pt-8 border-t border-white/10">
               <p className="text-sm text-muted-foreground">
-                🔒 30-day money-back guarantee • Secure payment via Stripe
+                📞 Free consultation • No obligation • Learn if the program is right for you
               </p>
             </div>
           </div>

@@ -8,30 +8,16 @@ import { FAQSection } from "@/components/FAQSection";
 import { FadeInSection } from "@/components/FadeInSection";
 import { Button } from "@/components/ui/button";
 import { SiBitcoin } from "react-icons/si";
+import { Calendar } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
-import { useQuery } from "@tanstack/react-query";
-import type { Course } from "@shared/schema";
 
 export default function Landing() {
   const [, setLocation] = useLocation();
   const { user } = useAuth();
 
-  const { data: courses } = useQuery<Course[]>({
-    queryKey: ['/api/courses'],
-  });
-
-  const course = courses?.[0];
-
-  const handleEnroll = () => {
-    if (!course) return;
-    
-    if (!user) {
-      // Redirect to login with return URL to checkout
-      window.location.href = `/api/login?returnTo=${encodeURIComponent(`/checkout?courseId=${course.id}`)}`;
-    } else {
-      setLocation(`/checkout?courseId=${course.id}`);
-    }
+  const handleBookCall = () => {
+    window.open('https://calendly.com/joshbtcdaily/strat-call', '_blank');
   };
 
   const handleLogin = () => {
@@ -61,8 +47,9 @@ export default function Landing() {
                 Log In
               </Button>
             )}
-            <Button onClick={handleEnroll} data-testid="button-enroll-nav" className="glow-orange">
-              Enroll Now
+            <Button onClick={handleBookCall} data-testid="button-book-call-nav" className="glow-orange">
+              <Calendar className="mr-2 h-4 w-4" />
+              Book a Call
             </Button>
           </div>
         </div>
