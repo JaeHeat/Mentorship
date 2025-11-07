@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Save, Video, Users, BookOpen } from "lucide-react";
+import { Loader2, Save, Video, Users, BookOpen, LayoutDashboard, MessageSquare, CheckCircle2, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export default function Admin() {
@@ -51,8 +51,16 @@ export default function Admin() {
           <p className="text-muted-foreground">Manage your course content and students</p>
         </div>
 
-        <Tabs defaultValue="lessons" className="space-y-6">
+        <Tabs defaultValue="overview" className="space-y-6">
           <TabsList className="glass-strong p-1">
+            <TabsTrigger value="overview" data-testid="tab-overview">
+              <LayoutDashboard className="w-4 h-4 mr-2" />
+              Overview
+            </TabsTrigger>
+            <TabsTrigger value="students" data-testid="tab-students">
+              <Users className="w-4 h-4 mr-2" />
+              Students
+            </TabsTrigger>
             <TabsTrigger value="lessons" data-testid="tab-lessons">
               <Video className="w-4 h-4 mr-2" />
               Lessons
@@ -63,9 +71,17 @@ export default function Admin() {
             </TabsTrigger>
             <TabsTrigger value="enroll" data-testid="tab-enroll">
               <Users className="w-4 h-4 mr-2" />
-              Enroll Students
+              Enroll
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="overview">
+            <AdminOverview />
+          </TabsContent>
+
+          <TabsContent value="students">
+            <StudentsManager />
+          </TabsContent>
 
           <TabsContent value="lessons">
             <LessonsManager />
@@ -417,6 +433,453 @@ function EnrollmentManager() {
                 )}
               </div>
             ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function AdminOverview() {
+  const { data: stats, isLoading } = useQuery({
+    queryKey: ['/api/admin/stats'],
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="glass-strong">
+          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats?.totalStudents || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              Enrolled in courses
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="glass-strong">
+          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Avg. Progress</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats?.averageProgress || 0}%</div>
+            <p className="text-xs text-muted-foreground">
+              Course completion
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="glass-strong">
+          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Assignments Pending</CardTitle>
+            <MessageSquare className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats?.pendingAssignments || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              Need review
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="glass-strong">
+          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Avg. Quiz Score</CardTitle>
+            <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats?.averageQuizScore || 0}%</div>
+            <p className="text-xs text-muted-foreground">
+              Across all students
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="glass-strong">
+        <CardHeader>
+          <CardTitle>Recent Activity</CardTitle>
+          <CardDescription>Latest student submissions and completions</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {stats?.recentActivity?.map((activity: any, index: number) => (
+              <div key={index} className="flex items-center gap-4" data-testid={`activity-${index}`}>
+                <div className="flex-1">
+                  <p className="font-medium">{activity.userName}</p>
+                  <p className="text-sm text-muted-foreground">{activity.action}</p>
+                </div>
+                <div className="text-sm text-muted-foreground">
+                  {new Date(activity.timestamp).toLocaleDateString()}
+                </div>
+              </div>
+            ))}
+            {(!stats?.recentActivity || stats.recentActivity.length === 0) && (
+              <p className="text-sm text-muted-foreground text-center py-8">
+                No recent activity
+              </p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function StudentsManager() {
+  const [selectedStudent, setSelectedStudent] = useState<string | null>(null);
+
+  const { data: students, isLoading } = useQuery({
+    queryKey: ['/api/admin/students'],
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (selectedStudent) {
+    return <StudentDetail studentId={selectedStudent} onBack={() => setSelectedStudent(null)} />;
+  }
+
+  return (
+    <div className="space-y-4">
+      <CardDescription className="mb-4">
+        Click on any student to view their detailed progress and provide feedback
+      </CardDescription>
+
+      {(students as any[])?.map((student: any) => (
+        <Card
+          key={student.id}
+          className="glass-strong cursor-pointer hover-elevate active-elevate-2"
+          onClick={() => setSelectedStudent(student.id)}
+          data-testid={`student-card-${student.id}`}
+        >
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div className="flex-1">
+                <CardTitle className="text-lg">
+                  {student.firstName} {student.lastName}
+                  {student.isAdmin && (
+                    <Badge variant="default" className="ml-2 text-xs">Admin</Badge>
+                  )}
+                </CardTitle>
+                <CardDescription>{student.email}</CardDescription>
+              </div>
+              <div className="text-right">
+                <div className="text-2xl font-bold text-primary">{student.progress}%</div>
+                <p className="text-xs text-muted-foreground">Progress</p>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-4 text-sm">
+              <div>
+                <p className="text-muted-foreground">Lessons</p>
+                <p className="font-medium">{student.lessonsCompleted}/{student.totalLessons}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Quiz Avg</p>
+                <p className="font-medium">{student.quizAverage}%</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Streak</p>
+                <p className="font-medium">{student.currentStreak} days</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function StudentDetail({ studentId, onBack }: { studentId: string; onBack: () => void }) {
+  const { toast } = useToast();
+  const [feedbackText, setFeedbackText] = useState('');
+  const [selectedSubmission, setSelectedSubmission] = useState<string | null>(null);
+  const [selectedQuizAttempt, setSelectedQuizAttempt] = useState<string | null>(null);
+
+  const { data: student, isLoading } = useQuery({
+    queryKey: ['/api/admin/students', studentId],
+  });
+
+  const feedbackMutation = useMutation({
+    mutationFn: async ({ submissionId, feedback }: { submissionId: string; feedback: string }) => {
+      return apiRequest('POST', `/api/admin/assignments/${submissionId}/feedback`, { feedback });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/students', studentId] });
+      setFeedbackText('');
+      setSelectedSubmission(null);
+      toast({
+        title: "Feedback submitted",
+        description: "The student will see your feedback on their submission",
+      });
+    },
+  });
+
+  const quizFeedbackMutation = useMutation({
+    mutationFn: async ({ attemptId, feedback }: { attemptId: string; feedback: string }) => {
+      return apiRequest('POST', `/api/admin/quiz-attempts/${attemptId}/feedback`, { feedback });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/students', studentId] });
+      setFeedbackText('');
+      setSelectedQuizAttempt(null);
+      toast({
+        title: "Quiz feedback submitted",
+        description: "The student will see your feedback on their quiz attempt",
+      });
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <Button variant="outline" onClick={onBack} data-testid="button-back">
+          Back to Students
+        </Button>
+        <div className="flex-1">
+          <h2 className="text-2xl font-bold">
+            {student?.firstName} {student?.lastName}
+          </h2>
+          <p className="text-muted-foreground">{student?.email}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle className="text-sm">Overall Progress</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-primary">{student?.progress}%</div>
+          </CardContent>
+        </Card>
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle className="text-sm">Current Streak</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">{student?.currentStreak} days</div>
+          </CardContent>
+        </Card>
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle className="text-sm">Avg. Quiz Score</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">{student?.quizAverage}%</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="glass-strong">
+        <CardHeader>
+          <CardTitle>Assignment Submissions</CardTitle>
+          <CardDescription>Review and provide feedback on student work</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {student?.assignments?.map((submission: any) => (
+              <div key={submission.id} className="border rounded-lg p-4 space-y-3" data-testid={`submission-${submission.id}`}>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h4 className="font-medium">{submission.assignmentTitle}</h4>
+                    <p className="text-sm text-muted-foreground">
+                      Submitted {new Date(submission.submittedAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <Badge variant={submission.status === 'reviewed' ? 'default' : 'secondary'}>
+                    {submission.status}
+                  </Badge>
+                </div>
+                
+                <div className="text-sm">
+                  <p className="font-medium mb-1">Student's Work:</p>
+                  <p className="text-muted-foreground">{submission.content}</p>
+                </div>
+
+                {submission.feedback && (
+                  <div className="text-sm bg-accent/50 rounded p-3">
+                    <p className="font-medium mb-1">Your Feedback:</p>
+                    <p className="text-muted-foreground">{submission.feedback}</p>
+                  </div>
+                )}
+
+                {selectedSubmission === submission.id ? (
+                  <div className="space-y-2">
+                    <Textarea
+                      value={feedbackText}
+                      onChange={(e) => setFeedbackText(e.target.value)}
+                      placeholder="Write your feedback here..."
+                      data-testid="textarea-feedback"
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => feedbackMutation.mutate({ submissionId: submission.id, feedback: feedbackText })}
+                        disabled={feedbackMutation.isPending || !feedbackText}
+                        data-testid="button-submit-feedback"
+                      >
+                        {feedbackMutation.isPending ? (
+                          <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                        ) : null}
+                        Submit Feedback
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setSelectedSubmission(null);
+                          setFeedbackText('');
+                        }}
+                        data-testid="button-cancel-feedback"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSelectedSubmission(submission.id);
+                      setFeedbackText(submission.feedback || '');
+                    }}
+                    data-testid={`button-add-feedback-${submission.id}`}
+                  >
+                    <MessageSquare className="w-4 h-4 mr-2" />
+                    {submission.feedback ? 'Edit Feedback' : 'Add Feedback'}
+                  </Button>
+                )}
+              </div>
+            ))}
+            {(!student?.assignments || student.assignments.length === 0) && (
+              <p className="text-sm text-muted-foreground text-center py-8">
+                No assignment submissions yet
+              </p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="glass-strong">
+        <CardHeader>
+          <CardTitle>Quiz Attempts</CardTitle>
+          <CardDescription>Review quiz performance and provide feedback</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {student?.quizAttempts?.map((attempt: any) => (
+              <div key={attempt.id} className="border rounded-lg p-4 space-y-3" data-testid={`quiz-attempt-${attempt.id}`}>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h4 className="font-medium">{attempt.quizTitle}</h4>
+                    <p className="text-sm text-muted-foreground">
+                      Attempted {new Date(attempt.attemptedAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-xl font-bold text-primary">{attempt.score}%</div>
+                    <Badge variant={attempt.passed ? 'default' : 'destructive'}>
+                      {attempt.passed ? 'Passed' : 'Failed'}
+                    </Badge>
+                  </div>
+                </div>
+
+                <div className="text-sm">
+                  <p className="text-muted-foreground">
+                    Score: {attempt.correctAnswers}/{attempt.totalQuestions} correct
+                    {attempt.completionTimeSeconds && (
+                      <span className="ml-2">
+                        • Time: {Math.floor(attempt.completionTimeSeconds / 60)}m {attempt.completionTimeSeconds % 60}s
+                      </span>
+                    )}
+                  </p>
+                </div>
+
+                {attempt.instructorFeedback && (
+                  <div className="text-sm bg-accent/50 rounded p-3">
+                    <p className="font-medium mb-1">Your Feedback:</p>
+                    <p className="text-muted-foreground">{attempt.instructorFeedback}</p>
+                  </div>
+                )}
+
+                {selectedQuizAttempt === attempt.id ? (
+                  <div className="space-y-2">
+                    <Textarea
+                      value={feedbackText}
+                      onChange={(e) => setFeedbackText(e.target.value)}
+                      placeholder="Write your feedback here..."
+                      data-testid="textarea-quiz-feedback"
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => quizFeedbackMutation.mutate({ attemptId: attempt.id, feedback: feedbackText })}
+                        disabled={quizFeedbackMutation.isPending || !feedbackText}
+                        data-testid="button-submit-quiz-feedback"
+                      >
+                        {quizFeedbackMutation.isPending ? (
+                          <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                        ) : null}
+                        Submit Feedback
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setSelectedQuizAttempt(null);
+                          setFeedbackText('');
+                        }}
+                        data-testid="button-cancel-quiz-feedback"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSelectedQuizAttempt(attempt.id);
+                      setFeedbackText(attempt.instructorFeedback || '');
+                    }}
+                    data-testid={`button-add-quiz-feedback-${attempt.id}`}
+                  >
+                    <MessageSquare className="w-4 h-4 mr-2" />
+                    {attempt.instructorFeedback ? 'Edit Feedback' : 'Add Feedback'}
+                  </Button>
+                )}
+              </div>
+            ))}
+            {(!student?.quizAttempts || student.quizAttempts.length === 0) && (
+              <p className="text-sm text-muted-foreground text-center py-8">
+                No quiz attempts yet
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>

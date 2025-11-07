@@ -118,6 +118,11 @@ export interface IStorage {
   updateQuiz(id: string, quiz: Partial<InsertQuiz>): Promise<Quiz>;
   getUserByEmail(email: string): Promise<User | undefined>;
   getAllUsers(): Promise<User[]>;
+  getAdminStats(): Promise<any>;
+  getAllStudentsWithProgress(): Promise<any[]>;
+  getStudentDetails(studentId: string): Promise<any>;
+  updateAssignmentFeedback(submissionId: string, feedback: string): Promise<void>;
+  updateQuizAttemptFeedback(attemptId: string, feedback: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -586,6 +591,204 @@ export class DatabaseStorage implements IStorage {
 
   async getAllUsers(): Promise<User[]> {
     return await db.select().from(users).orderBy(desc(users.createdAt));
+  }
+
+  async getAdminStats(): Promise<any> {
+    const [totalStudentsResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(enrollments);
+    
+    const totalStudents = totalStudentsResult?.count || 0;
+
+    const progressData = await db
+      .select({
+        userId: lessonProgress.userId,
+        completed: sql<number>`count(*)::int`,
+      })
+      .from(lessonProgress)
+      .where(eq(lessonProgress.isCompleted, true))
+      .groupBy(lessonProgress.userId);
+
+    const [totalLessonsResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(lessons);
+    
+    const totalLessons = totalLessonsResult?.count || 0;
+    const averageProgress = totalLessons > 0 && progressData.length > 0
+      ? Math.round((progressData.reduce((acc, p) => acc + p.completed, 0) / (progressData.length * totalLessons)) * 100)
+      : 0;
+
+    const [pendingAssignmentsResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(assignmentSubmissions)
+      .where(eq(assignmentSubmissions.status, 'submitted'));
+    
+    const pendingAssignments = pendingAssignmentsResult?.count || 0;
+
+    const [avgScoreResult] = await db
+      .select({ avg: sql<number>`avg(average_quiz_score)::int` })
+      .from(userStats);
+    
+    const averageQuizScore = Math.round(Number(avgScoreResult?.avg) || 0);
+
+    const recentSubmissions = await db
+      .select({
+        userName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+        action: sql<string>`'Submitted assignment: ' || ${assignments.title}`,
+        timestamp: assignmentSubmissions.submittedAt,
+      })
+      .from(assignmentSubmissions)
+      .leftJoin(users, eq(assignmentSubmissions.userId, users.id))
+      .leftJoin(assignments, eq(assignmentSubmissions.assignmentId, assignments.id))
+      .orderBy(desc(assignmentSubmissions.submittedAt))
+      .limit(10);
+
+    return {
+      totalStudents,
+      averageProgress,
+      pendingAssignments,
+      averageQuizScore,
+      recentActivity: recentSubmissions,
+    };
+  }
+
+  async getAllStudentsWithProgress(): Promise<any[]> {
+    const allUsers = await db
+      .select()
+      .from(users)
+      .where(eq(users.isAdmin, false))
+      .orderBy(desc(users.createdAt));
+
+    const studentsWithProgress = await Promise.all(
+      allUsers.map(async (user) => {
+        const [progressResult] = await db
+          .select({ completed: sql<number>`count(*)::int` })
+          .from(lessonProgress)
+          .where(
+            and(
+              eq(lessonProgress.userId, user.id),
+              eq(lessonProgress.isCompleted, true)
+            )
+          );
+
+        const [totalLessonsResult] = await db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(lessons);
+
+        const lessonsCompleted = progressResult?.completed || 0;
+        const totalLessons = totalLessonsResult?.count || 1;
+        const progress = Math.round((lessonsCompleted / totalLessons) * 100);
+
+        const stats = await this.getUserStats(user.id);
+
+        return {
+          ...user,
+          progress,
+          lessonsCompleted,
+          totalLessons,
+          quizAverage: Math.round(Number(stats?.averageQuizScore) || 0),
+          currentStreak: stats?.currentStreak || 0,
+        };
+      })
+    );
+
+    return studentsWithProgress;
+  }
+
+  async getStudentDetails(studentId: string): Promise<any> {
+    const user = await this.getUser(studentId);
+    if (!user) return null;
+
+    const [progressResult] = await db
+      .select({ completed: sql<number>`count(*)::int` })
+      .from(lessonProgress)
+      .where(
+        and(
+          eq(lessonProgress.userId, studentId),
+          eq(lessonProgress.isCompleted, true)
+        )
+      );
+
+    const [totalLessonsResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(lessons);
+
+    const lessonsCompleted = progressResult?.completed || 0;
+    const totalLessons = totalLessonsResult?.count || 1;
+    const progress = Math.round((lessonsCompleted / totalLessons) * 100);
+
+    const stats = await this.getUserStats(studentId);
+
+    const assignmentSubmissionsData = await db
+      .select({
+        submission: assignmentSubmissions,
+        assignment: assignments,
+      })
+      .from(assignmentSubmissions)
+      .leftJoin(assignments, eq(assignmentSubmissions.assignmentId, assignments.id))
+      .where(eq(assignmentSubmissions.userId, studentId))
+      .orderBy(desc(assignmentSubmissions.submittedAt));
+
+    const quizAttemptsData = await db
+      .select({
+        attempt: quizAttempts,
+        quiz: quizzes,
+      })
+      .from(quizAttempts)
+      .leftJoin(quizzes, eq(quizAttempts.quizId, quizzes.id))
+      .where(eq(quizAttempts.userId, studentId))
+      .orderBy(desc(quizAttempts.attemptedAt));
+
+    return {
+      ...user,
+      progress,
+      lessonsCompleted,
+      totalLessons,
+      quizAverage: Math.round(Number(stats?.averageQuizScore) || 0),
+      currentStreak: stats?.currentStreak || 0,
+      assignments: assignmentSubmissionsData.map((s) => ({
+        id: s.submission.id,
+        assignmentTitle: s.assignment?.title || 'Unknown Assignment',
+        content: s.submission.content,
+        status: s.submission.status,
+        feedback: s.submission.feedback,
+        submittedAt: s.submission.submittedAt,
+        reviewedAt: s.submission.reviewedAt,
+      })),
+      quizAttempts: quizAttemptsData.map((a) => ({
+        id: a.attempt.id,
+        quizTitle: a.quiz?.title || 'Unknown Quiz',
+        score: Math.round((a.attempt.score / a.attempt.totalQuestions) * 100),
+        correctAnswers: a.attempt.score,
+        totalQuestions: a.attempt.totalQuestions,
+        passed: a.attempt.passed,
+        completionTimeSeconds: a.attempt.completionTimeSeconds,
+        instructorFeedback: a.attempt.instructorFeedback,
+        attemptedAt: a.attempt.attemptedAt,
+        reviewedAt: a.attempt.reviewedAt,
+      })),
+    };
+  }
+
+  async updateAssignmentFeedback(submissionId: string, feedback: string): Promise<void> {
+    await db
+      .update(assignmentSubmissions)
+      .set({
+        feedback,
+        status: 'reviewed',
+        reviewedAt: new Date(),
+      })
+      .where(eq(assignmentSubmissions.id, submissionId));
+  }
+
+  async updateQuizAttemptFeedback(attemptId: string, feedback: string): Promise<void> {
+    await db
+      .update(quizAttempts)
+      .set({
+        instructorFeedback: feedback,
+        reviewedAt: new Date(),
+      })
+      .where(eq(quizAttempts.id, attemptId));
   }
 }
 

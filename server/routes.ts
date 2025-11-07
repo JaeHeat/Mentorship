@@ -982,6 +982,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get admin stats for overview dashboard
+  app.get('/api/admin/stats', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const stats = await storage.getAdminStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching admin stats:", error);
+      res.status(500).json({ message: "Failed to fetch admin stats" });
+    }
+  });
+
+  // Get all students with progress
+  app.get('/api/admin/students', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const students = await storage.getAllStudentsWithProgress();
+      res.json(students);
+    } catch (error) {
+      console.error("Error fetching students:", error);
+      res.status(500).json({ message: "Failed to fetch students" });
+    }
+  });
+
+  // Get detailed student information
+  app.get('/api/admin/students/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const studentId = req.params.id;
+      const student = await storage.getStudentDetails(studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      res.json(student);
+    } catch (error) {
+      console.error("Error fetching student details:", error);
+      res.status(500).json({ message: "Failed to fetch student details" });
+    }
+  });
+
+  // Submit feedback on assignment submission
+  app.post('/api/admin/assignments/:submissionId/feedback', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { submissionId } = req.params;
+      const { feedback } = req.body;
+      
+      await storage.updateAssignmentFeedback(submissionId, feedback);
+      res.json({ message: "Feedback submitted successfully" });
+    } catch (error) {
+      console.error("Error submitting assignment feedback:", error);
+      res.status(500).json({ message: "Failed to submit feedback" });
+    }
+  });
+
+  // Submit feedback on quiz attempt
+  app.post('/api/admin/quiz-attempts/:attemptId/feedback', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { attemptId } = req.params;
+      const { feedback } = req.body;
+      
+      await storage.updateQuizAttemptFeedback(attemptId, feedback);
+      res.json({ message: "Quiz feedback submitted successfully" });
+    } catch (error) {
+      console.error("Error submitting quiz feedback:", error);
+      res.status(500).json({ message: "Failed to submit quiz feedback" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
