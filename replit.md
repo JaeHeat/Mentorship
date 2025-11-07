@@ -145,3 +145,61 @@ Preferred communication style: Simple, everyday language.
 - Complete implementations in `DatabaseStorage` class
 - **Transaction Safety**: `awardXP()` uses `SELECT ... FOR UPDATE` row locking within database transactions to prevent race conditions, duplicate level-ups, and audit trail inconsistencies
 - Atomic SQL increments ensure concurrent XP awards never overwrite each other
+
+### Paper Trading Simulator (November 7, 2025)
+**Implemented**: Full-featured virtual crypto trading simulator allowing students to practice trading with $10,000 virtual portfolios
+
+**Database Schema**:
+- New `paperTradingPortfolios` table: User portfolios with initial balance, current balance, total value, and return percentage tracking
+- New `paperTradingHoldings` table: Current asset positions with quantity, average buy price, current price, and P&L calculations
+- New `paperTradingTransactions` table: Complete audit trail of all buy/sell trades with timestamps
+
+**Crypto Price Integration**:
+- CoinGecko free API integration via `server/cryptoPriceService.ts`
+- Supports 8 major cryptocurrencies: BTC, ETH, SOL, ADA, DOT, MATIC, AVAX, LINK
+- 1-minute server-side caching for performance
+- 30-second frontend refresh interval for live prices
+- **Security**: Server fetches prices server-side to prevent client price manipulation attacks
+
+**Trading Features**:
+- Virtual $10,000 starting balance per portfolio
+- Buy and sell operations with real-time pricing
+- Average buy price calculation for cost basis tracking
+- Profit/Loss calculations on holdings
+- Transaction history with complete trade records
+- Portfolio value and return percentage tracking
+
+**API Routes** (all require authentication):
+- POST /api/paper-trading/portfolios - Create new portfolio
+- GET /api/paper-trading/portfolios - Get user's portfolios
+- GET /api/paper-trading/portfolio/:id - Get portfolio details with holdings and transactions
+- POST /api/paper-trading/trade - Execute buy/sell trade with server-side price validation
+- GET /api/paper-trading/prices - Get live crypto prices from CoinGecko
+- GET /api/paper-trading/price/:symbol - Get single asset price
+
+**Security Measures**:
+- Server-side price fetching prevents price manipulation
+- Quantity validation rejects non-numeric or non-positive values
+- Portfolio ownership verification prevents cross-user access
+- Balance validation prevents overselling and insufficient fund errors
+
+**Storage Layer Methods**:
+- `createPortfolio()`: Initialize new portfolio with starting balance
+- `getPortfolio()`: Retrieve portfolio by ID with authorization check
+- `getUserPortfolios()`: Get all portfolios for current user
+- `createTransaction()`: Record buy/sell trades
+- `getPortfolioTransactions()`: Retrieve trade history
+- `createOrUpdateHolding()`: Manage asset positions with average price calculations
+- `getPortfolioHoldings()`: Get current holdings with P&L
+- `updatePortfolioBalance()`: Update cash and total value after trades
+
+**Frontend Components**:
+- Comprehensive Paper Trading page at `/paper-trading`
+- Portfolio overview cards: Total value, cash balance, return %, holdings count
+- Buy/sell trading interface with real-time price display
+- Live market prices panel with 30-second auto-refresh
+- Holdings table with quantity, prices, and P&L
+- Transaction history table with buy/sell indicators
+- Navigation integration with TrendingUp icon in sidebar
+
+**Architect Review Status**: Passed evaluation with security fix confirmed, accurate buy/sell calculations validated, proper authorization enforced
