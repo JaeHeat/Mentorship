@@ -23,6 +23,7 @@ import HallOfFame from "@/pages/HallOfFame";
 import StudyBuddies from "@/pages/StudyBuddies";
 import ProfileSettings from "@/pages/ProfileSettings";
 import Assessment from "@/pages/Assessment";
+import AssessmentsList from "@/pages/AssessmentsList";
 import Chapter from "@/pages/Chapter";
 import Lesson from "@/pages/Lesson";
 import Checkout from "@/pages/Checkout";
@@ -46,6 +47,7 @@ function Router() {
       <Route path="/hall-of-fame" component={HallOfFame} />
       <Route path="/study-buddies" component={StudyBuddies} />
       <Route path="/profile" component={ProfileSettings} />
+      <Route path="/assessments" component={AssessmentsList} />
       <Route path="/assessment/:id" component={Assessment} />
       <Route path="/chapters/:id" component={Chapter} />
       <Route path="/lesson" component={Lesson} />
