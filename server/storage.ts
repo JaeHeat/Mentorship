@@ -1508,6 +1508,98 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
+  // Assessment operations
+  async getAssessmentsByCourse(courseId: string): Promise<Assessment[]> {
+    return db
+      .select()
+      .from(assessments)
+      .where(and(eq(assessments.courseId, courseId), eq(assessments.isPublished, true)))
+      .orderBy(assessments.type);
+  }
+
+  async getAssessmentById(assessmentId: string): Promise<Assessment | undefined> {
+    const [assessment] = await db
+      .select()
+      .from(assessments)
+      .where(eq(assessments.id, assessmentId));
+    return assessment;
+  }
+
+  async getAssessmentQuestions(assessmentId: string): Promise<AssessmentQuestion[]> {
+    return db
+      .select()
+      .from(assessmentQuestions)
+      .where(eq(assessmentQuestions.assessmentId, assessmentId))
+      .orderBy(assessmentQuestions.orderIndex);
+  }
+
+  async createAssessmentAttempt(attempt: InsertAssessmentAttempt): Promise<AssessmentAttempt> {
+    const [newAttempt] = await db
+      .insert(assessmentAttempts)
+      .values(attempt)
+      .returning();
+    return newAttempt;
+  }
+
+  async createAssessmentAnswer(answer: InsertAssessmentAnswer): Promise<AssessmentAnswer> {
+    const [newAnswer] = await db
+      .insert(assessmentAnswers)
+      .values(answer)
+      .returning();
+    return newAnswer;
+  }
+
+  async getUserAssessmentAttempts(userId: string): Promise<Array<AssessmentAttempt & { assessment: Assessment }>> {
+    const attempts = await db
+      .select({
+        attempt: assessmentAttempts,
+        assessment: assessments,
+      })
+      .from(assessmentAttempts)
+      .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
+      .where(eq(assessmentAttempts.userId, userId))
+      .orderBy(desc(assessmentAttempts.attemptedAt));
+
+    return attempts.map(row => ({ ...row.attempt, assessment: row.assessment }));
+  }
+
+  async getUserAssessmentHistory(userId: string, courseId: string): Promise<{ preAssessment?: AssessmentAttempt; postAssessment?: AssessmentAttempt }> {
+    const courseAssessments = await this.getAssessmentsByCourse(courseId);
+    const preAssessmentId = courseAssessments.find(a => a.type === 'pre')?.id;
+    const postAssessmentId = courseAssessments.find(a => a.type === 'post')?.id;
+
+    let preAssessment: AssessmentAttempt | undefined;
+    let postAssessment: AssessmentAttempt | undefined;
+
+    if (preAssessmentId) {
+      const [attempt] = await db
+        .select()
+        .from(assessmentAttempts)
+        .where(and(
+          eq(assessmentAttempts.userId, userId),
+          eq(assessmentAttempts.assessmentId, preAssessmentId)
+        ))
+        .orderBy(desc(assessmentAttempts.attemptedAt))
+        .limit(1);
+      preAssessment = attempt;
+    }
+
+    if (postAssessmentId) {
+      const [attempt] = await db
+        .select()
+        .from(assessmentAttempts)
+        .where(and(
+          eq(assessmentAttempts.userId, userId),
+          eq(assessmentAttempts.assessmentId, postAssessmentId)
+        ))
+        .orderBy(desc(assessmentAttempts.attemptedAt))
+        .limit(1);
+      postAssessment = attempt;
+    }
+
+    return { preAssessment, postAssessment };
+  }
+
   async getActiveWeeklyChallenge(): Promise<any | undefined> {
     const now = new Date();
     const [challenge] = await db

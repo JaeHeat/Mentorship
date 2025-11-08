@@ -114,12 +114,12 @@ export default function Dashboard() {
             tooltip="Lessons completed over time"
           />
           <StatsCard
-            title="Class Rank"
-            value={percentileData ? `Top ${100 - percentileData.percentile}%` : `--`}
+            title="Percentile Rank"
+            value={percentileData ? `${percentileData.percentile}%` : `--`}
             icon={Trophy}
-            description={percentileData ? `Rank #${percentileData.rank} of ${percentileData.totalStudents}` : 'Loading...'}
+            description={percentileData ? `${percentileData.percentile}th percentile · Rank #${percentileData.rank} of ${percentileData.totalStudents}` : 'Loading...'}
             animated={true}
-            tooltip="Your ranking among all students based on XP"
+            tooltip="Your percentile ranking among all students based on XP"
             data-testid="stats-percentile-rank"
           />
           <StatsCard

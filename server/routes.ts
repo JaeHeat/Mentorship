@@ -945,6 +945,111 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Assessment routes
+  app.get('/api/assessments/course/:courseId', isAuthenticated, async (req, res) => {
+    try {
+      const assessments = await storage.getAssessmentsByCourse(req.params.courseId);
+      res.json(assessments);
+    } catch (error) {
+      console.error("Error fetching assessments:", error);
+      res.status(500).json({ message: "Failed to fetch assessments" });
+    }
+  });
+
+  app.get('/api/assessments/:assessmentId', isAuthenticated, async (req, res) => {
+    try {
+      const assessment = await storage.getAssessmentById(req.params.assessmentId);
+      if (!assessment) {
+        return res.status(404).json({ message: "Assessment not found" });
+      }
+      res.json(assessment);
+    } catch (error) {
+      console.error("Error fetching assessment:", error);
+      res.status(500).json({ message: "Failed to fetch assessment" });
+    }
+  });
+
+  app.get('/api/assessments/:assessmentId/questions', isAuthenticated, async (req, res) => {
+    try {
+      const questions = await storage.getAssessmentQuestions(req.params.assessmentId);
+      res.json(questions);
+    } catch (error) {
+      console.error("Error fetching assessment questions:", error);
+      res.status(500).json({ message: "Failed to fetch questions" });
+    }
+  });
+
+  app.post('/api/assessments/:assessmentId/submit', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { answers, timeSpent } = req.body;
+      
+      // Get assessment and questions
+      const assessment = await storage.getAssessmentById(req.params.assessmentId);
+      if (!assessment) {
+        return res.status(404).json({ message: "Assessment not found" });
+      }
+      
+      const questions = await storage.getAssessmentQuestions(req.params.assessmentId);
+      
+      // Calculate score
+      let correctCount = 0;
+      const answerData = questions.map((question) => {
+        const userAnswer = answers[question.id];
+        const isCorrect = userAnswer === question.correctAnswer;
+        
+        if (isCorrect) correctCount++;
+        
+        return {
+          questionId: question.id,
+          userAnswer: userAnswer || '',
+          isCorrect,
+        };
+      });
+      
+      const score = Math.round((correctCount / questions.length) * 100);
+      const passed = score >= assessment.passingScore;
+      
+      // Create attempt first
+      const attempt = await storage.createAssessmentAttempt({
+        assessmentId: req.params.assessmentId,
+        userId,
+        score,
+        totalQuestions: questions.length,
+        passed,
+        timeSpent,
+      });
+      
+      // Then insert all answers with the correct attemptId
+      await Promise.all(
+        answerData.map(answer =>
+          storage.createAssessmentAnswer({
+            attemptId: attempt.id,
+            questionId: answer.questionId,
+            userAnswer: answer.userAnswer,
+            isCorrect: answer.isCorrect,
+          })
+        )
+      );
+      
+      res.json({ attempt, score, passed });
+    } catch (error) {
+      console.error("Error submitting assessment:", error);
+      res.status(500).json({ message: "Failed to submit assessment" });
+    }
+  });
+
+  app.get('/api/assessments/history/:courseId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const history = await storage.getUserAssessmentHistory(userId, req.params.courseId);
+      res.json(history);
+    } catch (error) {
+      console.error("Error fetching assessment history:", error);
+      res.status(500).json({ message: "Failed to fetch assessment history" });
+    }
+  });
+
   // Weekly Challenge routes
   app.get('/api/weekly-challenge', isAuthenticated, async (req: any, res) => {
     try {

@@ -49,9 +49,19 @@ Preferred communication style: Simple, everyday language.
 **Community Features (Phase 2 - Nov 2025)**:
   - **Hall of Fame**: Showcases top performers by XP, recent badge unlocks, and course completers (60+ lessons threshold)
   - **Study Buddy Matching**: Pairs students with similar progress levels (course-scoped lesson counting via inArray filter)
-  - **Percentile Ranking**: Displays user's rank among all students based on total XP (e.g., "Top 25%", "Rank #3 of 12")
+  - **Percentile Ranking**: Displays user's rank among all students based on total XP as clear percentile (e.g., "75%", "75th percentile · Rank #3 of 12")
   - **Backend**: Storage methods (getRecentBadgeUnlocks, getCourseCompleters, getStudyBuddies, getUserPercentileRank) with SQL aggregations
   - **Frontend**: HallOfFame.tsx, StudyBuddies.tsx pages, Dashboard percentile card with Trophy icon
+**Personalization Features (Phase 3 - Nov 2025)**:
+  - **Avatar Customization**: Users can upload custom profile pictures (JPEG, PNG, GIF, WebP up to 5MB)
+  - **Object Storage Integration**: Avatar images stored in Replit Object Storage `/public/avatars/` directory
+  - **Before/After Assessments**: Pre-course and post-course knowledge assessments to measure learning progress
+  - **Assessment System**: Quiz-style interface with multiple-choice questions, scoring, and pass/fail results
+  - **Profile Settings**: Dedicated page for avatar management and account information
+  - **Backend**: Storage methods (updateUserAvatar, getAssessmentsByCourse, createAssessmentAttempt, getUserAssessmentHistory)
+  - **API Routes**: Avatar upload (POST /api/user/avatar), assessment endpoints (GET/POST /api/assessments/*)
+  - **Frontend**: ProfileSettings.tsx, Assessment.tsx pages with upload UI and quiz interface
+  - **Database Schema**: Four new tables (assessments, assessmentQuestions, assessmentAttempts, assessmentAnswers)
 
 ## External Dependencies
 
