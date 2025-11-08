@@ -467,7 +467,7 @@ function EnrollmentManager() {
 }
 
 function AdminOverview({ onMetricClick }: { onMetricClick: (metric: string) => void }) {
-  const { data: stats, isLoading } = useQuery({
+  const { data: stats, isLoading } = useQuery<any>({
     queryKey: ['/api/admin/stats'],
   });
 
@@ -629,7 +629,7 @@ function PendingAssignmentsReview() {
   const [feedbackText, setFeedbackText] = useState('');
   const [selectedSubmission, setSelectedSubmission] = useState<string | null>(null);
 
-  const { data: pendingSubmissions, isLoading } = useQuery({
+  const { data: pendingSubmissions, isLoading } = useQuery<any[]>({
     queryKey: ['/api/admin/analytics/pending-assignments'],
   });
 
@@ -756,7 +756,7 @@ function PendingAssignmentsReview() {
 }
 
 function ProgressAnalytics() {
-  const { data: analytics, isLoading } = useQuery({
+  const { data: analytics, isLoading } = useQuery<any>({
     queryKey: ['/api/admin/analytics/progress'],
   });
 
@@ -854,7 +854,7 @@ function ProgressAnalytics() {
 }
 
 function QuizAnalytics() {
-  const { data: analytics, isLoading } = useQuery({
+  const { data: analytics, isLoading } = useQuery<any>({
     queryKey: ['/api/admin/analytics/quizzes'],
   });
 
@@ -946,7 +946,7 @@ function QuizAnalytics() {
 }
 
 function EngagementAnalytics() {
-  const { data: analytics, isLoading } = useQuery({
+  const { data: analytics, isLoading } = useQuery<any>({
     queryKey: ['/api/admin/analytics/engagement'],
   });
 
@@ -1013,7 +1013,7 @@ function EngagementAnalytics() {
 function StudentsManager() {
   const [selectedStudent, setSelectedStudent] = useState<string | null>(null);
 
-  const { data: students, isLoading } = useQuery({
+  const { data: students, isLoading } = useQuery<any[]>({
     queryKey: ['/api/admin/students'],
   });
 
@@ -1094,7 +1094,7 @@ function StudentDetail({ studentId, onBack }: { studentId: string; onBack: () =>
   const [selectedSubmission, setSelectedSubmission] = useState<string | null>(null);
   const [selectedQuizAttempt, setSelectedQuizAttempt] = useState<string | null>(null);
 
-  const { data: student, isLoading } = useQuery({
+  const { data: student, isLoading } = useQuery<any>({
     queryKey: ['/api/admin/students', studentId],
   });
 
