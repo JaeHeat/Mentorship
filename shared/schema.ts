@@ -112,7 +112,10 @@ export const chapters = pgTable("chapters", {
   orderIndex: integer("order_index").notNull(),
   isPublished: boolean("is_published").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_chapters_course_id").on(table.courseId),
+  index("idx_chapters_week_number").on(table.weekNumber),
+]);
 
 // Lessons (videos and content)
 export const lessons = pgTable("lessons", {
@@ -126,7 +129,9 @@ export const lessons = pgTable("lessons", {
   orderIndex: integer("order_index").notNull(),
   isPublished: boolean("is_published").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_lessons_chapter_id").on(table.chapterId),
+]);
 
 // Quizzes
 export const quizzes = pgTable("quizzes", {
@@ -159,7 +164,10 @@ export const enrollments = pgTable("enrollments", {
   enrolledAt: timestamp("enrolled_at").defaultNow().notNull(),
   completedAt: timestamp("completed_at"),
   earlyUnlockedChapters: text("early_unlocked_chapters").array().default(sql`ARRAY[]::text[]`), // Array of chapter IDs unlocked early
-});
+}, (table) => [
+  index("idx_enrollments_user_id").on(table.userId),
+  index("idx_enrollments_course_id").on(table.courseId),
+]);
 
 // Lesson Progress
 export const lessonProgress = pgTable("lesson_progress", {
@@ -169,7 +177,10 @@ export const lessonProgress = pgTable("lesson_progress", {
   isCompleted: boolean("is_completed").notNull().default(false),
   completedAt: timestamp("completed_at"),
   watchTimeSeconds: integer("watch_time_seconds").default(0),
-});
+}, (table) => [
+  index("idx_lesson_progress_user_id").on(table.userId),
+  index("idx_lesson_progress_lesson_id").on(table.lessonId),
+]);
 
 // Quiz Attempts
 export const quizAttempts = pgTable("quiz_attempts", {
@@ -184,7 +195,10 @@ export const quizAttempts = pgTable("quiz_attempts", {
   instructorFeedback: text("instructor_feedback"),
   reviewedAt: timestamp("reviewed_at"),
   attemptedAt: timestamp("attempted_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_quiz_attempts_user_id").on(table.userId),
+  index("idx_quiz_attempts_quiz_id").on(table.quizId),
+]);
 
 // User Stats for gamification
 export const userStats = pgTable("user_stats", {
@@ -268,7 +282,10 @@ export const xpTransactions = pgTable("xp_transactions", {
   sourceId: varchar("source_id"), // ID of the lesson/quiz/assignment/etc
   description: text("description"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_xp_transactions_user_id").on(table.userId),
+  index("idx_xp_transactions_created_at").on(table.createdAt),
+]);
 
 // Weekly Challenges
 export const weeklyChallenges = pgTable("weekly_challenges", {
@@ -295,7 +312,10 @@ export const weeklyChallengeAttempts = pgTable("weekly_challenge_attempts", {
   answers: json("answers").notNull().$type<Record<string, number>>(),
   completionTimeSeconds: integer("completion_time_seconds"),
   attemptedAt: timestamp("attempted_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_weekly_challenge_attempts_user_id").on(table.userId),
+  index("idx_weekly_challenge_attempts_challenge_id").on(table.challengeId),
+]);
 
 // Paper Trading Portfolios
 export const paperTradingPortfolios = pgTable("paper_trading_portfolios", {
@@ -370,7 +390,9 @@ export const aiChatMessages = pgTable("ai_chat_messages", {
   content: text("content").notNull(),
   contextSnapshot: jsonb("context_snapshot"), // stores user's XP, level, current lesson for that moment
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_ai_chat_messages_user_id").on(table.userId),
+]);
 
 // Before/After Assessments
 export const assessments = pgTable("assessments", {
@@ -427,7 +449,9 @@ export const xpMultipliers = pgTable("xp_multipliers", {
   endsAt: timestamp("ends_at").notNull(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_xp_multipliers_active_dates").on(table.isActive, table.startsAt, table.endsAt),
+]);
 
 // Insert Schemas
 export const upsertUserSchema = createInsertSchema(users).omit({ createdAt: true, updatedAt: true });
