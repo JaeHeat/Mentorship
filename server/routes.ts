@@ -780,6 +780,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Percentile Ranking routes (must come before general /api/stats/:userId route)
+  app.get('/api/stats/:userId/percentile', isAuthenticated, async (req, res) => {
+    try {
+      const percentileData = await storage.getUserPercentileRank(req.params.userId);
+      res.json(percentileData);
+    } catch (error) {
+      console.error("Error fetching user percentile:", error);
+      res.status(500).json({ message: "Failed to fetch percentile rank" });
+    }
+  });
+
   // User stats route
   app.get('/api/stats/:userId', isAuthenticated, async (req, res) => {
     try {
@@ -868,17 +879,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching study buddies:", error);
       res.status(500).json({ message: "Failed to fetch study buddies" });
-    }
-  });
-
-  // Percentile Ranking routes
-  app.get('/api/stats/:userId/percentile', isAuthenticated, async (req, res) => {
-    try {
-      const percentileData = await storage.getUserPercentileRank(req.params.userId);
-      res.json(percentileData);
-    } catch (error) {
-      console.error("Error fetching user percentile:", error);
-      res.status(500).json({ message: "Failed to fetch percentile rank" });
     }
   });
 
