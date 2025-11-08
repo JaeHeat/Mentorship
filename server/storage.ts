@@ -159,6 +159,8 @@ export interface IStorage {
   createBadge(badge: any): Promise<any>;
   getAllBadges(): Promise<any[]>;
   getUserBadges(userId: string): Promise<any[]>;
+  getRecentBadgeUnlocks(limit: number): Promise<Array<{ user: User; badge: any; earnedAt: Date }>>;
+  getCourseCompleters(courseId: string, limit: number): Promise<Array<{ user: User; completedAt: Date; stats: UserStats }>>;
   getActiveWeeklyChallenge(): Promise<any | undefined>;
   createWeeklyChallenge(challenge: any): Promise<any>;
   submitWeeklyChallengeAttempt(attempt: any): Promise<any>;
@@ -1299,6 +1301,68 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(badges, eq(userBadges.badgeId, badges.id))
       .where(eq(userBadges.userId, userId))
       .orderBy(desc(userBadges.earnedAt));
+  }
+
+  async getRecentBadgeUnlocks(limit: number): Promise<Array<{ user: User; badge: any; earnedAt: Date }>> {
+    const results = await db
+      .select({
+        user: users,
+        badge: badges,
+        earnedAt: userBadges.earnedAt,
+      })
+      .from(userBadges)
+      .innerJoin(users, eq(userBadges.userId, users.id))
+      .innerJoin(badges, eq(userBadges.badgeId, badges.id))
+      .where(eq(users.isAdmin, false))
+      .orderBy(desc(userBadges.earnedAt))
+      .limit(limit);
+    return results;
+  }
+
+  async getCourseCompleters(courseId: string, limit: number): Promise<Array<{ user: User; completedAt: Date; stats: UserStats }>> {
+    const allChapters = await this.getChaptersByCourse(courseId);
+    const chapterIds = allChapters.map(ch => ch.id);
+    
+    if (chapterIds.length === 0) {
+      return [];
+    }
+    
+    const requiredLessons = 60;
+    
+    const completersQuery = await db
+      .select({
+        user: users,
+        stats: userStats,
+        completedLessons: sql<number>`count(distinct ${lessonProgress.lessonId})`.as('completed_lessons'),
+        lastCompletedAt: sql<Date>`max(${lessonProgress.completedAt})`.as('last_completed_at'),
+      })
+      .from(enrollments)
+      .innerJoin(users, eq(enrollments.userId, users.id))
+      .innerJoin(userStats, eq(users.id, userStats.userId))
+      .leftJoin(lessonProgress, and(
+        eq(users.id, lessonProgress.userId),
+        eq(lessonProgress.isCompleted, true)
+      ))
+      .leftJoin(lessons, eq(lessonProgress.lessonId, lessons.id))
+      .leftJoin(chapters, eq(lessons.chapterId, chapters.id))
+      .where(
+        and(
+          eq(enrollments.courseId, courseId),
+          eq(enrollments.status, 'active'),
+          eq(users.isAdmin, false),
+          eq(chapters.courseId, courseId)
+        )
+      )
+      .groupBy(users.id, userStats.id)
+      .having(sql`count(distinct ${lessonProgress.lessonId}) >= ${requiredLessons}`)
+      .orderBy(desc(sql`max(${lessonProgress.completedAt})`))
+      .limit(limit);
+
+    return completersQuery.map(row => ({
+      user: row.user,
+      completedAt: row.lastCompletedAt,
+      stats: row.stats,
+    }));
   }
 
   async getActiveWeeklyChallenge(): Promise<any | undefined> {

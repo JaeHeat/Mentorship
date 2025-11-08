@@ -11,6 +11,7 @@ import {
   Settings,
   Map,
   Network,
+  Crown,
 } from "lucide-react";
 import {
   Sidebar,
@@ -53,6 +54,11 @@ const menuItems = [
     title: "Leaderboard",
     url: "/leaderboard",
     icon: Trophy,
+  },
+  {
+    title: "Hall of Fame",
+    url: "/hall-of-fame",
+    icon: Crown,
   },
   {
     title: "Badges",

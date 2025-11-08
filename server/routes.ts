@@ -824,6 +824,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Hall of Fame routes
+  app.get('/api/hall-of-fame/top-performers', isAuthenticated, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 10;
+      const topPerformers = await storage.getTopXPEarners(limit);
+      res.json(topPerformers);
+    } catch (error) {
+      console.error("Error fetching top performers:", error);
+      res.status(500).json({ message: "Failed to fetch top performers" });
+    }
+  });
+
+  app.get('/api/hall-of-fame/recent-badges', isAuthenticated, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 20;
+      const recentBadges = await storage.getRecentBadgeUnlocks(limit);
+      res.json(recentBadges);
+    } catch (error) {
+      console.error("Error fetching recent badge unlocks:", error);
+      res.status(500).json({ message: "Failed to fetch recent badge unlocks" });
+    }
+  });
+
+  app.get('/api/hall-of-fame/completers/:courseId', isAuthenticated, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 10;
+      const completers = await storage.getCourseCompleters(req.params.courseId, limit);
+      res.json(completers);
+    } catch (error) {
+      console.error("Error fetching course completers:", error);
+      res.status(500).json({ message: "Failed to fetch course completers" });
+    }
+  });
+
   // Weekly Challenge routes
   app.get('/api/weekly-challenge', isAuthenticated, async (req: any, res) => {
     try {
