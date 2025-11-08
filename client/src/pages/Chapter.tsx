@@ -49,6 +49,7 @@ export default function ChapterPage() {
   const { data: allChapters, isLoading: chapterLoading } = useQuery<Chapter[]>({
     queryKey: ['/api/courses', enrollments?.[0]?.courseId, 'chapters'],
     enabled: !!user && !!enrollments?.[0]?.courseId,
+    refetchOnMount: 'always',
   });
 
   const chapter = allChapters?.find(ch => ch.id === chapterId);
