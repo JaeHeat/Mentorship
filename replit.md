@@ -71,6 +71,7 @@ Preferred communication style: Simple, everyday language.
     - earlyUnlockedChapters array stored in enrollments table
     - All three content endpoints (chapter list, lessons-by-chapter, individual lesson) respect early unlocks
     - isEarlyUnlocked flag added to chapter responses for UI indication
+    - **Critical Fix**: Chapter.tsx uses refetchOnMount: 'always' to fetch fresh early unlock status on navigation (prevents stale cache bug)
   - **XP Multipliers**: Limited-time bonus system with multiplier, type, and time window tracking
     - xpMultipliers table with multiplier value, type (global/lesson/quiz/challenge), start/end times
     - Active multipliers fetched via getActiveMultipliers
