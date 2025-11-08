@@ -166,8 +166,6 @@ export function AIMentorChat({ isOpen, onClose }: AIMentorChatProps) {
 export function AIMentorChatButton() {
   const [isOpen, setIsOpen] = useState(false);
 
-  console.log("AIMentorChatButton rendering, isOpen:", isOpen);
-
   return (
     <>
       <AIMentorChat isOpen={isOpen} onClose={() => setIsOpen(false)} />
@@ -176,7 +174,7 @@ export function AIMentorChatButton() {
         <Button
           size="icon"
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-4 right-4 z-50 h-14 w-14 rounded-full shadow-lg"
+          className="fixed bottom-6 right-6 z-[100] h-14 w-14 rounded-full shadow-xl bg-primary hover:bg-primary/90"
           data-testid="button-open-chat"
         >
           <Bot className="h-6 w-6" />
