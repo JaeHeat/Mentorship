@@ -99,8 +99,33 @@ function AppContent() {
     );
   }
 
-  if (!isAuthenticated || isPublicRoute) {
-    return <Router />;
+  if (!isAuthenticated) {
+    return (
+      <>
+        <Router />
+        <LevelUpModal
+          isOpen={!!levelUpEvent}
+          onClose={clearLevelUpEvent}
+          newLevel={levelUpEvent?.newLevel || 1}
+          xpGained={levelUpEvent?.xpGained}
+        />
+      </>
+    );
+  }
+
+  if (isPublicRoute) {
+    return (
+      <>
+        <Router />
+        <LevelUpModal
+          isOpen={!!levelUpEvent}
+          onClose={clearLevelUpEvent}
+          newLevel={levelUpEvent?.newLevel || 1}
+          xpGained={levelUpEvent?.xpGained}
+        />
+        <AIMentorChatButton />
+      </>
+    );
   }
 
   const sidebarStyle = {
