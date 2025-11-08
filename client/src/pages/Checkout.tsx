@@ -118,11 +118,18 @@ export default function Checkout() {
             description: "You are already enrolled in this course. Redirecting to dashboard...",
           });
           setTimeout(() => setLocation('/dashboard'), 2000);
-        } else {
-          setError("Failed to initialize checkout");
+        } else if (err.message?.includes("network") || err.message?.includes("fetch")) {
+          setError("Unable to connect to payment server. Please check your internet connection and try again.");
           toast({
-            title: "Error",
-            description: "Failed to initialize checkout. Please try again.",
+            title: "Connection Error",
+            description: "Please check your internet connection and refresh the page.",
+            variant: "destructive",
+          });
+        } else {
+          setError("We couldn't initialize checkout. Please refresh the page or contact support if the issue persists.");
+          toast({
+            title: "Checkout Error",
+            description: err.message || "Failed to initialize checkout. Please try again.",
             variant: "destructive",
           });
         }

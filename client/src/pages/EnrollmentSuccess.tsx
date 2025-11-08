@@ -42,7 +42,13 @@ export default function EnrollmentSuccess() {
         }
       } catch (err: any) {
         console.error("Error verifying payment:", err);
-        setError(err.message || "Failed to verify payment. Please contact support if you completed payment.");
+        if (err.message?.includes("Payment not found")) {
+          setError("We couldn't find your payment. If you were charged, please contact support with your payment confirmation.");
+        } else if (err.message?.includes("not completed")) {
+          setError("Your payment wasn't completed. You haven't been charged. Please try again or contact support.");
+        } else {
+          setError(err.message || "We couldn't verify your payment. If you were charged, please contact support.");
+        }
         setIsVerifying(false);
       }
     };
