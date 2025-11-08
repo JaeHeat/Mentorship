@@ -1295,10 +1295,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const attempt = await storage.submitWeeklyChallengeAttempt(attemptData);
 
+      // If perfect score (100%), automatically unlock next chapter early
+      let unlockedChapter = null;
+      if (isPerfect) {
+        try {
+          // Get user's enrollment to find their course
+          const enrollments = await storage.getUserEnrollments(userId);
+          if (enrollments.length > 0) {
+            const courseId = enrollments[0].courseId;
+            
+            // Find the current week's challenge to determine week number
+            const currentChallenge = await storage.getWeeklyChallengeById(challengeId);
+            
+            if (currentChallenge) {
+              const nextWeekNumber = currentChallenge.weekNumber + 1;
+              
+              // Find the next chapter (Week N+1) to unlock
+              const allChapters = await storage.getChaptersByCourse(courseId);
+              const nextChapter = allChapters.find(ch => ch.weekNumber === nextWeekNumber);
+              
+              if (nextChapter) {
+                // Unlock it automatically
+                await storage.unlockChapterEarly(userId, nextChapter.id);
+                unlockedChapter = {
+                  id: nextChapter.id,
+                  title: nextChapter.title,
+                  weekNumber: nextChapter.weekNumber
+                };
+              }
+            }
+          }
+        } catch (error) {
+          console.error("Error auto-unlocking chapter after perfect weekly challenge:", error);
+          // Don't fail the request if unlock fails
+        }
+      }
+
       // Return results
       res.json({
         ...attempt,
         isPerfect,
+        unlockedChapter,
       });
     } catch (error) {
       console.error("Error submitting weekly challenge attempt:", error);
@@ -1713,7 +1750,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/admin/multipliers/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      await storage.deactivateMultiplier(Number(req.params.id));
+      await storage.deactivateMultiplier(req.params.id);
       res.json({ success: true });
     } catch (error) {
       console.error("Error deactivating multiplier:", error);

@@ -201,6 +201,7 @@ export interface IStorage {
   deactivateMultiplier(multiplierId: string): Promise<void>;
   
   getActiveWeeklyChallenge(): Promise<any | undefined>;
+  getWeeklyChallengeById(challengeId: string): Promise<any | undefined>;
   createWeeklyChallenge(challenge: any): Promise<any>;
   submitWeeklyChallengeAttempt(attempt: any): Promise<any>;
   getOrCreateWeeklyChallengeForWeek(weekNumber: number, year: number, eligibleQuestionIds: string[]): Promise<any>;
@@ -1679,7 +1680,7 @@ export class DatabaseStorage implements IStorage {
 
   // Early Unlock operations
   async checkEarlyUnlockEligibility(userId: string, nextChapterId: string): Promise<{ eligible: boolean; reason: string; progress: { lessonsCompleted: number; totalLessons: number; avgQuizScore: number } }> {
-    // Get the target chapter to find the previous chapter
+    // Get the target chapter
     const targetChapter = await this.getChapter(nextChapterId);
     if (!targetChapter) {
       return {
@@ -1689,13 +1690,8 @@ export class DatabaseStorage implements IStorage {
       };
     }
 
-    // Get all chapters in the course
-    const allChapters = await this.getChaptersByCourse(targetChapter.courseId);
-    const sortedChapters = allChapters.sort((a, b) => a.orderIndex - b.orderIndex);
-    
-    // Find the previous chapter (the one you need to complete to unlock the next one early)
-    const targetIndex = sortedChapters.findIndex(c => c.id === nextChapterId);
-    if (targetIndex <= 0) {
+    // Cannot unlock Week 1 early (it's the first chapter)
+    if (targetChapter.weekNumber === 1) {
       return {
         eligible: false,
         reason: "This is the first chapter - cannot be unlocked early",
@@ -1703,91 +1699,63 @@ export class DatabaseStorage implements IStorage {
       };
     }
 
-    const previousChapter = sortedChapters[targetIndex - 1];
+    // To unlock Week N early, you need 100% on Week N-1's Weekly Challenge
+    const requiredWeekNumber = targetChapter.weekNumber - 1;
 
-    // Check progress in the PREVIOUS chapter (the one you're completing)
-    const chapterLessons = await this.getLessonsByChapter(previousChapter.id);
-    const totalLessons = chapterLessons.length;
+    // Find ALL weekly challenges for the required week (could be from any year)
+    const previousWeekChallenges = await db
+      .select()
+      .from(weeklyChallenges)
+      .where(eq(weeklyChallenges.weekNumber, requiredWeekNumber))
+      .orderBy(desc(weeklyChallenges.year));
 
-    if (totalLessons === 0) {
+    if (previousWeekChallenges.length === 0) {
       return {
         eligible: false,
-        reason: "Previous chapter has no lessons",
+        reason: `No Weekly Challenge found for Week ${requiredWeekNumber}`,
         progress: { lessonsCompleted: 0, totalLessons: 0, avgQuizScore: 0 }
       };
     }
 
-    // Get user's progress on previous chapter's lessons
-    const completedLessons = await db
+    // Check if user has completed ANY of these weekly challenges
+    // (supports cross-year cohorts and challenge retakes)
+    const challengeAttempts = await db
       .select()
-      .from(lessonProgress)
+      .from(weeklyChallengeAttempts)
       .where(
         and(
-          eq(lessonProgress.userId, userId),
-          inArray(lessonProgress.lessonId, chapterLessons.map(l => l.id)),
-          isNotNull(lessonProgress.completedAt)
-        )
-      );
-
-    const lessonsCompleted = completedLessons.length;
-
-    // Check if all lessons are completed (100% completion)
-    if (lessonsCompleted < totalLessons) {
-      return {
-        eligible: false,
-        reason: `Complete all ${totalLessons} lessons in "${previousChapter.title}" first (${lessonsCompleted}/${totalLessons} done)`,
-        progress: { lessonsCompleted, totalLessons, avgQuizScore: 0 }
-      };
-    }
-
-    // Get previous chapter quiz
-    const chapterQuiz = await this.getQuizByChapter(previousChapter.id);
-    
-    if (!chapterQuiz) {
-      // If no quiz, just need 100% lesson completion
-      return {
-        eligible: true,
-        reason: `All lessons in "${previousChapter.title}" completed! You can unlock "${targetChapter.title}" early.`,
-        progress: { lessonsCompleted, totalLessons, avgQuizScore: 100 }
-      };
-    }
-
-    // Get user's quiz attempts for previous chapter
-    const quizAttempt = await db
-      .select()
-      .from(quizAttempts)
-      .where(
-        and(
-          eq(quizAttempts.userId, userId),
-          eq(quizAttempts.quizId, chapterQuiz.id)
+          eq(weeklyChallengeAttempts.userId, userId),
+          inArray(weeklyChallengeAttempts.challengeId, previousWeekChallenges.map(c => c.id))
         )
       )
-      .orderBy(desc(quizAttempts.attemptedAt))
-      .limit(1);
+      .orderBy(desc(weeklyChallengeAttempts.attemptedAt));
 
-    if (quizAttempt.length === 0) {
+    const challengeAttempt = challengeAttempts[0];
+
+    if (!challengeAttempt) {
       return {
         eligible: false,
-        reason: `Complete the quiz for "${previousChapter.title}" first`,
-        progress: { lessonsCompleted, totalLessons, avgQuizScore: 0 }
+        reason: `Complete Week ${requiredWeekNumber} Weekly Challenge to unlock Week ${targetChapter.weekNumber} early`,
+        progress: { lessonsCompleted: 0, totalLessons: 0, avgQuizScore: 0 }
       };
     }
 
-    const avgQuizScore = quizAttempt[0].score;
+    // Check if the score was 100% perfect
+    const scorePercentage = (challengeAttempt.score / challengeAttempt.totalQuestions) * 100;
+    const isPerfect = challengeAttempt.score === challengeAttempt.totalQuestions;
 
-    // Check if quiz score is >= 90%
-    if (avgQuizScore < 90) {
+    if (!isPerfect) {
       return {
         eligible: false,
-        reason: `Quiz score for "${previousChapter.title}" must be 90%+ (current: ${avgQuizScore}%)`,
-        progress: { lessonsCompleted, totalLessons, avgQuizScore }
+        reason: `Week ${requiredWeekNumber} Weekly Challenge requires 100% perfect score to unlock early (current: ${scorePercentage.toFixed(0)}%)`,
+        progress: { lessonsCompleted: 0, totalLessons: 0, avgQuizScore: scorePercentage }
       };
     }
 
     return {
       eligible: true,
-      reason: `Congratulations! You've mastered "${previousChapter.title}" and can unlock "${targetChapter.title}" early.`,
-      progress: { lessonsCompleted, totalLessons, avgQuizScore }
+      reason: `Perfect score on Week ${requiredWeekNumber} Weekly Challenge! You can unlock Week ${targetChapter.weekNumber} early.`,
+      progress: { lessonsCompleted: 1, totalLessons: 1, avgQuizScore: 100 }
     };
   }
 
@@ -1875,6 +1843,15 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(weeklyChallenges.createdAt))
       .limit(1);
     
+    return challenge;
+  }
+
+  async getWeeklyChallengeById(challengeId: string): Promise<any | undefined> {
+    const [challenge] = await db
+      .select()
+      .from(weeklyChallenges)
+      .where(eq(weeklyChallenges.id, challengeId))
+      .limit(1);
     return challenge;
   }
 
