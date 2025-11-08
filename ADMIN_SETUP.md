@@ -59,7 +59,7 @@ Run the setup script without any arguments to list all users:
 tsx server/setupAdmin.ts
 ```
 
-This will show all users with their emails, IDs, and admin status (👑 = admin, 👤 = regular user).
+This will show all users with their emails, IDs, and admin status ([ADMIN] = admin user, [USER] = regular user).
 
 **Already an admin?**
 

@@ -12,7 +12,7 @@ export async function makeUserAdmin(userEmailOrId: string): Promise<void> {
     }
 
     if (!user) {
-      console.error(`❌ User not found: ${userEmailOrId}`);
+      console.error(`[ERROR] User not found: ${userEmailOrId}`);
       console.log('Available users:');
       const allUsers = await storage.getAllUsers();
       allUsers.forEach(u => {
@@ -22,15 +22,15 @@ export async function makeUserAdmin(userEmailOrId: string): Promise<void> {
     }
 
     if (user.isAdmin) {
-      console.log(`✅ User ${user.email} is already an admin`);
+      console.log(`[OK] User ${user.email} is already an admin`);
       return;
     }
 
     await storage.updateUser(user.id, { isAdmin: true });
-    console.log(`✅ Successfully made ${user.email} an admin!`);
-    console.log(`   User can now access the admin panel at /admin`);
+    console.log(`[SUCCESS] Made ${user.email} an admin!`);
+    console.log(`          User can now access the admin panel at /admin`);
   } catch (error) {
-    console.error('❌ Error making user admin:', error);
+    console.error('[ERROR] Error making user admin:', error);
     throw error;
   }
 }
@@ -40,16 +40,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const userInput = process.argv[2];
   
   if (!userInput) {
-    console.log('📋 Listing all users in the database:\n');
+    console.log('=== Listing all users in the database ===\n');
     storage.getAllUsers()
       .then((users) => {
         if (users.length === 0) {
           console.log('No users found. Have users logged in at least once?');
         } else {
           users.forEach(u => {
-            console.log(`  ${u.isAdmin ? '👑' : '👤'} ${u.email}`);
-            console.log(`     ID: ${u.id}`);
-            console.log(`     Name: ${u.firstName || ''} ${u.lastName || ''}`);
+            console.log(`  ${u.isAdmin ? '[ADMIN]' : '[USER] '} ${u.email}`);
+            console.log(`          ID: ${u.id}`);
+            console.log(`          Name: ${u.firstName || ''} ${u.lastName || ''}`);
             console.log('');
           });
           console.log(`\nTotal: ${users.length} user(s)`);
