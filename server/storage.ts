@@ -27,6 +27,7 @@ import {
   assessmentQuestions,
   assessmentAttempts,
   assessmentAnswers,
+  xpMultipliers,
   type User,
   type UpsertUser,
   type Course,
@@ -49,6 +50,7 @@ import {
   type AssessmentQuestion,
   type AssessmentAttempt,
   type AssessmentAnswer,
+  type XPMultiplier,
   type InsertCourse,
   type InsertChapter,
   type InsertLesson,
@@ -69,6 +71,7 @@ import {
   type InsertAssessmentQuestion,
   type InsertAssessmentAttempt,
   type InsertAssessmentAnswer,
+  type InsertXPMultiplier,
   XP_REWARDS,
   calculateLevel,
 } from "@shared/schema";
@@ -185,6 +188,16 @@ export interface IStorage {
   createAssessmentAnswer(answer: InsertAssessmentAnswer): Promise<AssessmentAnswer>;
   getUserAssessmentAttempts(userId: string): Promise<Array<AssessmentAttempt & { assessment: Assessment }>>;
   getUserAssessmentHistory(userId: string, courseId: string): Promise<{ preAssessment?: AssessmentAttempt; postAssessment?: AssessmentAttempt }>;
+  
+  // Early Unlock operations
+  checkEarlyUnlockEligibility(userId: string, chapterId: string): Promise<{ eligible: boolean; reason: string; progress: { lessonsCompleted: number; totalLessons: number; avgQuizScore: number } }>;
+  unlockChapterEarly(userId: string, chapterId: string): Promise<void>;
+  getEarlyUnlockedChapters(userId: string): Promise<string[]>;
+  
+  // XP Multiplier operations
+  getActiveMultipliers(): Promise<XPMultiplier[]>;
+  createMultiplier(multiplier: InsertXPMultiplier): Promise<XPMultiplier>;
+  deactivateMultiplier(multiplierId: string): Promise<void>;
   
   getActiveWeeklyChallenge(): Promise<any | undefined>;
   createWeeklyChallenge(challenge: any): Promise<any>;
@@ -1631,6 +1644,182 @@ export class DatabaseStorage implements IStorage {
     }
 
     return { preAssessment, postAssessment };
+  }
+
+  // Early Unlock operations
+  async checkEarlyUnlockEligibility(userId: string, nextChapterId: string): Promise<{ eligible: boolean; reason: string; progress: { lessonsCompleted: number; totalLessons: number; avgQuizScore: number } }> {
+    // Get the target chapter to find the previous chapter
+    const targetChapter = await this.getChapter(nextChapterId);
+    if (!targetChapter) {
+      return {
+        eligible: false,
+        reason: "Chapter not found",
+        progress: { lessonsCompleted: 0, totalLessons: 0, avgQuizScore: 0 }
+      };
+    }
+
+    // Get all chapters in the course
+    const allChapters = await this.getChaptersByCourse(targetChapter.courseId);
+    const sortedChapters = allChapters.sort((a, b) => a.orderIndex - b.orderIndex);
+    
+    // Find the previous chapter (the one you need to complete to unlock the next one early)
+    const targetIndex = sortedChapters.findIndex(c => c.id === nextChapterId);
+    if (targetIndex <= 0) {
+      return {
+        eligible: false,
+        reason: "This is the first chapter - cannot be unlocked early",
+        progress: { lessonsCompleted: 0, totalLessons: 0, avgQuizScore: 0 }
+      };
+    }
+
+    const previousChapter = sortedChapters[targetIndex - 1];
+
+    // Check progress in the PREVIOUS chapter (the one you're completing)
+    const chapterLessons = await this.getLessonsByChapter(previousChapter.id);
+    const totalLessons = chapterLessons.length;
+
+    if (totalLessons === 0) {
+      return {
+        eligible: false,
+        reason: "Previous chapter has no lessons",
+        progress: { lessonsCompleted: 0, totalLessons: 0, avgQuizScore: 0 }
+      };
+    }
+
+    // Get user's progress on previous chapter's lessons
+    const completedLessons = await db
+      .select()
+      .from(lessonProgress)
+      .where(
+        and(
+          eq(lessonProgress.userId, userId),
+          inArray(lessonProgress.lessonId, chapterLessons.map(l => l.id)),
+          isNotNull(lessonProgress.completedAt)
+        )
+      );
+
+    const lessonsCompleted = completedLessons.length;
+
+    // Check if all lessons are completed (100% completion)
+    if (lessonsCompleted < totalLessons) {
+      return {
+        eligible: false,
+        reason: `Complete all ${totalLessons} lessons in "${previousChapter.title}" first (${lessonsCompleted}/${totalLessons} done)`,
+        progress: { lessonsCompleted, totalLessons, avgQuizScore: 0 }
+      };
+    }
+
+    // Get previous chapter quiz
+    const chapterQuiz = await this.getQuizByChapter(previousChapter.id);
+    
+    if (!chapterQuiz) {
+      // If no quiz, just need 100% lesson completion
+      return {
+        eligible: true,
+        reason: `All lessons in "${previousChapter.title}" completed! You can unlock "${targetChapter.title}" early.`,
+        progress: { lessonsCompleted, totalLessons, avgQuizScore: 100 }
+      };
+    }
+
+    // Get user's quiz attempts for previous chapter
+    const quizAttempt = await db
+      .select()
+      .from(quizAttempts)
+      .where(
+        and(
+          eq(quizAttempts.userId, userId),
+          eq(quizAttempts.quizId, chapterQuiz.id)
+        )
+      )
+      .orderBy(desc(quizAttempts.attemptedAt))
+      .limit(1);
+
+    if (quizAttempt.length === 0) {
+      return {
+        eligible: false,
+        reason: `Complete the quiz for "${previousChapter.title}" first`,
+        progress: { lessonsCompleted, totalLessons, avgQuizScore: 0 }
+      };
+    }
+
+    const avgQuizScore = quizAttempt[0].score;
+
+    // Check if quiz score is >= 90%
+    if (avgQuizScore < 90) {
+      return {
+        eligible: false,
+        reason: `Quiz score for "${previousChapter.title}" must be 90%+ (current: ${avgQuizScore}%)`,
+        progress: { lessonsCompleted, totalLessons, avgQuizScore }
+      };
+    }
+
+    return {
+      eligible: true,
+      reason: `Congratulations! You've mastered "${previousChapter.title}" and can unlock "${targetChapter.title}" early.`,
+      progress: { lessonsCompleted, totalLessons, avgQuizScore }
+    };
+  }
+
+  async unlockChapterEarly(userId: string, chapterId: string): Promise<void> {
+    // Get user's enrollment
+    const enrollmentsList = await this.getUserEnrollments(userId);
+    if (enrollmentsList.length === 0) {
+      throw new Error("User not enrolled in any course");
+    }
+
+    const enrollment = enrollmentsList[0];
+
+    // Get current early unlocked chapters
+    const currentUnlocked = enrollment.earlyUnlockedChapters || [];
+
+    // Add chapter if not already unlocked
+    if (!currentUnlocked.includes(chapterId)) {
+      await db
+        .update(enrollments)
+        .set({
+          earlyUnlockedChapters: [...currentUnlocked, chapterId]
+        })
+        .where(eq(enrollments.id, enrollment.id));
+    }
+  }
+
+  async getEarlyUnlockedChapters(userId: string): Promise<string[]> {
+    const enrollmentsList = await this.getUserEnrollments(userId);
+    if (enrollmentsList.length === 0) {
+      return [];
+    }
+    return enrollmentsList[0].earlyUnlockedChapters || [];
+  }
+
+  // XP Multiplier operations
+  async getActiveMultipliers(): Promise<XPMultiplier[]> {
+    const now = new Date();
+    return db
+      .select()
+      .from(xpMultipliers)
+      .where(
+        and(
+          eq(xpMultipliers.isActive, true),
+          sql`${xpMultipliers.startsAt} <= ${now}`,
+          sql`${xpMultipliers.endsAt} >= ${now}`
+        )
+      )
+      .orderBy(desc(xpMultipliers.multiplier));
+  }
+
+  async createMultiplier(multiplier: InsertXPMultiplier): Promise<XPMultiplier> {
+    const [newMultiplier] = await db
+      .insert(xpMultipliers)
+      .values(multiplier)
+      .returning();
+    return newMultiplier;
+  }
+
+  async deactivateMultiplier(multiplierId: string): Promise<void> {
+    await db
+      .update(xpMultipliers)
+      .set({ isActive: false })
+      .where(eq(xpMultipliers.id, multiplierId));
   }
 
   async getActiveWeeklyChallenge(): Promise<any | undefined> {

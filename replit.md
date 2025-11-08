@@ -64,6 +64,17 @@ Preferred communication style: Simple, everyday language.
   - **API Routes**: Avatar upload (POST /api/user/avatar), assessment endpoints (GET/POST /api/assessments/*)
   - **Frontend**: ProfileSettings.tsx, Assessment.tsx pages with upload UI and quiz interface
   - **Database Schema**: Four new tables (assessments, assessmentQuestions, assessmentAttempts, assessmentAnswers)
+**Advanced Gamification (Phase 4 - Nov 2025)**:
+  - **Early Access Unlock System**: High-performing students unlock next chapter early (100% lessons + 90% quiz)
+    - Eligibility validation with checkEarlyUnlockEligibility storage method
+    - earlyUnlockedChapters array stored in enrollments table
+    - Chapter/lesson endpoints respect early unlocks alongside drip schedule
+    - isEarlyUnlocked flag added to chapter responses
+  - **XP Multipliers**: Limited-time bonus system with multiplier, type, and time window tracking
+    - xpMultipliers table with multiplier value, type (global/lesson/quiz/challenge), start/end times
+    - Active multipliers fetched via getActiveMultipliers
+    - Admin methods: createMultiplier, deactivateMultiplier
+  - **API Routes**: Early unlock endpoints (GET/POST /api/early-unlock/*), multipliers (GET /api/multipliers)
 
 ## External Dependencies
 

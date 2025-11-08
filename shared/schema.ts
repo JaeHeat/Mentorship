@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, boolean, timestamp, decimal, json, jsonb, index } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, timestamp, decimal, real, json, jsonb, index } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -158,6 +158,7 @@ export const enrollments = pgTable("enrollments", {
   stripePaymentId: text("stripe_payment_id"),
   enrolledAt: timestamp("enrolled_at").defaultNow().notNull(),
   completedAt: timestamp("completed_at"),
+  earlyUnlockedChapters: text("early_unlocked_chapters").array().default(sql`ARRAY[]::text[]`), // Array of chapter IDs unlocked early
 });
 
 // Lesson Progress
@@ -415,6 +416,19 @@ export const assessmentAnswers = pgTable("assessment_answers", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// XP Multipliers (Limited-Time Bonuses)
+export const xpMultipliers = pgTable("xp_multipliers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(), // e.g., "Weekend 2X XP Boost", "Flash Challenge"
+  description: text("description"),
+  multiplier: real("multiplier").notNull(), // 1.5, 2.0, 3.0, etc.
+  type: text("type").notNull(), // 'global', 'lesson', 'quiz', 'challenge'
+  startsAt: timestamp("starts_at").notNull(),
+  endsAt: timestamp("ends_at").notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Insert Schemas
 export const upsertUserSchema = createInsertSchema(users).omit({ createdAt: true, updatedAt: true });
 export const insertCourseSchema = createInsertSchema(courses).omit({ id: true, createdAt: true });
@@ -444,6 +458,7 @@ export const insertAssessmentSchema = createInsertSchema(assessments).omit({ id:
 export const insertAssessmentQuestionSchema = createInsertSchema(assessmentQuestions).omit({ id: true, createdAt: true });
 export const insertAssessmentAttemptSchema = createInsertSchema(assessmentAttempts).omit({ id: true, attemptedAt: true });
 export const insertAssessmentAnswerSchema = createInsertSchema(assessmentAnswers).omit({ id: true, createdAt: true });
+export const insertXPMultiplierSchema = createInsertSchema(xpMultipliers).omit({ id: true, createdAt: true });
 
 // Select Types
 export type User = typeof users.$inferSelect;
@@ -474,6 +489,7 @@ export type Assessment = typeof assessments.$inferSelect;
 export type AssessmentQuestion = typeof assessmentQuestions.$inferSelect;
 export type AssessmentAttempt = typeof assessmentAttempts.$inferSelect;
 export type AssessmentAnswer = typeof assessmentAnswers.$inferSelect;
+export type XPMultiplier = typeof xpMultipliers.$inferSelect;
 
 // Insert Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
@@ -504,3 +520,4 @@ export type InsertAssessment = z.infer<typeof insertAssessmentSchema>;
 export type InsertAssessmentQuestion = z.infer<typeof insertAssessmentQuestionSchema>;
 export type InsertAssessmentAttempt = z.infer<typeof insertAssessmentAttemptSchema>;
 export type InsertAssessmentAnswer = z.infer<typeof insertAssessmentAnswerSchema>;
+export type InsertXPMultiplier = z.infer<typeof insertXPMultiplierSchema>;

@@ -133,6 +133,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const chapters = await storage.getChaptersByCourse(req.params.courseId);
       
+      // Get early unlocked chapters
+      const earlyUnlockedChapters = enrollment.earlyUnlockedChapters || [];
+      
       // Add unlock status to each chapter
       const daysSinceEnrollment = Math.floor(
         (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
@@ -140,7 +143,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const chaptersWithStatus = chapters.map(chapter => ({
         ...chapter,
-        isUnlocked: daysSinceEnrollment >= chapter.unlockDelayDays,
+        isUnlocked: daysSinceEnrollment >= chapter.unlockDelayDays || earlyUnlockedChapters.includes(chapter.id),
+        isEarlyUnlocked: earlyUnlockedChapters.includes(chapter.id),
         unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
       }));
 
@@ -167,12 +171,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "You must be enrolled in this course" });
       }
 
-      // Check if chapter is unlocked based on enrollment date and unlock delay
+      // Check if chapter is unlocked (drip schedule or early unlock)
       const daysSinceEnrollment = Math.floor(
         (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
       );
       
-      if (daysSinceEnrollment < chapter.unlockDelayDays) {
+      const earlyUnlockedChapters = enrollment.earlyUnlockedChapters || [];
+      const isChapterUnlocked = daysSinceEnrollment >= chapter.unlockDelayDays || earlyUnlockedChapters.includes(chapter.id);
+      
+      if (!isChapterUnlocked) {
         return res.status(403).json({ 
           message: "This chapter is not yet unlocked",
           unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
@@ -208,12 +215,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "You must be enrolled in this course" });
       }
 
-      // Check if chapter is unlocked
+      // Check if chapter is unlocked (drip schedule or early unlock)
       const daysSinceEnrollment = Math.floor(
         (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
       );
       
-      if (daysSinceEnrollment < chapter.unlockDelayDays) {
+      const earlyUnlockedChapters = enrollment.earlyUnlockedChapters || [];
+      const isChapterUnlocked = daysSinceEnrollment >= chapter.unlockDelayDays || earlyUnlockedChapters.includes(chapter.id);
+      
+      if (!isChapterUnlocked) {
         return res.status(403).json({ 
           message: "This lesson is not yet unlocked",
           unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
@@ -1047,6 +1057,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching assessment history:", error);
       res.status(500).json({ message: "Failed to fetch assessment history" });
+    }
+  });
+
+  // Early Unlock routes
+  app.get('/api/early-unlock/check/:chapterId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const result = await storage.checkEarlyUnlockEligibility(userId, req.params.chapterId);
+      res.json(result);
+    } catch (error) {
+      console.error("Error checking early unlock eligibility:", error);
+      res.status(500).json({ message: "Failed to check eligibility" });
+    }
+  });
+
+  app.post('/api/early-unlock/:chapterId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Check eligibility first
+      const eligibility = await storage.checkEarlyUnlockEligibility(userId, req.params.chapterId);
+      if (!eligibility.eligible) {
+        return res.status(400).json({ message: eligibility.reason });
+      }
+
+      await storage.unlockChapterEarly(userId, req.params.chapterId);
+      res.json({ message: "Chapter unlocked successfully!", chapterId: req.params.chapterId });
+    } catch (error) {
+      console.error("Error unlocking chapter early:", error);
+      res.status(500).json({ message: "Failed to unlock chapter" });
+    }
+  });
+
+  app.get('/api/early-unlock/unlocked', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const unlockedChapters = await storage.getEarlyUnlockedChapters(userId);
+      res.json(unlockedChapters);
+    } catch (error) {
+      console.error("Error fetching early unlocked chapters:", error);
+      res.status(500).json({ message: "Failed to fetch unlocked chapters" });
+    }
+  });
+
+  // XP Multiplier routes
+  app.get('/api/multipliers', async (req, res) => {
+    try {
+      const multipliers = await storage.getActiveMultipliers();
+      res.json(multipliers);
+    } catch (error) {
+      console.error("Error fetching multipliers:", error);
+      res.status(500).json({ message: "Failed to fetch multipliers" });
     }
   });
 
