@@ -162,6 +162,7 @@ export interface IStorage {
   getRecentBadgeUnlocks(limit: number): Promise<Array<{ user: User; badge: any; earnedAt: Date }>>;
   getCourseCompleters(courseId: string, limit: number): Promise<Array<{ user: User; completedAt: Date; stats: UserStats }>>;
   getStudyBuddies(userId: string, courseId: string, limit: number): Promise<Array<{ user: User; stats: UserStats; completedLessons: number; progressMatch: number }>>;
+  getUserPercentileRank(userId: string): Promise<{ percentile: number; rank: number; totalStudents: number; userXP: number }>;
   getActiveWeeklyChallenge(): Promise<any | undefined>;
   createWeeklyChallenge(challenge: any): Promise<any>;
   submitWeeklyChallengeAttempt(attempt: any): Promise<any>;
@@ -1432,6 +1433,47 @@ export class DatabaseStorage implements IStorage {
         progressMatch,
       };
     });
+  }
+
+  async getUserPercentileRank(userId: string): Promise<{ percentile: number; rank: number; totalStudents: number; userXP: number }> {
+    const userStatsData = await this.getUserStats(userId);
+    if (!userStatsData) {
+      return { percentile: 0, rank: 0, totalStudents: 0, userXP: 0 };
+    }
+
+    const userXP = userStatsData.totalXP;
+
+    const totalStudents = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(users)
+      .where(eq(users.isAdmin, false))
+      .then(result => Number(result[0]?.count || 0));
+
+    if (totalStudents === 0) {
+      return { percentile: 0, rank: 1, totalStudents: 0, userXP };
+    }
+
+    const studentsWithHigherXP = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(userStats)
+      .innerJoin(users, eq(userStats.userId, users.id))
+      .where(
+        and(
+          sql`${userStats.totalXP} > ${userXP}`,
+          eq(users.isAdmin, false)
+        )
+      )
+      .then(result => Number(result[0]?.count || 0));
+
+    const rank = studentsWithHigherXP + 1;
+    const percentile = Math.round((1 - (rank / totalStudents)) * 100);
+
+    return {
+      percentile,
+      rank,
+      totalStudents,
+      userXP,
+    };
   }
 
   async getActiveWeeklyChallenge(): Promise<any | undefined> {

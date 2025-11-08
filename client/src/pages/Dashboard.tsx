@@ -46,6 +46,11 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
+  const { data: percentileData } = useQuery<{ percentile: number; rank: number; totalStudents: number; userXP: number }>({
+    queryKey: ['/api/stats', user?.id, 'percentile'],
+    enabled: !!user,
+  });
+
   const { data: weeklyChallenge } = useQuery({
     queryKey: ['/api/weekly-challenge'],
     enabled: !!user,
@@ -109,20 +114,21 @@ export default function Dashboard() {
             tooltip="Lessons completed over time"
           />
           <StatsCard
+            title="Class Rank"
+            value={percentileData ? `Top ${100 - percentileData.percentile}%` : `--`}
+            icon={Trophy}
+            description={percentileData ? `Rank #${percentileData.rank} of ${percentileData.totalStudents}` : 'Loading...'}
+            animated={true}
+            tooltip="Your ranking among all students based on XP"
+            data-testid="stats-percentile-rank"
+          />
+          <StatsCard
             title="Quiz Score"
             value={`${stats?.quizScore || 0}%`}
             icon={Target}
             description={`Average across all quizzes`}
             sparklineData={[75, 82, 78, 88, 85, 90, 83, stats?.quizScore || 0]}
             tooltip="Quiz performance trend"
-          />
-          <StatsCard
-            title="Certificates"
-            value={`${stats?.certificates || 0}`}
-            icon={Award}
-            description="Complete course to earn"
-            animated={false}
-            tooltip="Earn your certificate by completing all 12 weeks"
           />
         </div>
 

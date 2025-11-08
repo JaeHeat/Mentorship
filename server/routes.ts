@@ -871,6 +871,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Percentile Ranking routes
+  app.get('/api/stats/:userId/percentile', isAuthenticated, async (req, res) => {
+    try {
+      const percentileData = await storage.getUserPercentileRank(req.params.userId);
+      res.json(percentileData);
+    } catch (error) {
+      console.error("Error fetching user percentile:", error);
+      res.status(500).json({ message: "Failed to fetch percentile rank" });
+    }
+  });
+
   // Weekly Challenge routes
   app.get('/api/weekly-challenge', isAuthenticated, async (req: any, res) => {
     try {

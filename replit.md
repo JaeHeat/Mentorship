@@ -46,6 +46,12 @@ Preferred communication style: Simple, everyday language.
   - **Journey Map**: Interactive 12-week course visualization with SVG path connections (horizontal on desktop, vertical on mobile)
   - **Skill Tree**: 3-tier trading skill progression system (Foundation/Intermediate/Advanced) with prerequisite connections
   - **Implementation Details**: useLevelUp hook polls every 2 seconds to detect level changes and tracks XP delta for accurate gain display
+**Community Features (Phase 2 - Nov 2025)**:
+  - **Hall of Fame**: Showcases top performers by XP, recent badge unlocks, and course completers (60+ lessons threshold)
+  - **Study Buddy Matching**: Pairs students with similar progress levels (course-scoped lesson counting via inArray filter)
+  - **Percentile Ranking**: Displays user's rank among all students based on total XP (e.g., "Top 25%", "Rank #3 of 12")
+  - **Backend**: Storage methods (getRecentBadgeUnlocks, getCourseCompleters, getStudyBuddies, getUserPercentileRank) with SQL aggregations
+  - **Frontend**: HallOfFame.tsx, StudyBuddies.tsx pages, Dashboard percentile card with Trophy icon
 
 ## External Dependencies
 
