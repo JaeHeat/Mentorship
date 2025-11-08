@@ -371,6 +371,50 @@ export const aiChatMessages = pgTable("ai_chat_messages", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Before/After Assessments
+export const assessments = pgTable("assessments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  courseId: varchar("course_id").notNull().references(() => courses.id, { onDelete: 'cascade' }),
+  type: text("type").notNull(), // 'pre' or 'post'
+  title: text("title").notNull(),
+  description: text("description"),
+  passingScore: integer("passing_score").notNull().default(70),
+  timeLimit: integer("time_limit"), // in minutes, null = no limit
+  isPublished: boolean("is_published").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const assessmentQuestions = pgTable("assessment_questions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  assessmentId: varchar("assessment_id").notNull().references(() => assessments.id, { onDelete: 'cascade' }),
+  questionText: text("question_text").notNull(),
+  options: jsonb("options").notNull(), // array of answer options
+  correctAnswer: text("correct_answer").notNull(),
+  explanation: text("explanation"),
+  orderIndex: integer("order_index").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const assessmentAttempts = pgTable("assessment_attempts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  assessmentId: varchar("assessment_id").notNull().references(() => assessments.id, { onDelete: 'cascade' }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  score: integer("score").notNull(),
+  totalQuestions: integer("total_questions").notNull(),
+  passed: boolean("passed").notNull(),
+  timeSpent: integer("time_spent"), // in seconds
+  attemptedAt: timestamp("attempted_at").defaultNow().notNull(),
+});
+
+export const assessmentAnswers = pgTable("assessment_answers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  attemptId: varchar("attempt_id").notNull().references(() => assessmentAttempts.id, { onDelete: 'cascade' }),
+  questionId: varchar("question_id").notNull().references(() => assessmentQuestions.id, { onDelete: 'cascade' }),
+  userAnswer: text("user_answer").notNull(),
+  isCorrect: boolean("is_correct").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Insert Schemas
 export const upsertUserSchema = createInsertSchema(users).omit({ createdAt: true, updatedAt: true });
 export const insertCourseSchema = createInsertSchema(courses).omit({ id: true, createdAt: true });
@@ -396,6 +440,10 @@ export const insertPaperTradingHoldingSchema = createInsertSchema(paperTradingHo
 export const insertStudyBuddySchema = createInsertSchema(studyBuddies).omit({ id: true, matchedAt: true });
 export const insertHallOfFameSchema = createInsertSchema(hallOfFame).omit({ id: true, createdAt: true });
 export const insertAIChatMessageSchema = createInsertSchema(aiChatMessages).omit({ id: true, createdAt: true });
+export const insertAssessmentSchema = createInsertSchema(assessments).omit({ id: true, createdAt: true });
+export const insertAssessmentQuestionSchema = createInsertSchema(assessmentQuestions).omit({ id: true, createdAt: true });
+export const insertAssessmentAttemptSchema = createInsertSchema(assessmentAttempts).omit({ id: true, attemptedAt: true });
+export const insertAssessmentAnswerSchema = createInsertSchema(assessmentAnswers).omit({ id: true, createdAt: true });
 
 // Select Types
 export type User = typeof users.$inferSelect;
@@ -422,6 +470,10 @@ export type PaperTradingHolding = typeof paperTradingHoldings.$inferSelect;
 export type StudyBuddy = typeof studyBuddies.$inferSelect;
 export type HallOfFame = typeof hallOfFame.$inferSelect;
 export type AIChatMessage = typeof aiChatMessages.$inferSelect;
+export type Assessment = typeof assessments.$inferSelect;
+export type AssessmentQuestion = typeof assessmentQuestions.$inferSelect;
+export type AssessmentAttempt = typeof assessmentAttempts.$inferSelect;
+export type AssessmentAnswer = typeof assessmentAnswers.$inferSelect;
 
 // Insert Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
@@ -448,3 +500,7 @@ export type InsertPaperTradingHolding = z.infer<typeof insertPaperTradingHolding
 export type InsertStudyBuddy = z.infer<typeof insertStudyBuddySchema>;
 export type InsertHallOfFame = z.infer<typeof insertHallOfFameSchema>;
 export type InsertAIChatMessage = z.infer<typeof insertAIChatMessageSchema>;
+export type InsertAssessment = z.infer<typeof insertAssessmentSchema>;
+export type InsertAssessmentQuestion = z.infer<typeof insertAssessmentQuestionSchema>;
+export type InsertAssessmentAttempt = z.infer<typeof insertAssessmentAttemptSchema>;
+export type InsertAssessmentAnswer = z.infer<typeof insertAssessmentAnswerSchema>;
