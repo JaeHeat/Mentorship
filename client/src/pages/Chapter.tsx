@@ -39,10 +39,19 @@ export default function ChapterPage() {
   const [, setLocation] = useLocation();
   const chapterId = params?.id;
 
-  const { data: chapter, isLoading: chapterLoading } = useQuery<Chapter>({
-    queryKey: ['/api/chapters', chapterId],
-    enabled: !!user && !!chapterId,
+  // Get user's enrollment to fetch chapters
+  const { data: enrollments } = useQuery<any[]>({
+    queryKey: ['/api/enrollments', user?.id],
+    enabled: !!user,
   });
+
+  // Fetch all chapters and filter by ID
+  const { data: allChapters, isLoading: chapterLoading } = useQuery<Chapter[]>({
+    queryKey: ['/api/courses', enrollments?.[0]?.courseId, 'chapters'],
+    enabled: !!user && !!enrollments?.[0]?.courseId,
+  });
+
+  const chapter = allChapters?.find(ch => ch.id === chapterId);
 
   const { data: lessons, isLoading: lessonsLoading } = useQuery<Lesson[]>({
     queryKey: ['/api/chapters', chapterId, 'lessons'],

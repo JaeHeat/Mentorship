@@ -783,10 +783,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User stats route
   app.get('/api/stats/:userId', isAuthenticated, async (req, res) => {
     try {
-      const stats = await storage.getUserStats(req.params.userId);
+      let stats = await storage.getUserStats(req.params.userId);
+      
+      // Auto-create stats for new users
       if (!stats) {
-        return res.status(404).json({ message: "User stats not found" });
+        stats = await storage.createOrUpdateUserStats({
+          userId: req.params.userId,
+          currentStreak: 0,
+          longestStreak: 0,
+          totalXP: 0,
+          currentLevel: 1,
+        });
       }
+      
       res.json(stats);
     } catch (error) {
       console.error("Error fetching user stats:", error);
