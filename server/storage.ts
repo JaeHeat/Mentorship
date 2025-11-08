@@ -1475,27 +1475,60 @@ export class DatabaseStorage implements IStorage {
 
     const userXP = userStatsData.totalXP;
 
-    const totalStudents = await db
-      .select({ count: sql<number>`count(*)` })
+    // Get user's most recent enrollment to ensure we use the active course
+    const [userEnrollment] = await db
+      .select()
+      .from(enrollments)
+      .where(eq(enrollments.userId, userId))
+      .orderBy(desc(enrollments.enrolledAt))
+      .limit(1);
+
+    if (!userEnrollment) {
+      return { percentile: 0, rank: 1, totalStudents: 1, userXP };
+    }
+
+    // Calculate user's current week in the course
+    const now = Date.now();
+    const daysSinceEnrollment = Math.floor(
+      (now - userEnrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
+    );
+    const userWeek = Math.floor(daysSinceEnrollment / 7) + 1;
+
+    // Define cohort range (±1 week for fairness)
+    const weekRangeStart = Math.max(1, userWeek - 1);
+    const weekRangeEnd = userWeek + 1;
+
+    // Get cohort students by computing week number in SQL for precise filtering
+    const cohortStudents = await db
+      .select({
+        userId: users.id,
+        totalXP: userStats.totalXP,
+        // Compute week number in SQL: FLOOR((now - enrolled_at) / (7 days)) + 1
+        week: sql<number>`FLOOR((EXTRACT(EPOCH FROM NOW()) - EXTRACT(EPOCH FROM ${enrollments.enrolledAt})) / (7 * 24 * 60 * 60)) + 1`,
+      })
       .from(users)
-      .where(eq(users.isAdmin, false))
-      .then(result => Number(result[0]?.count || 0));
+      .innerJoin(userStats, eq(userStats.userId, users.id))
+      .innerJoin(enrollments, eq(enrollments.userId, users.id))
+      .where(
+        and(
+          eq(users.isAdmin, false),
+          eq(enrollments.courseId, userEnrollment.courseId),
+          // Filter by computed week number to ensure exact ±1 week range
+          sql`FLOOR((EXTRACT(EPOCH FROM NOW()) - EXTRACT(EPOCH FROM ${enrollments.enrolledAt})) / (7 * 24 * 60 * 60)) + 1 >= ${weekRangeStart}`,
+          sql`FLOOR((EXTRACT(EPOCH FROM NOW()) - EXTRACT(EPOCH FROM ${enrollments.enrolledAt})) / (7 * 24 * 60 * 60)) + 1 <= ${weekRangeEnd}`
+        )
+      );
+
+    const totalStudents = cohortStudents.length;
 
     if (totalStudents === 0) {
       return { percentile: 0, rank: 1, totalStudents: 0, userXP };
     }
 
-    const studentsWithHigherXP = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(userStats)
-      .innerJoin(users, eq(userStats.userId, users.id))
-      .where(
-        and(
-          sql`${userStats.totalXP} > ${userXP}`,
-          eq(users.isAdmin, false)
-        )
-      )
-      .then(result => Number(result[0]?.count || 0));
+    // Count students in cohort with higher XP
+    const studentsWithHigherXP = cohortStudents.filter(
+      student => student.totalXP > userXP
+    ).length;
 
     const rank = studentsWithHigherXP + 1;
     const percentile = Math.round((1 - (rank / totalStudents)) * 100);

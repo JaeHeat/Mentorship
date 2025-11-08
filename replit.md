@@ -49,8 +49,10 @@ Preferred communication style: Simple, everyday language.
 **Community Features (Phase 2 - Nov 2025)**:
   - **Hall of Fame**: Showcases top performers by XP, recent badge unlocks, and course completers (60+ lessons threshold)
   - **Study Buddy Matching**: Pairs students with similar progress levels (course-scoped lesson counting via inArray filter)
-  - **Percentile Ranking**: Displays user's rank among all students based on total XP as clear percentile (e.g., "75%", "75th percentile · Rank #3 of 12")
-  - **Backend**: Storage methods (getRecentBadgeUnlocks, getCourseCompleters, getStudyBuddies, getUserPercentileRank) with SQL aggregations
+  - **Week-Based Percentile Ranking**: Displays user's rank among students at the same point in their course journey (e.g., "75%", "75th percentile · Rank #3 of 12")
+    - Compares students within ±1 week range for fairness (Week 1 students vs Week 1-2, not Week 12)
+    - Enrollment date determines course week, ensuring even comparison regardless of start date
+  - **Backend**: Storage methods (getRecentBadgeUnlocks, getCourseCompleters, getStudyBuddies, getUserPercentileRank with week-based cohort filtering) with SQL aggregations
   - **Frontend**: HallOfFame.tsx, StudyBuddies.tsx pages, Dashboard percentile card with Trophy icon
 **Personalization Features (Phase 3 - Nov 2025)**:
   - **Avatar Customization**: Users can upload custom profile pictures (JPEG, PNG, GIF, WebP up to 5MB)
