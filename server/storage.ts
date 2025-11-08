@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, and, desc, sql, isNotNull, inArray } from "drizzle-orm";
+import { eq, and, desc, sql, isNotNull, inArray, not } from "drizzle-orm";
 import {
   users,
   courses,
@@ -161,6 +161,7 @@ export interface IStorage {
   getUserBadges(userId: string): Promise<any[]>;
   getRecentBadgeUnlocks(limit: number): Promise<Array<{ user: User; badge: any; earnedAt: Date }>>;
   getCourseCompleters(courseId: string, limit: number): Promise<Array<{ user: User; completedAt: Date; stats: UserStats }>>;
+  getStudyBuddies(userId: string, courseId: string, limit: number): Promise<Array<{ user: User; stats: UserStats; completedLessons: number; progressMatch: number }>>;
   getActiveWeeklyChallenge(): Promise<any | undefined>;
   createWeeklyChallenge(challenge: any): Promise<any>;
   submitWeeklyChallengeAttempt(attempt: any): Promise<any>;
@@ -1363,6 +1364,74 @@ export class DatabaseStorage implements IStorage {
       completedAt: row.lastCompletedAt,
       stats: row.stats,
     }));
+  }
+
+  async getStudyBuddies(userId: string, courseId: string, limit: number): Promise<Array<{ user: User; stats: UserStats; completedLessons: number; progressMatch: number }>> {
+    const myProgress = await db
+      .select({
+        completedLessons: sql<number>`count(distinct ${lessonProgress.lessonId})`.as('completed_lessons'),
+      })
+      .from(lessonProgress)
+      .leftJoin(lessons, eq(lessonProgress.lessonId, lessons.id))
+      .leftJoin(chapters, eq(lessons.chapterId, chapters.id))
+      .where(
+        and(
+          eq(lessonProgress.userId, userId),
+          eq(lessonProgress.isCompleted, true),
+          eq(chapters.courseId, courseId)
+        )
+      )
+      .then(result => Number(result[0]?.completedLessons || 0));
+
+    const allChapters = await this.getChaptersByCourse(courseId);
+    const chapterIds = allChapters.map(ch => ch.id);
+    
+    if (chapterIds.length === 0) {
+      return [];
+    }
+
+    const buddies = await db
+      .select({
+        user: users,
+        stats: userStats,
+        completedLessons: sql<number>`count(distinct ${lessons.id})`.as('completed_lessons'),
+      })
+      .from(enrollments)
+      .innerJoin(users, eq(enrollments.userId, users.id))
+      .innerJoin(userStats, eq(users.id, userStats.userId))
+      .leftJoin(lessonProgress, and(
+        eq(users.id, lessonProgress.userId),
+        eq(lessonProgress.isCompleted, true)
+      ))
+      .leftJoin(lessons, and(
+        eq(lessonProgress.lessonId, lessons.id),
+        inArray(lessons.chapterId, chapterIds)
+      ))
+      .leftJoin(chapters, eq(lessons.chapterId, chapters.id))
+      .where(
+        and(
+          eq(enrollments.courseId, courseId),
+          eq(enrollments.status, 'active'),
+          eq(users.isAdmin, false),
+          not(eq(users.id, userId))
+        )
+      )
+      .groupBy(users.id, userStats.id)
+      .orderBy(sql`abs(count(distinct ${lessons.id}) - ${myProgress})`)
+      .limit(limit);
+
+    return buddies.map(row => {
+      const buddyProgress = Number(row.completedLessons);
+      const progressDiff = Math.abs(buddyProgress - myProgress);
+      const progressMatch = Math.max(0, 100 - progressDiff);
+      
+      return {
+        user: row.user,
+        stats: row.stats,
+        completedLessons: buddyProgress,
+        progressMatch,
+      };
+    });
   }
 
   async getActiveWeeklyChallenge(): Promise<any | undefined> {

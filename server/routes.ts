@@ -858,6 +858,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Study Buddy routes
+  app.get('/api/study-buddies/:courseId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const limit = parseInt(req.query.limit as string) || 5;
+      const buddies = await storage.getStudyBuddies(userId, req.params.courseId, limit);
+      res.json(buddies);
+    } catch (error) {
+      console.error("Error fetching study buddies:", error);
+      res.status(500).json({ message: "Failed to fetch study buddies" });
+    }
+  });
+
   // Weekly Challenge routes
   app.get('/api/weekly-challenge', isAuthenticated, async (req: any, res) => {
     try {

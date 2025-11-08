@@ -12,6 +12,7 @@ import {
   Map,
   Network,
   Crown,
+  Users,
 } from "lucide-react";
 import {
   Sidebar,
@@ -59,6 +60,11 @@ const menuItems = [
     title: "Hall of Fame",
     url: "/hall-of-fame",
     icon: Crown,
+  },
+  {
+    title: "Study Buddies",
+    url: "/study-buddies",
+    icon: Users,
   },
   {
     title: "Badges",

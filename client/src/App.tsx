@@ -20,6 +20,7 @@ import WeeklyChallenge from "@/pages/WeeklyChallenge";
 import PaperTrading from "@/pages/PaperTrading";
 import JourneyMapPage from "@/pages/JourneyMapPage";
 import HallOfFame from "@/pages/HallOfFame";
+import StudyBuddies from "@/pages/StudyBuddies";
 import Chapter from "@/pages/Chapter";
 import Lesson from "@/pages/Lesson";
 import Checkout from "@/pages/Checkout";
@@ -41,6 +42,7 @@ function Router() {
       <Route path="/paper-trading" component={PaperTrading} />
       <Route path="/journey-map" component={JourneyMapPage} />
       <Route path="/hall-of-fame" component={HallOfFame} />
+      <Route path="/study-buddies" component={StudyBuddies} />
       <Route path="/chapters/:id" component={Chapter} />
       <Route path="/lesson" component={Lesson} />
       <Route path="/checkout" component={Checkout} />
