@@ -7,8 +7,8 @@ interface XPMultiplier {
   id: number;
   multiplier: number;
   type: 'global' | 'lesson' | 'quiz' | 'challenge';
-  startTime: string;
-  endTime: string;
+  startsAt: string;
+  endsAt: string;
   description: string | null;
   isActive: boolean;
 }
@@ -30,7 +30,7 @@ export function ActiveMultiplierBanner() {
       const newTimeLeft: Record<number, string> = {};
       
       activeMultipliers.forEach(m => {
-        const endTime = new Date(m.endTime);
+        const endTime = new Date(m.endsAt);
         const now = new Date();
         const diff = endTime.getTime() - now.getTime();
         

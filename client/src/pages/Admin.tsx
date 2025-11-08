@@ -138,8 +138,8 @@ interface XPMultiplier {
   id: number;
   multiplier: number;
   type: 'global' | 'lesson' | 'quiz' | 'challenge';
-  startTime: string;
-  endTime: string;
+  startsAt: string;
+  endsAt: string;
   description: string | null;
   isActive: boolean;
 }
@@ -348,7 +348,7 @@ function MultipliersManager() {
                         </div>
                         {m.description && <p className="text-sm text-muted-foreground">{m.description}</p>}
                         <p className="text-xs text-muted-foreground mt-1">
-                          {new Date(m.startTime).toLocaleString()} - {new Date(m.endTime).toLocaleString()}
+                          {new Date(m.startsAt).toLocaleString()} - {new Date(m.endsAt).toLocaleString()}
                         </p>
                       </div>
                     </div>
@@ -391,7 +391,7 @@ function MultipliersManager() {
                       </div>
                       {m.description && <p className="text-sm text-muted-foreground">{m.description}</p>}
                       <p className="text-xs text-muted-foreground mt-1">
-                        {new Date(m.startTime).toLocaleString()} - {new Date(m.endTime).toLocaleString()}
+                        {new Date(m.startsAt).toLocaleString()} - {new Date(m.endsAt).toLocaleString()}
                       </p>
                     </div>
                   </div>

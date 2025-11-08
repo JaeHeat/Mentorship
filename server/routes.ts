@@ -1698,9 +1698,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const newMultiplier = await storage.createMultiplier({
         multiplier: Number(multiplier),
         type,
-        startTime: new Date(startTime),
-        endTime: new Date(endTime),
+        name: description || `${multiplier}x ${type} XP Boost`,
         description,
+        startsAt: new Date(startTime),
+        endsAt: new Date(endTime),
       });
 
       res.json(newMultiplier);

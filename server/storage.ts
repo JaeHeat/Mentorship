@@ -196,6 +196,7 @@ export interface IStorage {
   
   // XP Multiplier operations
   getActiveMultipliers(): Promise<XPMultiplier[]>;
+  getAllMultipliers(): Promise<XPMultiplier[]>;
   createMultiplier(multiplier: InsertXPMultiplier): Promise<XPMultiplier>;
   deactivateMultiplier(multiplierId: string): Promise<void>;
   
@@ -1835,6 +1836,13 @@ export class DatabaseStorage implements IStorage {
         )
       )
       .orderBy(desc(xpMultipliers.multiplier));
+  }
+
+  async getAllMultipliers(): Promise<XPMultiplier[]> {
+    return db
+      .select()
+      .from(xpMultipliers)
+      .orderBy(desc(xpMultipliers.createdAt));
   }
 
   async createMultiplier(multiplier: InsertXPMultiplier): Promise<XPMultiplier> {
