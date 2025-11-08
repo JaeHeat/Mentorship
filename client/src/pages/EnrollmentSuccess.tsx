@@ -5,6 +5,7 @@ import { CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import { triggerConfetti } from "@/components/ConfettiEffect";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
+import { Footer } from "@/components/Footer";
 
 export default function EnrollmentSuccess() {
   const [, setLocation] = useLocation();
@@ -160,6 +161,8 @@ export default function EnrollmentSuccess() {
           </>
         )}
       </div>
+      
+      <Footer />
     </div>
   );
 }

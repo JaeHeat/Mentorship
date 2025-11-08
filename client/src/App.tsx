@@ -36,6 +36,10 @@ const Lesson = lazy(() => import("@/pages/Lesson"));
 const Checkout = lazy(() => import("@/pages/Checkout"));
 const EnrollmentSuccess = lazy(() => import("@/pages/EnrollmentSuccess"));
 const Admin = lazy(() => import("@/pages/Admin"));
+const PrivacyPolicy = lazy(() => import("@/pages/PrivacyPolicy"));
+const TermsOfService = lazy(() => import("@/pages/TermsOfService"));
+const RefundPolicy = lazy(() => import("@/pages/RefundPolicy"));
+const HelpCenter = lazy(() => import("@/pages/HelpCenter"));
 
 // Loading fallback component
 function PageLoader() {
@@ -69,6 +73,10 @@ function Router() {
         <Route path="/lesson" component={Lesson} />
         <Route path="/checkout" component={Checkout} />
         <Route path="/enrollment-success" component={EnrollmentSuccess} />
+        <Route path="/privacy" component={PrivacyPolicy} />
+        <Route path="/terms" component={TermsOfService} />
+        <Route path="/refund-policy" component={RefundPolicy} />
+        <Route path="/help" component={HelpCenter} />
         <Route component={NotFound} />
       </Switch>
     </Suspense>
@@ -80,7 +88,7 @@ function AppContent() {
   const { levelUpEvent, clearLevelUpEvent } = useLevelUp();
   const [location] = useLocation();
   
-  const publicRoutes = ["/", "/checkout", "/enrollment-success"];
+  const publicRoutes = ["/", "/checkout", "/enrollment-success", "/privacy", "/terms", "/refund-policy", "/help"];
   const isPublicRoute = publicRoutes.includes(location);
 
   if (isLoading && !isPublicRoute) {
@@ -113,7 +121,6 @@ function AppContent() {
           </main>
         </div>
       </div>
-      <AIMentorChatButton />
       
       {/* Level Up Modal - shown globally when user levels up */}
       <LevelUpModal
@@ -122,6 +129,9 @@ function AppContent() {
         newLevel={levelUpEvent?.newLevel || 1}
         xpGained={levelUpEvent?.xpGained}
       />
+      
+      {/* AI Mentor Chat - visible to authenticated users */}
+      <AIMentorChatButton />
     </SidebarProvider>
   );
 }

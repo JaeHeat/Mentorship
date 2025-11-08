@@ -174,8 +174,10 @@ export function AIMentorChatButton() {
         <Button
           size="icon"
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 z-[100] h-14 w-14 rounded-full shadow-xl bg-primary hover:bg-primary/90"
+          className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-xl bg-primary hover:bg-primary/90"
+          style={{ zIndex: 9999 }}
           data-testid="button-open-chat"
+          aria-label="Open AI Trading Mentor"
         >
           <Bot className="h-6 w-6" />
         </Button>

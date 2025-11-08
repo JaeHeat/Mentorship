@@ -6,6 +6,7 @@ import { TestimonialsSection } from "@/components/TestimonialsSection";
 import { PricingSection } from "@/components/PricingSection";
 import { FAQSection } from "@/components/FAQSection";
 import { FadeInSection } from "@/components/FadeInSection";
+import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { SiBitcoin } from "react-icons/si";
 import { Calendar } from "lucide-react";
@@ -75,25 +76,9 @@ export default function Landing() {
         <FadeInSection delay={0.1}>
           <FAQSection />
         </FadeInSection>
-
-        <footer className="border-t border-white/10 py-16 px-6 lg:px-8 bg-grid-pattern relative">
-          <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
-          <div className="max-w-7xl mx-auto text-center relative z-10">
-            <div className="flex items-center justify-center gap-3 mb-6">
-              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary to-amber-400 flex items-center justify-center glow-orange">
-                <SiBitcoin className="h-7 w-7 text-black" />
-              </div>
-              <h2 className="font-serif text-2xl font-bold text-gradient-orange">Bitcoin Daily</h2>
-            </div>
-            <p className="text-muted-foreground mb-2">
-              © 2024 Bitcoin Daily Trading Group LLC. All rights reserved.
-            </p>
-            <p className="text-sm text-muted-foreground font-mono">
-              90 Day Trading Bootcamp
-            </p>
-          </div>
-        </footer>
       </div>
+      
+      <Footer />
     </div>
   );
 }

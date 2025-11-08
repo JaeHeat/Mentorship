@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { Footer } from "@/components/Footer";
 
 if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
   throw new Error('Missing required Stripe key: VITE_STRIPE_PUBLIC_KEY');
@@ -202,6 +203,8 @@ export default function Checkout() {
           <p className="mt-2">Your payment information is encrypted and secure</p>
         </div>
       </div>
+      
+      <Footer />
     </div>
   );
 }
