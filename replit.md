@@ -65,12 +65,15 @@ Preferred communication style: Simple, everyday language.
   - **Frontend**: ProfileSettings.tsx, Assessment.tsx pages with upload UI and quiz interface
   - **Database Schema**: Four new tables (assessments, assessmentQuestions, assessmentAttempts, assessmentAnswers)
 **Advanced Gamification (Phase 4 - Nov 2025)**:
-  - **Early Access Unlock System**: High-performing students unlock next chapter early (100% lessons + 90% quiz in previous chapter)
-    - Logic: To unlock Chapter N, complete all lessons + 90%+ quiz in Chapter N-1
-    - Eligibility validation with checkEarlyUnlockEligibility storage method (checks previous chapter progress)
+  - **Early Access Unlock System**: Students unlock next chapter by scoring 100% perfect on Weekly Challenge quizzes
+    - **NEW Criteria**: To unlock Week N chapter, score 100% on Week N-1 Weekly Challenge (not chapter progress)
+    - Logic: checkEarlyUnlockEligibility checks for perfect score (score === totalQuestions) on previous week's challenge
+    - Auto-unlock: POST /api/weekly-challenge/attempt automatically unlocks next chapter when isPerfect === true
+    - Cross-year support: Queries ALL challenges for week number (not filtered by year), supporting December-January cohorts
     - earlyUnlockedChapters array stored in enrollments table
     - All three content endpoints (chapter list, lessons-by-chapter, individual lesson) respect early unlocks
     - isEarlyUnlocked flag added to chapter responses for UI indication
+    - Response includes unlockedChapter data for success messages
     - **Critical Fix**: Chapter.tsx uses refetchOnMount: 'always' to fetch fresh early unlock status on navigation (prevents stale cache bug)
   - **XP Multipliers**: Limited-time bonus system with multiplier, type, and time window tracking
     - xpMultipliers table with multiplier value, type (global/lesson/quiz/challenge), start/end times
