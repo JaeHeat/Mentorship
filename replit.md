@@ -40,6 +40,12 @@ Preferred communication style: Simple, everyday language.
 **Gamification**: Implemented an XP and leveling system, badge framework, and weekly challenges with deterministic question generation and XP exploit prevention.
 **Paper Trading Simulator**: Virtual $10,000 portfolios, real-time CoinGecko price integration (server-side fetched), and secure buy/sell operations.
 **Trade Journal Enhancements**: Risk management inputs (SL, TP, Risk%), position size auto-calculation, and educational validation warnings (Poor R:R, High Risk).
+**Visual Engagement (Phase 1 - Nov 2025)**:
+  - **Countdown Timers**: Real-time countdown displays showing unlock times on locked chapters (Dashboard and Chapter pages)
+  - **Level-Up Animations**: Confetti celebration modal with actual XP gained tracking using canvas-confetti
+  - **Journey Map**: Interactive 12-week course visualization with SVG path connections (horizontal on desktop, vertical on mobile)
+  - **Skill Tree**: 3-tier trading skill progression system (Foundation/Intermediate/Advanced) with prerequisite connections
+  - **Implementation Details**: useLevelUp hook polls every 2 seconds to detect level changes and tracks XP delta for accurate gain display
 
 ## External Dependencies
 

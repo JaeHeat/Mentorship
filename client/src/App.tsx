@@ -5,16 +5,20 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AIMentorChatButton } from "@/components/AIMentorChat";
+import { LevelUpModal } from "@/components/LevelUpModal";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { useAuth } from "@/hooks/useAuth";
+import { useLevelUp } from "@/hooks/useLevelUp";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import Assignments from "@/pages/Assignments";
 import Leaderboard from "@/pages/Leaderboard";
 import Badges from "@/pages/Badges";
+import Skills from "@/pages/Skills";
 import WeeklyChallenge from "@/pages/WeeklyChallenge";
 import PaperTrading from "@/pages/PaperTrading";
+import JourneyMapPage from "@/pages/JourneyMapPage";
 import Chapter from "@/pages/Chapter";
 import Lesson from "@/pages/Lesson";
 import Checkout from "@/pages/Checkout";
@@ -31,8 +35,10 @@ function Router() {
       <Route path="/assignments" component={Assignments} />
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/badges" component={Badges} />
+      <Route path="/skills" component={Skills} />
       <Route path="/weekly-challenge" component={WeeklyChallenge} />
       <Route path="/paper-trading" component={PaperTrading} />
+      <Route path="/journey-map" component={JourneyMapPage} />
       <Route path="/chapters/:id" component={Chapter} />
       <Route path="/lesson" component={Lesson} />
       <Route path="/checkout" component={Checkout} />
@@ -44,6 +50,7 @@ function Router() {
 
 function AppContent() {
   const { isAuthenticated, isLoading } = useAuth();
+  const { levelUpEvent, clearLevelUpEvent } = useLevelUp();
   const [location] = useLocation();
   
   const publicRoutes = ["/", "/checkout", "/enrollment-success"];
@@ -80,6 +87,14 @@ function AppContent() {
         </div>
       </div>
       <AIMentorChatButton />
+      
+      {/* Level Up Modal - shown globally when user levels up */}
+      <LevelUpModal
+        isOpen={!!levelUpEvent}
+        onClose={clearLevelUpEvent}
+        newLevel={levelUpEvent?.newLevel || 1}
+        xpGained={levelUpEvent?.xpGained}
+      />
     </SidebarProvider>
   );
 }

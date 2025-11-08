@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Lock, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CountdownTimer } from "@/components/CountdownTimer";
 
 interface ChapterCardProps {
   week: number;
@@ -9,7 +10,7 @@ interface ChapterCardProps {
   status: "locked" | "available" | "completed";
   lessonCount: number;
   duration: string;
-  unlockDate?: string;
+  unlockDate?: string | Date;
   onClick?: () => void;
 }
 
@@ -61,7 +62,7 @@ export function ChapterCard({
       <div className="flex items-center justify-between text-sm text-muted-foreground font-mono">
         <span>{lessonCount} lessons • {duration}</span>
         {status === 'locked' && unlockDate && (
-          <span className="text-xs text-primary">Unlocks {unlockDate}</span>
+          <CountdownTimer targetDate={unlockDate} compact showIcon data-testid={`countdown-chapter-${week}`} />
         )}
       </div>
 

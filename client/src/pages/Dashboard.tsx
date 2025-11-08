@@ -6,7 +6,8 @@ import { DiscordWidget } from "@/components/DiscordWidget";
 import { WeeklyChallengeCard } from "@/components/WeeklyChallengeCard";
 import { ProgressChart } from "@/components/ProgressChart";
 import { ActivityHeatmap } from "@/components/ActivityHeatmap";
-import { TrendingUp, CheckCircle2, Target, Award, Play, Loader2, Trophy, Flame } from "lucide-react";
+import { CountdownCard } from "@/components/CountdownTimer";
+import { TrendingUp, CheckCircle2, Target, Award, Play, Loader2, Trophy, Flame, Unlock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
@@ -51,6 +52,9 @@ export default function Dashboard() {
   });
 
   const isLoading = statsLoading || enrollmentsLoading || chaptersLoading;
+
+  // Find next locked chapter
+  const nextLockedChapter = chapters?.find(ch => !ch.isUnlocked);
 
   if (!user) {
     return (
@@ -174,6 +178,15 @@ export default function Dashboard() {
           </div>
 
           <div className="space-y-6">
+            {nextLockedChapter && (
+              <CountdownCard
+                title="Next Chapter Unlocks"
+                description={`Week ${nextLockedChapter.weekNumber}: ${nextLockedChapter.title}`}
+                targetDate={nextLockedChapter.unlockDate}
+                icon={Unlock}
+              />
+            )}
+
             <Card className="glass-strong border-glow">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">

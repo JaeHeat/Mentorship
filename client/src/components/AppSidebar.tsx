@@ -9,6 +9,8 @@ import {
   TrendingUp,
   LogOut,
   Settings,
+  Map,
+  Network,
 } from "lucide-react";
 import {
   Sidebar,
@@ -31,6 +33,16 @@ const menuItems = [
     title: "Dashboard",
     url: "/dashboard",
     icon: LayoutDashboard,
+  },
+  {
+    title: "Journey Map",
+    url: "/journey-map",
+    icon: Map,
+  },
+  {
+    title: "Skills",
+    url: "/skills",
+    icon: Network,
   },
   {
     title: "Paper Trading",
