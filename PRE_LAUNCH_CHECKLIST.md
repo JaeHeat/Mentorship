@@ -7,12 +7,16 @@
 ### Create First Admin User
 
 1. Log in to the app once to create your user account
-2. Run the admin setup script:
+2. List all users (optional):
+   ```bash
+   tsx server/setupAdmin.ts
+   ```
+3. Make yourself an admin:
    ```bash
    tsx server/setupAdmin.ts your-email@example.com
    ```
-3. Verify admin access at `/admin`
-4. See `ADMIN_SETUP.md` for detailed instructions
+4. Verify admin access at `/admin`
+5. See `ADMIN_SETUP.md` for detailed instructions
 
 ## 💳 Payment Flow Testing
 

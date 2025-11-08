@@ -53,13 +53,13 @@ Once you have admin access, you can:
 
 **Can't find your user?**
 
-Run the setup script without arguments to see all users:
+Run the setup script without any arguments to list all users:
 
 ```bash
 tsx server/setupAdmin.ts
 ```
 
-This will list all users with their emails and IDs.
+This will show all users with their emails, IDs, and admin status (👑 = admin, 👤 = regular user).
 
 **Already an admin?**
 

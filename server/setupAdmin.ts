@@ -40,9 +40,29 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const userInput = process.argv[2];
   
   if (!userInput) {
-    console.log('Usage: tsx server/setupAdmin.ts <email-or-id>');
-    console.log('Example: tsx server/setupAdmin.ts user@example.com');
-    process.exit(1);
+    console.log('📋 Listing all users in the database:\n');
+    storage.getAllUsers()
+      .then((users) => {
+        if (users.length === 0) {
+          console.log('No users found. Have users logged in at least once?');
+        } else {
+          users.forEach(u => {
+            console.log(`  ${u.isAdmin ? '👑' : '👤'} ${u.email}`);
+            console.log(`     ID: ${u.id}`);
+            console.log(`     Name: ${u.firstName || ''} ${u.lastName || ''}`);
+            console.log('');
+          });
+          console.log(`\nTotal: ${users.length} user(s)`);
+          console.log('\nTo make a user admin, run:');
+          console.log('  tsx server/setupAdmin.ts <email-or-id>');
+        }
+        process.exit(0);
+      })
+      .catch((error) => {
+        console.error('Error fetching users:', error);
+        process.exit(1);
+      });
+    return;
   }
 
   makeUserAdmin(userInput)
