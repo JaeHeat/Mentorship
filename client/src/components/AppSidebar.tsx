@@ -81,6 +81,11 @@ const menuItems = [
     url: "/assignments",
     icon: FileText,
   },
+  {
+    title: "Profile Settings",
+    url: "/profile",
+    icon: Settings,
+  },
 ];
 
 export function AppSidebar() {

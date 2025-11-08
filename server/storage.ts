@@ -23,6 +23,10 @@ import {
   paperTradingTransactions,
   paperTradingHoldings,
   aiChatMessages,
+  assessments,
+  assessmentQuestions,
+  assessmentAttempts,
+  assessmentAnswers,
   type User,
   type UpsertUser,
   type Course,
@@ -41,6 +45,10 @@ import {
   type PaperTradingTransaction,
   type PaperTradingHolding,
   type AIChatMessage,
+  type Assessment,
+  type AssessmentQuestion,
+  type AssessmentAttempt,
+  type AssessmentAnswer,
   type InsertCourse,
   type InsertChapter,
   type InsertLesson,
@@ -57,6 +65,10 @@ import {
   type InsertPaperTradingTransaction,
   type InsertPaperTradingHolding,
   type InsertAIChatMessage,
+  type InsertAssessment,
+  type InsertAssessmentQuestion,
+  type InsertAssessmentAttempt,
+  type InsertAssessmentAnswer,
   XP_REWARDS,
   calculateLevel,
 } from "@shared/schema";
@@ -65,6 +77,7 @@ export interface IStorage {
   // User operations (mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  updateUserAvatar(userId: string, avatarUrl: string): Promise<User>;
   
   // Course operations
   getCourse(id: string): Promise<Course | undefined>;
@@ -163,6 +176,16 @@ export interface IStorage {
   getCourseCompleters(courseId: string, limit: number): Promise<Array<{ user: User; completedAt: Date; stats: UserStats }>>;
   getStudyBuddies(userId: string, courseId: string, limit: number): Promise<Array<{ user: User; stats: UserStats; completedLessons: number; progressMatch: number }>>;
   getUserPercentileRank(userId: string): Promise<{ percentile: number; rank: number; totalStudents: number; userXP: number }>;
+  
+  // Assessment operations
+  getAssessmentsByCourse(courseId: string): Promise<Assessment[]>;
+  getAssessmentById(assessmentId: string): Promise<Assessment | undefined>;
+  getAssessmentQuestions(assessmentId: string): Promise<AssessmentQuestion[]>;
+  createAssessmentAttempt(attempt: InsertAssessmentAttempt): Promise<AssessmentAttempt>;
+  createAssessmentAnswer(answer: InsertAssessmentAnswer): Promise<AssessmentAnswer>;
+  getUserAssessmentAttempts(userId: string): Promise<Array<AssessmentAttempt & { assessment: Assessment }>>;
+  getUserAssessmentHistory(userId: string, courseId: string): Promise<{ preAssessment?: AssessmentAttempt; postAssessment?: AssessmentAttempt }>;
+  
   getActiveWeeklyChallenge(): Promise<any | undefined>;
   createWeeklyChallenge(challenge: any): Promise<any>;
   submitWeeklyChallengeAttempt(attempt: any): Promise<any>;
@@ -204,6 +227,15 @@ export class DatabaseStorage implements IStorage {
           updatedAt: new Date(),
         },
       })
+      .returning();
+    return user;
+  }
+
+  async updateUserAvatar(userId: string, avatarUrl: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ profileImageUrl: avatarUrl, updatedAt: new Date() })
+      .where(eq(users.id, userId))
       .returning();
     return user;
   }

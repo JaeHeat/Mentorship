@@ -7,6 +7,10 @@ import { insertEnrollmentSchema, insertLessonProgressSchema, insertQuizAttemptSc
 import { getChatResponse } from "./ai";
 import { cryptoPriceService } from "./cryptoPriceService";
 import Stripe from "stripe";
+import multer from "multer";
+import path from "path";
+import fs from "fs/promises";
+import crypto from "crypto";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
@@ -30,6 +34,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Avatar upload configuration
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 5 * 1024 * 1024, // 5MB limit
+    },
+    fileFilter: (req, file, cb) => {
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      if (allowedTypes.includes(file.mimetype)) {
+        cb(null, true);
+      } else {
+        cb(new Error('Invalid file type. Only JPEG, PNG, GIF, and WebP images are allowed.'));
+      }
+    },
+  });
+
+  // Avatar upload route
+  app.post('/api/user/avatar', isAuthenticated, upload.single('avatar'), async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      // Generate unique filename
+      const fileExt = path.extname(req.file.originalname);
+      const uniqueFilename = `avatar-${userId}-${crypto.randomBytes(8).toString('hex')}${fileExt}`;
+      
+      // Get public object storage path from environment
+      const publicPaths = process.env.PUBLIC_OBJECT_SEARCH_PATHS;
+      if (!publicPaths) {
+        throw new Error('Object storage not configured');
+      }
+      
+      const publicDir = JSON.parse(publicPaths)[0];
+      const avatarPath = path.join(publicDir, 'avatars', uniqueFilename);
+      
+      // Ensure avatars directory exists
+      const avatarsDir = path.join(publicDir, 'avatars');
+      await fs.mkdir(avatarsDir, { recursive: true });
+      
+      // Save file to object storage
+      await fs.writeFile(avatarPath, req.file.buffer);
+      
+      // Construct public URL
+      const bucketId = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID;
+      const avatarUrl = `/objstore/${bucketId}/public/avatars/${uniqueFilename}`;
+      
+      // Update user profile
+      const updatedUser = await storage.updateUserAvatar(userId, avatarUrl);
+      
+      res.json({ user: updatedUser, avatarUrl });
+    } catch (error) {
+      console.error("Error uploading avatar:", error);
+      res.status(500).json({ message: "Failed to upload avatar" });
     }
   });
 
