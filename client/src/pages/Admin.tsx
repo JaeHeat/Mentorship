@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Save, Video, Users, BookOpen, LayoutDashboard, MessageSquare, CheckCircle2, TrendingUp, BarChart3, AlertCircle, Award } from "lucide-react";
+import { Loader2, Save, Video, Users, BookOpen, LayoutDashboard, MessageSquare, CheckCircle2, TrendingUp, BarChart3, AlertCircle, Award, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export default function Admin() {
@@ -83,6 +83,10 @@ export default function Admin() {
               <BarChart3 className="w-4 h-4 mr-2" />
               Analytics
             </TabsTrigger>
+            <TabsTrigger value="multipliers" data-testid="tab-multipliers">
+              <Zap className="w-4 h-4 mr-2" />
+              Multipliers
+            </TabsTrigger>
             <TabsTrigger value="lessons" data-testid="tab-lessons">
               <Video className="w-4 h-4 mr-2" />
               Lessons
@@ -109,6 +113,10 @@ export default function Admin() {
             <AnalyticsDashboard view={analyticsView} onViewChange={setAnalyticsView} />
           </TabsContent>
 
+          <TabsContent value="multipliers">
+            <MultipliersManager />
+          </TabsContent>
+
           <TabsContent value="lessons">
             <LessonsManager />
           </TabsContent>
@@ -121,6 +129,277 @@ export default function Admin() {
             <EnrollmentManager />
           </TabsContent>
         </Tabs>
+      </div>
+    </div>
+  );
+}
+
+interface XPMultiplier {
+  id: number;
+  multiplier: number;
+  type: 'global' | 'lesson' | 'quiz' | 'challenge';
+  startTime: string;
+  endTime: string;
+  description: string | null;
+  isActive: boolean;
+}
+
+function MultipliersManager() {
+  const { toast } = useToast();
+  const [showCreate, setShowCreate] = useState(false);
+  const [formData, setFormData] = useState({
+    multiplier: 2,
+    type: 'global',
+    startTime: '',
+    endTime: '',
+    description: '',
+  });
+
+  const { data: multipliers, isLoading } = useQuery<XPMultiplier[]>({
+    queryKey: ['/api/admin/multipliers'],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return apiRequest('POST', '/api/admin/multipliers', data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/multipliers'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/multipliers'] });
+      setShowCreate(false);
+      setFormData({
+        multiplier: 2,
+        type: 'global',
+        startTime: '',
+        endTime: '',
+        description: '',
+      });
+      toast({
+        title: "Multiplier created",
+        description: "XP multiplier has been activated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create multiplier",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest('DELETE', `/api/admin/multipliers/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/multipliers'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/multipliers'] });
+      toast({
+        title: "Multiplier deactivated",
+        description: "XP multiplier has been deactivated",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to deactivate multiplier",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    createMutation.mutate(formData);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const activeMultipliers = multipliers?.filter(m => m.isActive) || [];
+  const inactiveMultipliers = multipliers?.filter(m => !m.isActive) || [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">XP Multipliers</h2>
+          <p className="text-muted-foreground">Manage limited-time XP boost events</p>
+        </div>
+        <Button onClick={() => setShowCreate(!showCreate)} data-testid="button-create-multiplier">
+          <Zap className="w-4 h-4 mr-2" />
+          {showCreate ? 'Cancel' : 'Create Multiplier'}
+        </Button>
+      </div>
+
+      {showCreate && (
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle>Create New Multiplier</CardTitle>
+            <CardDescription>Set up a limited-time XP boost event</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="multiplier">Multiplier (1-10x)</Label>
+                  <Input
+                    id="multiplier"
+                    type="number"
+                    min="1"
+                    max="10"
+                    step="0.1"
+                    value={formData.multiplier}
+                    onChange={(e) => setFormData({ ...formData, multiplier: parseFloat(e.target.value) })}
+                    required
+                    data-testid="input-multiplier-value"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="type">Type</Label>
+                  <select
+                    id="type"
+                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                    value={formData.type}
+                    onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                    data-testid="select-multiplier-type"
+                  >
+                    <option value="global">Global (All Activities)</option>
+                    <option value="lesson">Lessons Only</option>
+                    <option value="quiz">Quizzes Only</option>
+                    <option value="challenge">Challenges Only</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="startTime">Start Time</Label>
+                  <Input
+                    id="startTime"
+                    type="datetime-local"
+                    value={formData.startTime}
+                    onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
+                    required
+                    data-testid="input-multiplier-start"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="endTime">End Time</Label>
+                  <Input
+                    id="endTime"
+                    type="datetime-local"
+                    value={formData.endTime}
+                    onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
+                    required
+                    data-testid="input-multiplier-end"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="description">Description (optional)</Label>
+                <Input
+                  id="description"
+                  placeholder="e.g., Weekend XP Boost"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  data-testid="input-multiplier-description"
+                />
+              </div>
+              <Button type="submit" disabled={createMutation.isPending} data-testid="button-submit-multiplier">
+                {createMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                Create Multiplier
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="grid gap-6">
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle>Active Multipliers ({activeMultipliers.length})</CardTitle>
+            <CardDescription>Currently boosting XP for students</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {activeMultipliers.length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">No active multipliers</p>
+            ) : (
+              <div className="space-y-3">
+                {activeMultipliers.map((m: any) => (
+                  <div
+                    key={m.id}
+                    className="flex items-center justify-between p-4 rounded-md border border-accent/30 bg-accent/5"
+                    data-testid={`multiplier-active-${m.id}`}
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-md bg-accent/20 border border-accent/30">
+                        <Zap className="h-6 w-6 text-accent" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg font-bold text-accent">{m.multiplier}x</span>
+                          <Badge variant="secondary">{m.type}</Badge>
+                        </div>
+                        {m.description && <p className="text-sm text-muted-foreground">{m.description}</p>}
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {new Date(m.startTime).toLocaleString()} - {new Date(m.endTime).toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => deleteMutation.mutate(m.id)}
+                      disabled={deleteMutation.isPending}
+                      data-testid={`button-deactivate-${m.id}`}
+                    >
+                      Deactivate
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="glass-strong">
+          <CardHeader>
+            <CardTitle>Inactive Multipliers ({inactiveMultipliers.length})</CardTitle>
+            <CardDescription>Past or upcoming multipliers</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {inactiveMultipliers.length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">No inactive multipliers</p>
+            ) : (
+              <div className="space-y-3">
+                {inactiveMultipliers.map((m: any) => (
+                  <div
+                    key={m.id}
+                    className="flex items-center justify-between p-4 rounded-md border"
+                    data-testid={`multiplier-inactive-${m.id}`}
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold">{m.multiplier}x</span>
+                        <Badge variant="outline">{m.type}</Badge>
+                      </div>
+                      {m.description && <p className="text-sm text-muted-foreground">{m.description}</p>}
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {new Date(m.startTime).toLocaleString()} - {new Date(m.endTime).toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

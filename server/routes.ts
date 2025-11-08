@@ -1668,6 +1668,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // XP Multiplier Management
+  app.get('/api/admin/multipliers', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const allMultipliers = await storage.getAllMultipliers();
+      res.json(allMultipliers);
+    } catch (error) {
+      console.error("Error fetching multipliers:", error);
+      res.status(500).json({ message: "Failed to fetch multipliers" });
+    }
+  });
+
+  app.post('/api/admin/multipliers', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { multiplier, type, startTime, endTime, description } = req.body;
+      
+      if (!multiplier || !type || !startTime || !endTime) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+
+      if (multiplier < 1 || multiplier > 10) {
+        return res.status(400).json({ message: "Multiplier must be between 1 and 10" });
+      }
+
+      if (!['global', 'lesson', 'quiz', 'challenge'].includes(type)) {
+        return res.status(400).json({ message: "Invalid multiplier type" });
+      }
+
+      const newMultiplier = await storage.createMultiplier({
+        multiplier: Number(multiplier),
+        type,
+        startTime: new Date(startTime),
+        endTime: new Date(endTime),
+        description,
+      });
+
+      res.json(newMultiplier);
+    } catch (error) {
+      console.error("Error creating multiplier:", error);
+      res.status(500).json({ message: "Failed to create multiplier" });
+    }
+  });
+
+  app.delete('/api/admin/multipliers/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deactivateMultiplier(Number(req.params.id));
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deactivating multiplier:", error);
+      res.status(500).json({ message: "Failed to deactivate multiplier" });
+    }
+  });
+
   // Paper Trading routes
   // Get all portfolios for current user
   app.get('/api/paper-trading/portfolios', isAuthenticated, async (req: any, res) => {

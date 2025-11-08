@@ -7,6 +7,7 @@ import { WeeklyChallengeCard } from "@/components/WeeklyChallengeCard";
 import { ProgressChart } from "@/components/ProgressChart";
 import { ActivityHeatmap } from "@/components/ActivityHeatmap";
 import { CountdownCard } from "@/components/CountdownTimer";
+import { ActiveMultiplierBanner } from "@/components/ActiveMultiplierBanner";
 import { TrendingUp, CheckCircle2, Target, Award, Play, Loader2, Trophy, Flame, Unlock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -95,6 +96,8 @@ export default function Dashboard() {
           </h2>
           <p className="text-muted-foreground">Continue your journey to trading mastery</p>
         </div>
+
+        <ActiveMultiplierBanner />
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatsCard

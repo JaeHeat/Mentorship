@@ -1211,6 +1211,32 @@ export class DatabaseStorage implements IStorage {
     sourceId?: string,
     description?: string
   ): Promise<{ xpAwarded: number; newLevel: number; leveledUp: boolean }> {
+    // Check for active XP multipliers before awarding
+    const activeMultipliers = await this.getActiveMultipliers();
+    
+    // Map source to multiplier type
+    const sourceToType: Record<string, string> = {
+      'lesson_complete': 'lesson',
+      'quiz_pass': 'quiz',
+      'quiz_perfect': 'quiz',
+      'weekly_challenge': 'challenge',
+    };
+    
+    const sourceType = sourceToType[source] || source;
+    
+    // Find applicable multiplier (global or specific type)
+    const applicableMultiplier = activeMultipliers.find(
+      m => m.type === 'global' || m.type === sourceType
+    );
+    
+    let finalAmount = amount;
+    let appliedMultiplier = 1;
+    
+    if (applicableMultiplier) {
+      appliedMultiplier = applicableMultiplier.multiplier;
+      finalAmount = Math.floor(amount * appliedMultiplier);
+    }
+    
     // Execute all XP award operations in a transaction for consistency
     return await db.transaction(async (tx) => {
       // Lock the row with SELECT FOR UPDATE to prevent duplicate level-up events
@@ -1233,7 +1259,7 @@ export class DatabaseStorage implements IStorage {
       const [updatedStats] = await tx
         .update(userStats)
         .set({
-          totalXP: sql`${userStats.totalXP} + ${amount}`,
+          totalXP: sql`${userStats.totalXP} + ${finalAmount}`,
           updatedAt: new Date(),
         })
         .where(eq(userStats.userId, userId))
@@ -1256,16 +1282,20 @@ export class DatabaseStorage implements IStorage {
       }
 
       // Create XP transaction record (will rollback with stats update if this fails)
+      const finalDescription = appliedMultiplier > 1 
+        ? `${description || `Earned ${amount} XP from ${source}`} (${appliedMultiplier}x multiplier = ${finalAmount} XP)`
+        : description || `Earned ${finalAmount} XP from ${source}`;
+      
       await tx.insert(xpTransactions).values({
         userId,
-        amount,
+        amount: finalAmount,
         source,
         sourceId,
-        description: description || `Earned ${amount} XP from ${source}`,
+        description: finalDescription,
       });
 
       return {
-        xpAwarded: amount,
+        xpAwarded: finalAmount,
         newLevel,
         leveledUp,
       };
