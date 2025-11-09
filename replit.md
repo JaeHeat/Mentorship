@@ -83,6 +83,12 @@ Preferred communication style: Simple, everyday language.
     - Student UI: ActiveMultiplierBanner on Dashboard with live countdown timers
     - Admin UI: MultipliersManager tab with create/deactivate functionality
   - **API Routes**: Early unlock endpoints (GET/POST /api/early-unlock/*), multipliers (GET/POST/DELETE /api/admin/multipliers, GET /api/multipliers)
+**Mobile Responsiveness Fixes (Nov 2025)**:
+  - **Sidebar Toggle Fix**: Fixed mobile sidebar not rendering as Sheet (drawer)
+    - Root cause: useIsMobile hook initialized with undefined, coerced to false
+    - Solution: Changed useState initialization to use callback that checks window.innerWidth immediately
+    - Result: Sidebar now correctly renders as Sheet on mobile (<768px), closed by default with working toggle button
+    - Implementation: client/src/hooks/use-mobile.tsx now uses lazy initializer with SSR guard
 
 ## External Dependencies
 
