@@ -844,25 +844,37 @@ export default function PaperTrading() {
               </CollapsibleContent>
             </Collapsible>
 
-            <div data-testid="section-practice-roadmap">
-              <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
-                <div className="h-6 w-1 bg-orange-500 rounded" />
-                Your Practice Roadmap
-              </h3>
-              <div className="ml-3 space-y-2 text-sm text-muted-foreground">
-                <p className="text-foreground mb-2">Follow this progression to build real trading skills:</p>
-                <ol className="list-decimal list-inside space-y-1">
-                  <li><strong className="text-foreground">Backtest 20-30 trades:</strong> Review 3-6 months of historical data using the steps above</li>
-                  <li><strong className="text-foreground">Forward test 10-20 trades:</strong> Switch to Live mode and paper trade in real-time (no backtesting)</li>
-                  <li><strong className="text-foreground">Analyze everything:</strong> Calculate win rate, average profit, biggest losses</li>
-                  <li><strong className="text-foreground">Refine your strategy:</strong> Keep what works, eliminate what doesn't</li>
-                  <li><strong className="text-foreground">Build confidence:</strong> Only move to real money when you're consistently profitable in paper trading</li>
-                </ol>
-                <div className="mt-3 p-2 bg-primary/5 rounded border border-primary/20 text-xs">
-                  <p><strong className="text-primary">Remember:</strong> This S/R bounce strategy is just the beginning. You'll learn breakouts, trend following, pattern trading, and institutional strategies in later weeks. Master this foundation first!</p>
+            <Collapsible 
+              open={practiceRoadmapOpen} 
+              onOpenChange={setPracticeRoadmapOpen}
+              data-testid="section-practice-roadmap"
+            >
+              <CollapsibleTrigger 
+                className="w-full group"
+                data-testid="collapsible-trigger-practice-roadmap"
+              >
+                <h3 className="font-semibold text-lg mb-2 flex items-center gap-2 hover-elevate cursor-pointer rounded-md -mx-1 px-1 py-1">
+                  <div className="h-6 w-1 bg-orange-500 rounded" />
+                  Your Practice Roadmap
+                  <ChevronDown className="h-4 w-4 ml-auto transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </h3>
+              </CollapsibleTrigger>
+              <CollapsibleContent data-testid="collapsible-content-practice-roadmap">
+                <div className="ml-3 space-y-2 text-sm text-muted-foreground">
+                  <p className="text-foreground mb-2">Follow this progression to build real trading skills:</p>
+                  <ol className="list-decimal list-inside space-y-1">
+                    <li><strong className="text-foreground">Backtest 20-30 trades:</strong> Review 3-6 months of historical data using the steps above</li>
+                    <li><strong className="text-foreground">Forward test 10-20 trades:</strong> Switch to Live mode and paper trade in real-time (no backtesting)</li>
+                    <li><strong className="text-foreground">Analyze everything:</strong> Calculate win rate, average profit, biggest losses</li>
+                    <li><strong className="text-foreground">Refine your strategy:</strong> Keep what works, eliminate what doesn't</li>
+                    <li><strong className="text-foreground">Build confidence:</strong> Only move to real money when you're consistently profitable in paper trading</li>
+                  </ol>
+                  <div className="mt-3 p-2 bg-primary/5 rounded border border-primary/20 text-xs">
+                    <p><strong className="text-primary">Remember:</strong> This S/R bounce strategy is just the beginning. You'll learn breakouts, trend following, pattern trading, and institutional strategies in later weeks. Master this foundation first!</p>
+                  </div>
                 </div>
-              </div>
-            </div>
+              </CollapsibleContent>
+            </Collapsible>
           </div>
         </CardContent>
       </Card>
