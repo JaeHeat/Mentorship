@@ -366,7 +366,7 @@ export default function PaperTrading() {
           )}
           {tradingMode === "backtest" && (
             <CardDescription>
-              Practice mode - Use TradingView's Bar Replay feature to backtest strategies on historical data before risking real money.
+              Practice mode - Use the chart's drawing tools and indicators to identify setups, then place practice trades to test your strategy.
             </CardDescription>
           )}
         </CardHeader>
@@ -378,15 +378,17 @@ export default function PaperTrading() {
                   <Play className="h-4 w-4 text-primary" />
                   <AlertDescription>
                     <div className="space-y-2">
-                      <p className="font-semibold text-primary">How to Use Bar Replay:</p>
+                      <p className="font-semibold text-primary">How to Use Practice Mode:</p>
                       <ol className="text-sm space-y-1 ml-4 list-decimal">
-                        <li>Look for the <strong>rewind button</strong> (looks like a backwards arrow) in the chart toolbar at the top</li>
-                        <li>Click it to open the Bar Replay panel</li>
-                        <li>Select a historical date to start your replay from</li>
-                        <li>Use the play, pause, and speed controls to replay price action bar-by-bar</li>
-                        <li>Practice identifying setups and placing trades as price unfolds</li>
+                        <li>Use the <strong>drawing tools</strong> (left sidebar) to mark support/resistance levels and trendlines</li>
+                        <li>Add <strong>indicators</strong> (click the fx button at top) like RSI, MACD, or Moving Averages</li>
+                        <li>Analyze historical price action to identify your setups</li>
+                        <li>Place practice trades using the Trade Journal below when you spot opportunities</li>
+                        <li>Track your results to see what strategies work best for you</li>
                       </ol>
-                      <p className="text-xs text-muted-foreground mt-2">This lets you backtest your strategy on real historical data before trading live!</p>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        <strong>New to trading?</strong> Scroll down to the "Starter Trading Guide" section for a simple support/resistance strategy to practice with!
+                      </p>
                     </div>
                   </AlertDescription>
                 </Alert>
@@ -406,6 +408,15 @@ export default function PaperTrading() {
           )}
         </CardContent>
       </Card>
+
+      <Alert className="bg-gradient-to-r from-primary/10 to-transparent border-primary/30" data-testid="alert-education-pointer">
+        <BarChart3 className="h-4 w-4 text-primary" />
+        <AlertDescription className="flex items-center justify-between">
+          <span className="text-sm">
+            <strong className="text-primary">New to trading?</strong> Check out the <strong>Starter Trading Guide</strong> below for a simple strategy to practice with!
+          </span>
+        </AlertDescription>
+      </Alert>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card data-testid="card-trading-interface">
@@ -701,11 +712,11 @@ export default function PaperTrading() {
               </h3>
               <div className="ml-3 space-y-2 text-sm text-muted-foreground">
                 <ol className="list-decimal list-inside space-y-1">
-                  <li><strong className="text-foreground">Use Practice Mode:</strong> Switch to Practice tab and use Bar Replay to practice identifying S/R levels</li>
-                  <li><strong className="text-foreground">Draw levels:</strong> Use TradingView's drawing tools to mark support and resistance</li>
-                  <li><strong className="text-foreground">Paper trade:</strong> Place practice trades using the Trade Journal above, documenting your S/R levels</li>
-                  <li><strong className="text-foreground">Track results:</strong> Review your trades in the Transaction History to see what works</li>
-                  <li><strong className="text-foreground">Build experience:</strong> Aim for 10-20 practice trades before switching to Live mode</li>
+                  <li><strong className="text-foreground">Switch to Practice Mode:</strong> Use the chart's drawing tools and indicators to identify S/R levels on historical data</li>
+                  <li><strong className="text-foreground">Draw levels:</strong> Mark support and resistance lines using TradingView's drawing tools (left sidebar)</li>
+                  <li><strong className="text-foreground">Add indicators:</strong> Use RSI, MACD, or Moving Averages to confirm your setups (click fx button at top)</li>
+                  <li><strong className="text-foreground">Paper trade:</strong> Place practice trades using the Trade Journal when you spot setups</li>
+                  <li><strong className="text-foreground">Track results:</strong> Review your trades in Transaction History and aim for 10-20 practice trades before going Live</li>
                 </ol>
                 <div className="mt-3 p-2 bg-primary/5 rounded border border-primary/20 text-xs">
                   <p><strong className="text-primary">Remember:</strong> This is a simple starter strategy to help you learn the tools. You'll learn advanced strategies (breakouts, trend following, pattern trading) in later weeks of the course!</p>
