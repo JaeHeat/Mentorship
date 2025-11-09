@@ -16,17 +16,17 @@ app.use(express.json({
 }));
 app.use(express.urlencoded({ extended: false }));
 
-// Add CSP headers to allow Stripe Elements
+// Add CSP headers to allow Stripe Elements and TradingView charts
 app.use((req, res, next) => {
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://maps.googleapis.com; " +
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://maps.googleapis.com https://s3.tradingview.com; " +
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://m.stripe.network https://m.stripe.com; " +
     "font-src 'self' https://fonts.gstatic.com; " +
-    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://m.stripe.network https://m.stripe.com; " +
-    "connect-src 'self' https://api.stripe.com https://m.stripe.network https://m.stripe.com https://maps.googleapis.com; " +
-    "img-src 'self' data: https: https://b.stripecdn.com https://m.stripe.network https://m.stripe.com;"
+    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://m.stripe.network https://m.stripe.com https://s.tradingview.com; " +
+    "connect-src 'self' https://api.stripe.com https://m.stripe.network https://m.stripe.com https://maps.googleapis.com https://s3.tradingview.com https://s.tradingview.com https://www.tradingview.com wss://data.tradingview.com; " +
+    "img-src 'self' data: https: https://b.stripecdn.com https://m.stripe.network https://m.stripe.com https://s3.tradingview.com https://s.tradingview.com;"
   );
   next();
 });

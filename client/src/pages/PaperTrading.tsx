@@ -10,11 +10,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { TrendingUp, TrendingDown, Wallet, DollarSign, Activity, Plus, ArrowUpRight, ArrowDownRight, AlertTriangle } from "lucide-react";
+import { TrendingUp, TrendingDown, Wallet, DollarSign, Activity, Plus, ArrowUpRight, ArrowDownRight, AlertTriangle, Play, Pause, BarChart3 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { TradingViewChart } from "@/components/TradingViewChart";
+import { TradingViewAdvancedChart } from "@/components/TradingViewAdvancedChart";
 import type { PaperTradingPortfolio, PaperTradingHolding, PaperTradingTransaction } from "@shared/schema";
-import type { CandlestickData, Time } from "lightweight-charts";
 
 interface CryptoPrice {
   symbol: string;
@@ -42,6 +41,8 @@ export default function PaperTrading() {
   const [takeProfit, setTakeProfit] = useState("");
   const [riskPercent, setRiskPercent] = useState("1");
   const [showCreatePortfolio, setShowCreatePortfolio] = useState(false);
+  const [tradingMode, setTradingMode] = useState<"live" | "backtest">("live");
+  const [chartInterval, setChartInterval] = useState("D");
 
   const { data: portfolios, isLoading: loadingPortfolios } = useQuery<PaperTradingPortfolio[]>({
     queryKey: ["/api/paper-trading/portfolios"],
@@ -57,17 +58,6 @@ export default function PaperTrading() {
     refetchInterval: 30000,
   });
 
-  const { data: chartData, isLoading: loadingChart } = useQuery<CandlestickData<Time>[]>({
-    queryKey: ["/api/paper-trading/chart", selectedSymbol],
-    enabled: !!selectedSymbol,
-    select: (data: any[]) => data.map((d: any) => ({
-      time: d.time as Time,
-      open: d.open,
-      high: d.high,
-      low: d.low,
-      close: d.close,
-    })),
-  });
 
   const createPortfolioMutation = useMutation({
     mutationFn: async (data: { name: string; initialBalance: string }) => {
@@ -331,17 +321,103 @@ export default function PaperTrading() {
         </div>
       )}
 
-      <TradingViewChart 
-        symbol={selectedSymbol || 'Select a cryptocurrency'}
-        data={chartData || []}
-        isLoading={loadingChart}
-      />
+      <Card data-testid="card-chart-mode">
+        <CardHeader>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 text-primary" />
+              <CardTitle>
+                {tradingMode === "live" ? "Live Trading Chart" : "Practice Mode"}
+              </CardTitle>
+            </div>
+            <div className="flex items-center gap-2">
+              <Select value={chartInterval} onValueChange={setChartInterval}>
+                <SelectTrigger className="w-[140px]" data-testid="select-interval">
+                  <SelectValue placeholder="Timeframe" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">1 Minute</SelectItem>
+                  <SelectItem value="5">5 Minutes</SelectItem>
+                  <SelectItem value="15">15 Minutes</SelectItem>
+                  <SelectItem value="60">1 Hour</SelectItem>
+                  <SelectItem value="240">4 Hours</SelectItem>
+                  <SelectItem value="D">Daily</SelectItem>
+                  <SelectItem value="W">Weekly</SelectItem>
+                </SelectContent>
+              </Select>
+              <Tabs value={tradingMode} onValueChange={(v) => setTradingMode(v as "live" | "backtest")}>
+                <TabsList>
+                  <TabsTrigger value="live" data-testid="tab-mode-live">
+                    <TrendingUp className="h-4 w-4 mr-2" />
+                    Live
+                  </TabsTrigger>
+                  <TabsTrigger value="backtest" data-testid="tab-mode-backtest">
+                    <Play className="h-4 w-4 mr-2" />
+                    Practice
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+          </div>
+          {tradingMode === "live" && (
+            <CardDescription>
+              Professional charting with ALL indicators, drawing tools, and analysis features. Place paper trades at current market prices.
+            </CardDescription>
+          )}
+          {tradingMode === "backtest" && (
+            <CardDescription>
+              Practice mode - Test your trading strategy using the professional chart. Use TradingView's built-in Bar Replay feature to backtest historical data.
+            </CardDescription>
+          )}
+        </CardHeader>
+        <CardContent>
+          {selectedSymbol ? (
+            <>
+              {tradingMode === "backtest" && (
+                <Alert className="mb-4" data-testid="alert-backtest-tip">
+                  <Play className="h-4 w-4" />
+                  <AlertDescription>
+                    <strong>Pro Tip:</strong> Use the Bar Replay button (⏪) in the chart toolbar to replay historical price action and practice your trading strategy.
+                  </AlertDescription>
+                </Alert>
+              )}
+              <TradingViewAdvancedChart 
+                symbol={selectedSymbol}
+                interval={chartInterval}
+              />
+            </>
+          ) : (
+            <div className="flex items-center justify-center h-[600px] border-2 border-dashed rounded-lg">
+              <div className="text-center space-y-2">
+                <BarChart3 className="h-12 w-12 mx-auto text-muted-foreground" />
+                <p className="text-muted-foreground">Select a cryptocurrency to view the chart</p>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card data-testid="card-trading-interface">
           <CardHeader>
-            <CardTitle>Trade Journal</CardTitle>
-            <CardDescription>Plan your trade with risk management</CardDescription>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Trade Journal</CardTitle>
+                <CardDescription>Plan your trade with risk management</CardDescription>
+              </div>
+              {tradingMode === "backtest" && (
+                <Badge variant="outline" className="gap-1">
+                  <Play className="h-3 w-3" />
+                  Practice Mode
+                </Badge>
+              )}
+              {tradingMode === "live" && (
+                <Badge variant="default" className="gap-1 bg-green-500">
+                  <TrendingUp className="h-3 w-3" />
+                  Live Trading
+                </Badge>
+              )}
+            </div>
           </CardHeader>
           <CardContent className="space-y-4">
             <Tabs value={tradeType} onValueChange={(v) => setTradeType(v as "buy" | "sell")}>
