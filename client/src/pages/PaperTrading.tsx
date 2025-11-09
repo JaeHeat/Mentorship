@@ -34,7 +34,7 @@ interface PortfolioWithDetails extends PaperTradingPortfolio {
 export default function PaperTrading() {
   const { toast } = useToast();
   const [selectedPortfolioId, setSelectedPortfolioId] = useState<string | null>(null);
-  const [selectedSymbol, setSelectedSymbol] = useState<string>("");
+  const [selectedSymbol, setSelectedSymbol] = useState<string>("BTC");
   const [tradeType, setTradeType] = useState<"buy" | "sell">("buy");
   const [entryPrice, setEntryPrice] = useState("");
   const [stopLoss, setStopLoss] = useState("");
