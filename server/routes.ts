@@ -2017,6 +2017,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get historical chart data
+  app.get('/api/paper-trading/chart/:symbol', async (req, res) => {
+    try {
+      const { symbol } = req.params;
+      const days = parseInt(req.query.days as string) || 7;
+      
+      const historicalData = await cryptoPriceService.getHistoricalData(symbol, days);
+      
+      if (!historicalData || historicalData.length === 0) {
+        return res.status(404).json({ message: "Historical data not found for symbol" });
+      }
+
+      res.json(historicalData);
+    } catch (error) {
+      console.error("Error fetching historical data:", error);
+      res.status(500).json({ message: "Failed to fetch historical data" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

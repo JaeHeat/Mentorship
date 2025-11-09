@@ -26,6 +26,14 @@ export interface CryptoPrice {
   lastUpdated: Date;
 }
 
+export interface OHLCData {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+}
+
 class CryptoPriceService {
   private cache: Map<string, { data: CryptoPrice; timestamp: number }> = new Map();
   private cacheTimeout = 60000; // 1 minute cache
@@ -113,6 +121,38 @@ class CryptoPriceService {
     } catch (error) {
       console.error(`Error fetching price for ${symbol}:`, error);
       return null;
+    }
+  }
+
+  async getHistoricalData(symbol: string, days: number = 7): Promise<OHLCData[]> {
+    const upperSymbol = symbol.toUpperCase();
+    const id = SYMBOL_TO_ID[upperSymbol];
+    
+    if (!id) {
+      return [];
+    }
+
+    try {
+      const response = await fetch(
+        `${COINGECKO_API_BASE}/coins/${id}/ohlc?vs_currency=usd&days=${days}`
+      );
+
+      if (!response.ok) {
+        throw new Error(`CoinGecko API error: ${response.statusText}`);
+      }
+
+      const data: [number, number, number, number, number][] = await response.json();
+      
+      return data.map(([timestamp, open, high, low, close]) => ({
+        time: Math.floor(timestamp / 1000),
+        open,
+        high,
+        low,
+        close,
+      }));
+    } catch (error) {
+      console.error(`Error fetching historical data for ${symbol}:`, error);
+      return [];
     }
   }
 

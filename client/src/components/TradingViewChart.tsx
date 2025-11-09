@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createChart, ColorType, IChartApi, ISeriesApi, CandlestickData, Time } from 'lightweight-charts';
+import { createChart, ColorType, IChartApi, CandlestickData, Time } from 'lightweight-charts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,7 +13,6 @@ interface TradingViewChartProps {
 export function TradingViewChart({ symbol, data, isLoading }: TradingViewChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
-  const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const [chartType, setChartType] = useState<'candlestick' | 'area'>('candlestick');
 
   useEffect(() => {
@@ -51,7 +50,7 @@ export function TradingViewChart({ symbol, data, isLoading }: TradingViewChartPr
     chartRef.current = chart;
 
     if (chartType === 'candlestick') {
-      const candlestickSeries = chart.addCandlestickSeries({
+      const candlestickSeries = chart.addSeries('Candlestick', {
         upColor: '#22c55e',
         downColor: '#ef4444',
         borderUpColor: '#22c55e',
@@ -60,9 +59,8 @@ export function TradingViewChart({ symbol, data, isLoading }: TradingViewChartPr
         wickDownColor: '#ef4444',
       });
       candlestickSeries.setData(data);
-      seriesRef.current = candlestickSeries;
     } else {
-      const areaSeries = chart.addAreaSeries({
+      const areaSeries = chart.addSeries('Area', {
         lineColor: '#FF8C00',
         topColor: 'rgba(255, 140, 0, 0.4)',
         bottomColor: 'rgba(255, 140, 0, 0.0)',
@@ -84,7 +82,6 @@ export function TradingViewChart({ symbol, data, isLoading }: TradingViewChartPr
       if (chartRef.current) {
         chartRef.current.remove();
         chartRef.current = null;
-        seriesRef.current = null;
       }
     };
   }, [data, isLoading, chartType]);
