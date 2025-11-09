@@ -22,7 +22,12 @@ The platform features a dark-first, fintech-inspired UI with glass morphism effe
 *   **Paper Trading Simulator**: Virtual $10,000 portfolios, real-time CoinGecko price integration, secure buy/sell operations, and professional TradingView charts.
     - **Default Symbol**: BTC chart loads immediately on page visit
     - **Practice Mode Guide**: Step-by-step instructions on using TradingView's drawing tools, technical indicators, and chart analysis features for practice trading
-    - **Starter Trading Guide**: Comprehensive educational section covering Support/Resistance basics, identification methods, LONG/SHORT setups, and a 5-step practice plan
+    - **Starter Trading Guide**: Comprehensive educational section covering:
+      - Support/Resistance basics and identification methods
+      - LONG/SHORT setup strategies with color-coded instructions
+      - **Why Backtesting Matters**: Educational section explaining benefits (pattern recognition, realistic expectations, confidence building, risk management, emotional discipline) with warning about 90% trader failure rate
+      - **How to Backtest Manually**: Detailed 6-step workflow (Select Time Period, Mark Levels, Find Setups, Document Trades, Track Results, Analyze) with actionable instructions for each step
+      - **Your Practice Roadmap**: 5-step progression from backtesting to live trading (Backtest 20-30 trades, Forward test 10-20 trades, Analyze, Refine, Build confidence)
     - **Navigation Aid**: Visual pointer alert directing new traders to educational content at bottom of page
 *   **Trade Journal**: Enhanced with risk management inputs (SL, TP, Risk%), position size auto-calculation, and educational validation warnings.
 *   **Community Features**: Hall of Fame for top performers, Study Buddy Matching, and week-based percentile ranking.
