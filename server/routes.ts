@@ -23,6 +23,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
 
+  // Apply general API rate limiter to all /api routes (except webhook)
+  // Specific limiters on individual routes will override this
+  app.use('/api', (req, _res, next) => {
+    // Skip rate limiting for Stripe webhook (called by Stripe's servers, not users)
+    if (req.path === '/stripe-webhook') {
+      return next();
+    }
+    // Apply general API rate limiter to all other routes
+    return apiLimiter(req, _res, next);
+  });
+
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
@@ -637,7 +648,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Webhook to handle successful payments
-  app.post("/api/stripe-webhook", async (req, res) => {
+  app.post("/api/stripe-webhook", async (req: any, res) => {
     const sig = req.headers['stripe-signature'];
     
     if (!sig) {
@@ -646,8 +657,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     let event;
     try {
+      // Use rawBody for signature verification (captured in server/index.ts)
       event = stripe.webhooks.constructEvent(
-        req.body,
+        req.rawBody,
         sig,
         process.env.STRIPE_WEBHOOK_SECRET || ''
       );

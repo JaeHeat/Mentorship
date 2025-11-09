@@ -100,3 +100,78 @@ Preferred communication style: Simple, everyday language.
 **Development Tools**: Replit-specific Vite plugins, Drizzle Kit, ESBuild.
 **Session Storage**: `connect-pg-simple`.
 **Crypto Prices**: CoinGecko API (integrated via `server/cryptoPriceService.ts`).
+**Security**: Rate limiting via `express-rate-limit` (auth: 5/15min, API: 100/15min, payments: 10/hour, uploads: 20/hour, AI: 30/hour, trading: 100/hour).
+
+## Production Deployment
+
+### Required Environment Variables
+
+**Critical Secrets** (must be configured before launch):
+- `STRIPE_WEBHOOK_SECRET`: Webhook signing secret from Stripe Dashboard (format: `whsec_...`)
+  - Obtain from: Stripe Dashboard → Developers → Webhooks → [Your endpoint] → Click to reveal signing secret
+  - Purpose: Verifies webhook events are genuinely from Stripe (prevents spoofing)
+  - Note: Use LIVE mode secret for production (test mode secret for development)
+- `STRIPE_SECRET_KEY`: Stripe API secret key (already configured)
+- `VITE_STRIPE_PUBLIC_KEY`: Stripe publishable key (already configured)
+- `OPENAI_API_KEY`: OpenAI API key for AI Mentor chat (already configured)
+- `SESSION_SECRET`: Session encryption secret (already configured)
+- `DATABASE_URL`: PostgreSQL connection string (already configured via Replit database integration)
+
+### Stripe Webhook Setup Instructions
+
+**Step 1: Create Webhook Endpoint in Stripe Dashboard**
+1. Log into Stripe Dashboard (https://dashboard.stripe.com)
+2. Switch to LIVE mode (toggle in top-right corner)
+3. Navigate to: Developers → Webhooks
+4. Click "Add endpoint"
+5. Enter your production URL: `https://[your-replit-domain].replit.app/api/stripe-webhook`
+6. Select events to listen for: `payment_intent.succeeded`
+7. Click "Add endpoint"
+
+**Step 2: Retrieve and Configure Webhook Secret**
+1. On the webhook detail page, find "Signing secret" section
+2. Click "Click to reveal" to display the secret (format: `whsec_...`)
+3. Copy the secret
+4. Add to Replit Secrets: Key = `STRIPE_WEBHOOK_SECRET`, Value = [your secret]
+
+**Step 3: Verify Webhook Configuration**
+- The webhook handler is at `/api/stripe-webhook`
+- Signature verification is implemented using `stripe.webhooks.constructEvent()` with raw request body
+- Webhook creates enrollments automatically when `payment_intent.succeeded` fires
+- Duplicate enrollment prevention is built-in (checks if enrollment exists before creating)
+
+### Security Features
+
+**Rate Limiting** (applied to all API endpoints):
+- Authentication endpoints: 5 requests per 15 minutes (prevents brute force)
+- Payment endpoints: 10 requests per hour (prevents payment abuse)
+- Avatar uploads: 20 uploads per hour (prevents storage abuse)
+- AI Chat: 30 requests per hour (prevents OpenAI API abuse)
+- Paper trading: 100 trades per hour (prevents bot abuse)
+- General API: 100 requests per 15 minutes (prevents DDoS)
+
+**Error Handling**:
+- Error boundary wraps entire app for graceful degradation
+- Dashboard includes retry functionality for failed API calls
+- All payment operations have transaction rollback support
+
+**Avatar Upload Security**:
+- File type validation (JPEG, PNG, GIF, WebP only)
+- 5MB file size limit
+- Unique filenames with crypto-random generation
+- Rate limiting (20 uploads/hour per IP)
+
+### Admin Setup
+
+To promote a user to admin (required for admin panel access):
+```bash
+tsx server/setupAdmin.ts [user_email_or_id]
+```
+
+### Known Configuration Notes
+
+- Stripe webhook endpoint must be configured in LIVE mode for production
+- Rate limiting is IP-based (shared corporate IPs may hit limits faster)
+- Session storage uses PostgreSQL (no Redis required)
+- Object storage is configured via Replit integration (PUBLIC_OBJECT_SEARCH_PATHS, DEFAULT_OBJECT_STORAGE_BUCKET_ID)
+- Course ID for testing: `719d032d-deaf-44bc-a0d0-c3556f2b44f8`
