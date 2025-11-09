@@ -39,9 +39,9 @@ export default function ChapterPage() {
   const [, setLocation] = useLocation();
   const chapterId = params?.id;
 
-  // Get user's enrollment to fetch chapters
-  const { data: enrollments } = useQuery<any[]>({
-    queryKey: ['/api/enrollments', user?.id],
+  // Get user's enrollment to fetch chapters (use same query key as Dashboard)
+  const { data: enrollments, isLoading: enrollmentsLoading } = useQuery<any[]>({
+    queryKey: ['/api/enrollments'],
     enabled: !!user,
   });
 
@@ -49,6 +49,7 @@ export default function ChapterPage() {
   const { data: allChapters, isLoading: chapterLoading } = useQuery<Chapter[]>({
     queryKey: ['/api/courses', enrollments?.[0]?.courseId, 'chapters'],
     enabled: !!user && !!enrollments?.[0]?.courseId,
+    refetchOnMount: 'always', // Always refetch to get latest early unlock status
   });
 
   const chapter = allChapters?.find(ch => ch.id === chapterId);
@@ -63,7 +64,7 @@ export default function ChapterPage() {
     enabled: !!user && !!chapterId,
   });
 
-  const isLoading = chapterLoading || lessonsLoading || quizLoading;
+  const isLoading = enrollmentsLoading || chapterLoading || lessonsLoading || quizLoading;
 
   if (isLoading) {
     return (
