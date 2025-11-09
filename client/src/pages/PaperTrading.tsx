@@ -366,7 +366,7 @@ export default function PaperTrading() {
           )}
           {tradingMode === "backtest" && (
             <CardDescription>
-              Practice mode - Test your trading strategy using the professional chart. Use TradingView's built-in Bar Replay feature to backtest historical data.
+              Practice mode - Use TradingView's Bar Replay feature to backtest strategies on historical data before risking real money.
             </CardDescription>
           )}
         </CardHeader>
@@ -374,10 +374,20 @@ export default function PaperTrading() {
           {selectedSymbol ? (
             <>
               {tradingMode === "backtest" && (
-                <Alert className="mb-4" data-testid="alert-backtest-tip">
-                  <Play className="h-4 w-4" />
+                <Alert className="mb-4 bg-primary/5 border-primary/20" data-testid="alert-backtest-tip">
+                  <Play className="h-4 w-4 text-primary" />
                   <AlertDescription>
-                    <strong>Pro Tip:</strong> Use the Bar Replay button (⏪) in the chart toolbar to replay historical price action and practice your trading strategy.
+                    <div className="space-y-2">
+                      <p className="font-semibold text-primary">How to Use Bar Replay:</p>
+                      <ol className="text-sm space-y-1 ml-4 list-decimal">
+                        <li>Look for the <strong>rewind button</strong> (looks like a backwards arrow) in the chart toolbar at the top</li>
+                        <li>Click it to open the Bar Replay panel</li>
+                        <li>Select a historical date to start your replay from</li>
+                        <li>Use the play, pause, and speed controls to replay price action bar-by-bar</li>
+                        <li>Practice identifying setups and placing trades as price unfolds</li>
+                      </ol>
+                      <p className="text-xs text-muted-foreground mt-2">This lets you backtest your strategy on real historical data before trading live!</p>
+                    </div>
                   </AlertDescription>
                 </Alert>
               )}
@@ -605,6 +615,106 @@ export default function PaperTrading() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent" data-testid="card-trading-guide">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
+              <BarChart3 className="h-4 w-4 text-primary" />
+            </div>
+            <div>
+              <CardTitle>Starter Trading Guide</CardTitle>
+              <CardDescription>
+                Learn basic Support & Resistance to start practicing before we cover advanced strategies
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-4">
+            <div>
+              <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
+                <div className="h-6 w-1 bg-green-500 rounded" />
+                What is Support & Resistance?
+              </h3>
+              <div className="ml-3 space-y-2 text-sm text-muted-foreground">
+                <p><strong className="text-foreground">Support:</strong> A price level where buying pressure historically prevents further decline. Think of it as a "floor" where buyers step in.</p>
+                <p><strong className="text-foreground">Resistance:</strong> A price level where selling pressure historically prevents further advance. Think of it as a "ceiling" where sellers take profits.</p>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
+                <div className="h-6 w-1 bg-primary rounded" />
+                How to Identify S/R Levels
+              </h3>
+              <div className="ml-3 space-y-2 text-sm">
+                <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
+                  <li><strong className="text-foreground">Look for horizontal price clusters:</strong> Areas where price has bounced multiple times</li>
+                  <li><strong className="text-foreground">Check previous highs/lows:</strong> Historical peaks often become resistance, bottoms become support</li>
+                  <li><strong className="text-foreground">Use the drawing tools:</strong> Draw horizontal lines on the chart at these key levels</li>
+                  <li><strong className="text-foreground">Watch for round numbers:</strong> Psychological levels like $30,000, $50,000 often act as S/R</li>
+                </ol>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
+                <div className="h-6 w-1 bg-orange-500 rounded" />
+                Starter Strategy: S/R Bounces
+              </h3>
+              <div className="ml-3 space-y-3">
+                <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/20">
+                  <p className="font-semibold text-sm text-green-500 mb-1 flex items-center gap-2">
+                    <TrendingUp className="h-4 w-4" />
+                    LONG Setup (Buy)
+                  </p>
+                  <ol className="text-xs text-muted-foreground space-y-1 ml-4 list-decimal">
+                    <li>Wait for price to approach a <strong className="text-foreground">support level</strong></li>
+                    <li>Watch for bullish confirmation (green candles, volume increase)</li>
+                    <li><strong className="text-foreground">Entry:</strong> Buy when price bounces off support</li>
+                    <li><strong className="text-foreground">Stop Loss:</strong> Place just below the support level (1-2% below)</li>
+                    <li><strong className="text-foreground">Take Profit:</strong> Target the next resistance level above</li>
+                  </ol>
+                </div>
+
+                <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+                  <p className="font-semibold text-sm text-red-500 mb-1 flex items-center gap-2">
+                    <TrendingDown className="h-4 w-4" />
+                    SHORT Setup (Sell)
+                  </p>
+                  <ol className="text-xs text-muted-foreground space-y-1 ml-4 list-decimal">
+                    <li>Wait for price to approach a <strong className="text-foreground">resistance level</strong></li>
+                    <li>Watch for bearish confirmation (red candles, volume increase)</li>
+                    <li><strong className="text-foreground">Entry:</strong> Sell when price rejects resistance</li>
+                    <li><strong className="text-foreground">Stop Loss:</strong> Place just above the resistance level (1-2% above)</li>
+                    <li><strong className="text-foreground">Take Profit:</strong> Target the next support level below</li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
+                <div className="h-6 w-1 bg-blue-500 rounded" />
+                Practice Plan
+              </h3>
+              <div className="ml-3 space-y-2 text-sm text-muted-foreground">
+                <ol className="list-decimal list-inside space-y-1">
+                  <li><strong className="text-foreground">Use Practice Mode:</strong> Switch to Practice tab and use Bar Replay to practice identifying S/R levels</li>
+                  <li><strong className="text-foreground">Draw levels:</strong> Use TradingView's drawing tools to mark support and resistance</li>
+                  <li><strong className="text-foreground">Paper trade:</strong> Place practice trades using the Trade Journal above, documenting your S/R levels</li>
+                  <li><strong className="text-foreground">Track results:</strong> Review your trades in the Transaction History to see what works</li>
+                  <li><strong className="text-foreground">Build experience:</strong> Aim for 10-20 practice trades before switching to Live mode</li>
+                </ol>
+                <div className="mt-3 p-2 bg-primary/5 rounded border border-primary/20 text-xs">
+                  <p><strong className="text-primary">Remember:</strong> This is a simple starter strategy to help you learn the tools. You'll learn advanced strategies (breakouts, trend following, pattern trading) in later weeks of the course!</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <Tabs defaultValue="holdings" className="space-y-4">
         <TabsList>
