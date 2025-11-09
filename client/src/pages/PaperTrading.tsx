@@ -10,7 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { TrendingUp, TrendingDown, Wallet, DollarSign, Activity, Plus, ArrowUpRight, ArrowDownRight, AlertTriangle, Play, Pause, BarChart3 } from "lucide-react";
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
+import { TrendingUp, TrendingDown, Wallet, DollarSign, Activity, Plus, ArrowUpRight, ArrowDownRight, AlertTriangle, Play, Pause, BarChart3, ChevronDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { TradingViewAdvancedChart } from "@/components/TradingViewAdvancedChart";
 import type { PaperTradingPortfolio, PaperTradingHolding, PaperTradingTransaction } from "@shared/schema";
@@ -43,6 +44,9 @@ export default function PaperTrading() {
   const [showCreatePortfolio, setShowCreatePortfolio] = useState(false);
   const [tradingMode, setTradingMode] = useState<"live" | "backtest">("live");
   const [chartInterval, setChartInterval] = useState("D");
+  const [whyBacktestingOpen, setWhyBacktestingOpen] = useState(true);
+  const [howToBacktestOpen, setHowToBacktestOpen] = useState(false);
+  const [practiceRoadmapOpen, setPracticeRoadmapOpen] = useState(false);
 
   const { data: portfolios, isLoading: loadingPortfolios } = useQuery<PaperTradingPortfolio[]>({
     queryKey: ["/api/paper-trading/portfolios"],
@@ -705,35 +709,47 @@ export default function PaperTrading() {
               </div>
             </div>
 
-            <div data-testid="section-why-backtesting">
-              <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
-                <div className="h-6 w-1 bg-purple-500 rounded" />
-                Why Backtesting Matters
-              </h3>
-              <div className="ml-3 space-y-3 text-sm text-muted-foreground">
-                <p className="text-foreground">
-                  <strong>Backtesting is analyzing historical price data to validate trading strategies before risking real money.</strong> It's the difference between gambling and strategic trading.
-                </p>
-                <div className="space-y-2">
-                  <p className="text-foreground font-semibold">What backtesting teaches you:</p>
-                  <ul className="list-disc list-inside space-y-1 ml-2">
-                    <li><strong className="text-foreground">Pattern Recognition:</strong> Train your eyes to spot high-probability setups instantly</li>
-                    <li><strong className="text-foreground">Realistic Expectations:</strong> Discover your strategy's actual win rate and profit potential</li>
-                    <li><strong className="text-foreground">Confidence Building:</strong> When you've seen a setup work 15 times historically, you'll execute with conviction</li>
-                    <li><strong className="text-foreground">Risk Management:</strong> Identify where to place stops and targets based on actual price behavior</li>
-                    <li><strong className="text-foreground">Emotional Discipline:</strong> Practice executing your plan without the pressure of real money</li>
-                  </ul>
-                </div>
-                <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20" data-testid="warning-backtesting-importance">
-                  <p className="text-xs">
-                    <strong className="text-destructive">Warning:</strong> 90% of traders lose money because they skip this step. They jump into live trading without knowing if their strategy actually works. Don't be part of that statistic.
+            <Collapsible 
+              open={whyBacktestingOpen} 
+              onOpenChange={setWhyBacktestingOpen}
+              data-testid="section-why-backtesting"
+            >
+              <CollapsibleTrigger 
+                className="w-full group"
+                data-testid="collapsible-trigger-why-backtesting"
+              >
+                <h3 className="font-semibold text-lg mb-2 flex items-center gap-2 hover-elevate cursor-pointer rounded-md -mx-1 px-1 py-1">
+                  <div className="h-6 w-1 bg-purple-500 rounded" />
+                  Why Backtesting Matters
+                  <ChevronDown className="h-4 w-4 ml-auto transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </h3>
+              </CollapsibleTrigger>
+              <CollapsibleContent data-testid="collapsible-content-why-backtesting">
+                <div className="ml-3 space-y-3 text-sm text-muted-foreground">
+                  <p className="text-foreground">
+                    <strong>Backtesting is analyzing historical price data to validate trading strategies before risking real money.</strong> It's the difference between gambling and strategic trading.
+                  </p>
+                  <div className="space-y-2">
+                    <p className="text-foreground font-semibold">What backtesting teaches you:</p>
+                    <ul className="list-disc list-inside space-y-1 ml-2">
+                      <li><strong className="text-foreground">Pattern Recognition:</strong> Train your eyes to spot high-probability setups instantly</li>
+                      <li><strong className="text-foreground">Realistic Expectations:</strong> Discover your strategy's actual win rate and profit potential</li>
+                      <li><strong className="text-foreground">Confidence Building:</strong> When you've seen a setup work 15 times historically, you'll execute with conviction</li>
+                      <li><strong className="text-foreground">Risk Management:</strong> Identify where to place stops and targets based on actual price behavior</li>
+                      <li><strong className="text-foreground">Emotional Discipline:</strong> Practice executing your plan without the pressure of real money</li>
+                    </ul>
+                  </div>
+                  <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20" data-testid="warning-backtesting-importance">
+                    <p className="text-xs">
+                      <strong className="text-destructive">Warning:</strong> 90% of traders lose money because they skip this step. They jump into live trading without knowing if their strategy actually works. Don't be part of that statistic.
+                    </p>
+                  </div>
+                  <p className="text-xs italic">
+                    Professional traders spend months backtesting before risking a single dollar. This is non-negotiable for success.
                   </p>
                 </div>
-                <p className="text-xs italic">
-                  Professional traders spend months backtesting before risking a single dollar. This is non-negotiable for success.
-                </p>
-              </div>
-            </div>
+              </CollapsibleContent>
+            </Collapsible>
 
             <div data-testid="section-how-to-backtest">
               <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
