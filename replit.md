@@ -38,7 +38,15 @@ Preferred communication style: Simple, everyday language.
 **Authentication Choice**: Replit Auth OIDC for zero-configuration, secure authentication.
 **Database Access Pattern**: Repository pattern via an `IStorage` interface for separation of concerns.
 **Gamification**: Implemented an XP and leveling system, badge framework, and weekly challenges with deterministic question generation and XP exploit prevention.
-**Paper Trading Simulator**: Virtual $10,000 portfolios, real-time CoinGecko price integration (server-side fetched), and secure buy/sell operations.
+**Paper Trading Simulator**: Virtual $10,000 portfolios, real-time CoinGecko price integration (server-side fetched), secure buy/sell operations, and TradingView charts with candlestick/area visualizations.
+**TradingView Charts Integration (Nov 2025)**: 
+  - **Library**: TradingView Lightweight Charts (`lightweight-charts` package, ~45KB gzipped, Apache 2.0 license)
+  - **Features**: Candlestick and area chart types, 7-day historical OHLC data, auto-resize, dark theme integration
+  - **Backend**: Historical data endpoint `GET /api/paper-trading/chart/:symbol?days=7` using CoinGecko OHLC API
+  - **Component**: `client/src/components/TradingViewChart.tsx` with loading states, empty states, and proper cleanup
+  - **Supported Assets**: BTC, ETH, SOL, ADA, DOT, MATIC, AVAX, LINK
+  - **Performance**: Chart updates on symbol change, React Query caching for efficiency
+  - **Future Improvements**: Chart data caching, responsive height, persistent chart instances for reduced flicker
 **Trade Journal Enhancements**: Risk management inputs (SL, TP, Risk%), position size auto-calculation, and educational validation warnings (Poor R:R, High Risk).
 **Visual Engagement (Phase 1 - Nov 2025)**:
   - **Countdown Timers**: Real-time countdown displays showing unlock times on locked chapters (Dashboard and Chapter pages)
@@ -96,10 +104,11 @@ Preferred communication style: Simple, everyday language.
 **Database**: Neon Serverless PostgreSQL (`@neondatabase/serverless`).
 **Authentication**: Replit Auth OIDC (`openid-client`, `passport`).
 **AI Integration**: OpenAI GPT-4o-mini via Replit AI Integrations (`openai`).
-**Third-Party UI Libraries**: `canvas-confetti`, `recharts`, `framer-motion`, `react-icons`, `lucide-react`.
+**Third-Party UI Libraries**: `canvas-confetti`, `recharts`, `framer-motion`, `react-icons`, `lucide-react`, `lightweight-charts`.
 **Development Tools**: Replit-specific Vite plugins, Drizzle Kit, ESBuild.
 **Session Storage**: `connect-pg-simple`.
 **Crypto Prices**: CoinGecko API (integrated via `server/cryptoPriceService.ts`).
+**Chart Visualization**: TradingView Lightweight Charts for OHLC candlestick and area charts.
 **Security**: Rate limiting via `express-rate-limit` (auth: 5/15min, API: 100/15min, payments: 10/hour, uploads: 20/hour, AI: 30/hour, trading: 100/hour).
 
 ## Production Deployment
