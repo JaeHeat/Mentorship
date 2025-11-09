@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AIMentorChatButton } from "@/components/AIMentorChat";
 import { LevelUpModal } from "@/components/LevelUpModal";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -166,8 +167,10 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <TooltipProvider>
-          <Toaster />
-          <AppContent />
+          <ErrorBoundary>
+            <Toaster />
+            <AppContent />
+          </ErrorBoundary>
         </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>

@@ -8,10 +8,11 @@ import { ProgressChart } from "@/components/ProgressChart";
 import { ActivityHeatmap } from "@/components/ActivityHeatmap";
 import { CountdownCard } from "@/components/CountdownTimer";
 import { ActiveMultiplierBanner } from "@/components/ActiveMultiplierBanner";
+import { QueryErrorState } from "@/components/QueryErrorState";
 import { TrendingUp, CheckCircle2, Target, Award, Play, Loader2, Trophy, Flame, Unlock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation } from "wouter";
 import type { Enrollment, Chapter, UserStats } from "@shared/schema";
@@ -19,8 +20,9 @@ import type { Enrollment, Chapter, UserStats } from "@shared/schema";
 export default function Dashboard() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
 
-  const { data: stats, isLoading: statsLoading } = useQuery<{
+  const { data: stats, isLoading: statsLoading, error: statsError, isError: isStatsError } = useQuery<{
     courseProgress: number;
     lessonsCompleted: number;
     totalLessons: number;
@@ -30,16 +32,22 @@ export default function Dashboard() {
   }>({
     queryKey: ['/api/dashboard/stats'],
     enabled: !!user,
+    retry: 2,
+    retryDelay: 1000,
   });
 
-  const { data: enrollments, isLoading: enrollmentsLoading } = useQuery<Enrollment[]>({
+  const { data: enrollments, isLoading: enrollmentsLoading, error: enrollmentsError, isError: isEnrollmentsError } = useQuery<Enrollment[]>({
     queryKey: ['/api/enrollments'],
     enabled: !!user,
+    retry: 2,
+    retryDelay: 1000,
   });
 
-  const { data: chapters, isLoading: chaptersLoading } = useQuery<Array<Chapter & { isUnlocked: boolean; unlockDate: Date }>>({
+  const { data: chapters, isLoading: chaptersLoading, error: chaptersError, isError: isChaptersError } = useQuery<Array<Chapter & { isUnlocked: boolean; unlockDate: Date }>>({
     queryKey: ['/api/courses', enrollments?.[0]?.courseId, 'chapters'],
     enabled: !!user && !!enrollments?.[0]?.courseId,
+    retry: 2,
+    retryDelay: 1000,
   });
 
   const { data: userStats } = useQuery<UserStats>({
@@ -58,6 +66,14 @@ export default function Dashboard() {
   });
 
   const isLoading = statsLoading || enrollmentsLoading || chaptersLoading;
+  const isError = isStatsError || isEnrollmentsError || isChaptersError;
+  const error = statsError || enrollmentsError || chaptersError;
+
+  const handleRetry = () => {
+    queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/enrollments'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/courses'] });
+  };
 
   // Find next locked chapter
   const nextLockedChapter = chapters?.find(ch => !ch.isUnlocked);
@@ -72,6 +88,17 @@ export default function Dashboard() {
           </Button>
         </div>
       </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <QueryErrorState 
+        error={error as Error | null}
+        onRetry={handleRetry}
+        title="Failed to load dashboard"
+        description="We couldn't load your dashboard data. Please try again."
+      />
     );
   }
 

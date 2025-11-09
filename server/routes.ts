@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { isAdmin } from "./middleware/isAdmin";
+import { apiLimiter, authLimiter, paymentLimiter, uploadLimiter, aiChatLimiter, tradingLimiter } from "./middleware/rateLimiter";
 import { insertEnrollmentSchema, insertLessonProgressSchema, insertQuizAttemptSchema, insertAchievementSchema, insertAssignmentSubmissionSchema } from "@shared/schema";
 import { getChatResponse } from "./ai";
 import { cryptoPriceService } from "./cryptoPriceService";
@@ -54,7 +55,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Avatar upload route
-  app.post('/api/user/avatar', isAuthenticated, upload.single('avatar'), async (req: any, res) => {
+  app.post('/api/user/avatar', uploadLimiter, isAuthenticated, upload.single('avatar'), async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       
@@ -550,7 +551,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   // Stripe payment route for course enrollment
-  app.post("/api/create-payment-intent", isAuthenticated, async (req: any, res) => {
+  app.post("/api/create-payment-intent", paymentLimiter, isAuthenticated, async (req: any, res) => {
     try {
       const { courseId } = req.body;
       const userId = req.user.claims.sub;
@@ -586,7 +587,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Verify payment and enrollment status
-  app.get("/api/verify-payment/:paymentIntentId", isAuthenticated, async (req: any, res) => {
+  app.get("/api/verify-payment/:paymentIntentId", paymentLimiter, isAuthenticated, async (req: any, res) => {
     try {
       const { paymentIntentId } = req.params;
       const userId = req.user.claims.sub;
@@ -1358,7 +1359,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // AI Mentor Chat - Send message
-  app.post('/api/ai-mentor/chat', isAuthenticated, async (req, res) => {
+  app.post('/api/ai-mentor/chat', aiChatLimiter, isAuthenticated, async (req, res) => {
     try {
       const userId = req.user!.claims.sub;
       const { message } = req.body;
@@ -1772,7 +1773,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create new portfolio
-  app.post('/api/paper-trading/portfolios', isAuthenticated, async (req: any, res) => {
+  app.post('/api/paper-trading/portfolios', tradingLimiter, isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { name = 'My Portfolio', initialBalance = '10000' } = req.body;
@@ -1827,7 +1828,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Execute trade (buy or sell)
-  app.post('/api/paper-trading/trade', isAuthenticated, async (req: any, res) => {
+  app.post('/api/paper-trading/trade', tradingLimiter, isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { portfolioId, symbol, type, quantity } = req.body;
