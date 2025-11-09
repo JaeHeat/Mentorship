@@ -20,6 +20,9 @@ The platform features a dark-first, fintech-inspired UI with glass morphism effe
 *   **Content Drip Logic**: Chapters unlock based on `enrollment.createdAt` plus a defined `unlockDelayDays`.
 *   **Gamification**: XP and leveling system, badge framework, weekly challenges, and an early access unlock system based on perfect quiz scores. XP multipliers are also implemented.
 *   **Paper Trading Simulator**: Virtual $10,000 portfolios, real-time CoinGecko price integration, secure buy/sell operations, and professional TradingView charts.
+    - **Default Symbol**: BTC chart loads immediately on page visit
+    - **Bar Replay Guide**: Step-by-step instructions in Practice mode on how to access and use TradingView's Bar Replay feature
+    - **Starter Trading Guide**: Comprehensive educational section covering Support/Resistance basics, identification methods, LONG/SHORT setups, and a 5-step practice plan
 *   **Trade Journal**: Enhanced with risk management inputs (SL, TP, Risk%), position size auto-calculation, and educational validation warnings.
 *   **Community Features**: Hall of Fame for top performers, Study Buddy Matching, and week-based percentile ranking.
 *   **Personalization**: Avatar customization via Replit Object Storage, before/after knowledge assessments, and dedicated profile settings.
