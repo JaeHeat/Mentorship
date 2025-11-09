@@ -705,21 +705,133 @@ export default function PaperTrading() {
               </div>
             </div>
 
-            <div>
+            <div data-testid="section-why-backtesting">
+              <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
+                <div className="h-6 w-1 bg-purple-500 rounded" />
+                Why Backtesting Matters
+              </h3>
+              <div className="ml-3 space-y-3 text-sm text-muted-foreground">
+                <p className="text-foreground">
+                  <strong>Backtesting is analyzing historical price data to validate trading strategies before risking real money.</strong> It's the difference between gambling and strategic trading.
+                </p>
+                <div className="space-y-2">
+                  <p className="text-foreground font-semibold">What backtesting teaches you:</p>
+                  <ul className="list-disc list-inside space-y-1 ml-2">
+                    <li><strong className="text-foreground">Pattern Recognition:</strong> Train your eyes to spot high-probability setups instantly</li>
+                    <li><strong className="text-foreground">Realistic Expectations:</strong> Discover your strategy's actual win rate and profit potential</li>
+                    <li><strong className="text-foreground">Confidence Building:</strong> When you've seen a setup work 15 times historically, you'll execute with conviction</li>
+                    <li><strong className="text-foreground">Risk Management:</strong> Identify where to place stops and targets based on actual price behavior</li>
+                    <li><strong className="text-foreground">Emotional Discipline:</strong> Practice executing your plan without the pressure of real money</li>
+                  </ul>
+                </div>
+                <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20" data-testid="warning-backtesting-importance">
+                  <p className="text-xs">
+                    <strong className="text-destructive">Warning:</strong> 90% of traders lose money because they skip this step. They jump into live trading without knowing if their strategy actually works. Don't be part of that statistic.
+                  </p>
+                </div>
+                <p className="text-xs italic">
+                  Professional traders spend months backtesting before risking a single dollar. This is non-negotiable for success.
+                </p>
+              </div>
+            </div>
+
+            <div data-testid="section-how-to-backtest">
               <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
                 <div className="h-6 w-1 bg-blue-500 rounded" />
-                Practice Plan
+                How to Backtest Manually
+              </h3>
+              <div className="ml-3 space-y-3 text-sm text-muted-foreground">
+                <p className="text-foreground">
+                  Manual backtesting means reviewing historical charts to see if your strategy would have worked. Here's your step-by-step workflow:
+                </p>
+                
+                <div className="space-y-3">
+                  <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-1">
+                    <p className="font-semibold text-foreground mb-2">Step 1: Select Your Time Period</p>
+                    <ul className="text-xs space-y-1 ml-4 list-disc">
+                      <li>Switch to <strong>Practice Mode</strong> tab above</li>
+                      <li>Use your mouse scroll wheel to zoom out on the chart</li>
+                      <li>Scroll back 3-6 months to see enough historical data</li>
+                      <li>Choose a timeframe (Daily or 4H recommended for beginners)</li>
+                    </ul>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-2">
+                    <p className="font-semibold text-foreground mb-2">Step 2: Mark Your Levels</p>
+                    <ul className="text-xs space-y-1 ml-4 list-disc">
+                      <li>Look at the <strong>left sidebar</strong> - click the horizontal line tool</li>
+                      <li>Draw support levels where price bounced up multiple times</li>
+                      <li>Draw resistance levels where price got rejected down</li>
+                      <li>Use different colors: green for support, red for resistance</li>
+                    </ul>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-3">
+                    <p className="font-semibold text-foreground mb-2">Step 3: Find Historical Setups</p>
+                    <ul className="text-xs space-y-1 ml-4 list-disc">
+                      <li>Scroll through the chart looking for S/R bounces</li>
+                      <li>When price approached support and bounced - that's a LONG setup</li>
+                      <li>When price hit resistance and rejected - that's a SHORT setup</li>
+                      <li>Mark each setup with a vertical line (drawing tools)</li>
+                    </ul>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-4">
+                    <p className="font-semibold text-foreground mb-2">Step 4: Document Your Trades</p>
+                    <ul className="text-xs space-y-1 ml-4 list-disc">
+                      <li>For each setup, fill out the <strong>Trade Journal</strong> above</li>
+                      <li>Entry: Where you would have entered (at the S/R level)</li>
+                      <li>Stop Loss: 1-2% beyond the S/R level</li>
+                      <li>Take Profit: The next S/R level in your direction</li>
+                      <li>Risk %: Use 1-2% for practice</li>
+                    </ul>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-5">
+                    <p className="font-semibold text-foreground mb-2">Step 5: Track What Happened</p>
+                    <ul className="text-xs space-y-1 ml-4 list-disc">
+                      <li>After "placing" the trade, see what actually happened</li>
+                      <li>Did price hit your stop loss or take profit?</li>
+                      <li>Record it in notes: "Win - 2.5R" or "Loss - hit SL"</li>
+                      <li>Calculate your win rate: (Wins / Total Trades) × 100</li>
+                    </ul>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-6">
+                    <p className="font-semibold text-foreground mb-2">Step 6: Analyze Your Results</p>
+                    <ul className="text-xs space-y-1 ml-4 list-disc">
+                      <li>Complete <strong>20-30 historical trades</strong> minimum</li>
+                      <li>If win rate is above 50% - your strategy has potential</li>
+                      <li>Check Transaction History to review all trades</li>
+                      <li>Identify patterns: What setups work best? Which fail?</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="mt-3 p-3 bg-primary/5 rounded border border-primary/20" data-testid="tip-backtest-goal">
+                  <p className="text-xs">
+                    <strong className="text-primary">Pro Tip:</strong> The goal isn't to find a perfect strategy. It's to build <strong>pattern recognition</strong> so you can spot high-probability setups instantly when trading live. Think of this as your flight simulator hours before you pilot the real plane.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div data-testid="section-practice-roadmap">
+              <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
+                <div className="h-6 w-1 bg-orange-500 rounded" />
+                Your Practice Roadmap
               </h3>
               <div className="ml-3 space-y-2 text-sm text-muted-foreground">
+                <p className="text-foreground mb-2">Follow this progression to build real trading skills:</p>
                 <ol className="list-decimal list-inside space-y-1">
-                  <li><strong className="text-foreground">Switch to Practice Mode:</strong> Use the chart's drawing tools and indicators to identify S/R levels on historical data</li>
-                  <li><strong className="text-foreground">Draw levels:</strong> Mark support and resistance lines using TradingView's drawing tools (left sidebar)</li>
-                  <li><strong className="text-foreground">Add indicators:</strong> Use RSI, MACD, or Moving Averages to confirm your setups (click fx button at top)</li>
-                  <li><strong className="text-foreground">Paper trade:</strong> Place practice trades using the Trade Journal when you spot setups</li>
-                  <li><strong className="text-foreground">Track results:</strong> Review your trades in Transaction History and aim for 10-20 practice trades before going Live</li>
+                  <li><strong className="text-foreground">Backtest 20-30 trades:</strong> Review 3-6 months of historical data using the steps above</li>
+                  <li><strong className="text-foreground">Forward test 10-20 trades:</strong> Switch to Live mode and paper trade in real-time (no backtesting)</li>
+                  <li><strong className="text-foreground">Analyze everything:</strong> Calculate win rate, average profit, biggest losses</li>
+                  <li><strong className="text-foreground">Refine your strategy:</strong> Keep what works, eliminate what doesn't</li>
+                  <li><strong className="text-foreground">Build confidence:</strong> Only move to real money when you're consistently profitable in paper trading</li>
                 </ol>
                 <div className="mt-3 p-2 bg-primary/5 rounded border border-primary/20 text-xs">
-                  <p><strong className="text-primary">Remember:</strong> This is a simple starter strategy to help you learn the tools. You'll learn advanced strategies (breakouts, trend following, pattern trading) in later weeks of the course!</p>
+                  <p><strong className="text-primary">Remember:</strong> This S/R bounce strategy is just the beginning. You'll learn breakouts, trend following, pattern trading, and institutional strategies in later weeks. Master this foundation first!</p>
                 </div>
               </div>
             </div>
