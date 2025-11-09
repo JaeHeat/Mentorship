@@ -12,7 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { TrendingUp, TrendingDown, Wallet, DollarSign, Activity, Plus, ArrowUpRight, ArrowDownRight, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { TradingViewChart } from "@/components/TradingViewChart";
 import type { PaperTradingPortfolio, PaperTradingHolding, PaperTradingTransaction } from "@shared/schema";
+import type { CandlestickData, Time } from "lightweight-charts";
 
 interface CryptoPrice {
   symbol: string;
@@ -53,6 +55,18 @@ export default function PaperTrading() {
   const { data: prices, isLoading: loadingPrices } = useQuery<CryptoPrice[]>({
     queryKey: ["/api/paper-trading/prices"],
     refetchInterval: 30000,
+  });
+
+  const { data: chartData, isLoading: loadingChart } = useQuery<CandlestickData<Time>[]>({
+    queryKey: ["/api/paper-trading/chart", selectedSymbol],
+    enabled: !!selectedSymbol,
+    select: (data: any[]) => data.map((d: any) => ({
+      time: d.time as Time,
+      open: d.open,
+      high: d.high,
+      low: d.low,
+      close: d.close,
+    })),
   });
 
   const createPortfolioMutation = useMutation({
@@ -316,6 +330,12 @@ export default function PaperTrading() {
           </Card>
         </div>
       )}
+
+      <TradingViewChart 
+        symbol={selectedSymbol || 'Select a cryptocurrency'}
+        data={chartData || []}
+        isLoading={loadingChart}
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card data-testid="card-trading-interface">

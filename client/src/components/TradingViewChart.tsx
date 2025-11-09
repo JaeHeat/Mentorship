@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { createChart, ColorType, IChartApi, CandlestickData, Time } from 'lightweight-charts';
+import { 
+  createChart, 
+  ColorType, 
+  IChartApi, 
+  CandlestickData, 
+  Time,
+  CandlestickSeries,
+  AreaSeries
+} from 'lightweight-charts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -50,7 +58,7 @@ export function TradingViewChart({ symbol, data, isLoading }: TradingViewChartPr
     chartRef.current = chart;
 
     if (chartType === 'candlestick') {
-      const candlestickSeries = chart.addSeries('Candlestick', {
+      const candlestickSeries = chart.addSeries(CandlestickSeries, {
         upColor: '#22c55e',
         downColor: '#ef4444',
         borderUpColor: '#22c55e',
@@ -60,7 +68,7 @@ export function TradingViewChart({ symbol, data, isLoading }: TradingViewChartPr
       });
       candlestickSeries.setData(data);
     } else {
-      const areaSeries = chart.addSeries('Area', {
+      const areaSeries = chart.addSeries(AreaSeries, {
         lineColor: '#FF8C00',
         topColor: 'rgba(255, 140, 0, 0.4)',
         bottomColor: 'rgba(255, 140, 0, 0.0)',
