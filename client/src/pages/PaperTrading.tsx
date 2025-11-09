@@ -751,86 +751,98 @@ export default function PaperTrading() {
               </CollapsibleContent>
             </Collapsible>
 
-            <div data-testid="section-how-to-backtest">
-              <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
-                <div className="h-6 w-1 bg-blue-500 rounded" />
-                How to Backtest Manually
-              </h3>
-              <div className="ml-3 space-y-3 text-sm text-muted-foreground">
-                <p className="text-foreground">
-                  Manual backtesting means reviewing historical charts to see if your strategy would have worked. Here's your step-by-step workflow:
-                </p>
-                
-                <div className="space-y-3">
-                  <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-1">
-                    <p className="font-semibold text-foreground mb-2">Step 1: Select Your Time Period</p>
-                    <ul className="text-xs space-y-1 ml-4 list-disc">
-                      <li>Switch to <strong>Practice Mode</strong> tab above</li>
-                      <li>Use your mouse scroll wheel to zoom out on the chart</li>
-                      <li>Scroll back 3-6 months to see enough historical data</li>
-                      <li>Choose a timeframe (Daily or 4H recommended for beginners)</li>
-                    </ul>
-                  </div>
-
-                  <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-2">
-                    <p className="font-semibold text-foreground mb-2">Step 2: Mark Your Levels</p>
-                    <ul className="text-xs space-y-1 ml-4 list-disc">
-                      <li>Look at the <strong>left sidebar</strong> - click the horizontal line tool</li>
-                      <li>Draw support levels where price bounced up multiple times</li>
-                      <li>Draw resistance levels where price got rejected down</li>
-                      <li>Use different colors: green for support, red for resistance</li>
-                    </ul>
-                  </div>
-
-                  <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-3">
-                    <p className="font-semibold text-foreground mb-2">Step 3: Find Historical Setups</p>
-                    <ul className="text-xs space-y-1 ml-4 list-disc">
-                      <li>Scroll through the chart looking for S/R bounces</li>
-                      <li>When price approached support and bounced - that's a LONG setup</li>
-                      <li>When price hit resistance and rejected - that's a SHORT setup</li>
-                      <li>Mark each setup with a vertical line (drawing tools)</li>
-                    </ul>
-                  </div>
-
-                  <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-4">
-                    <p className="font-semibold text-foreground mb-2">Step 4: Document Your Trades</p>
-                    <ul className="text-xs space-y-1 ml-4 list-disc">
-                      <li>For each setup, fill out the <strong>Trade Journal</strong> above</li>
-                      <li>Entry: Where you would have entered (at the S/R level)</li>
-                      <li>Stop Loss: 1-2% beyond the S/R level</li>
-                      <li>Take Profit: The next S/R level in your direction</li>
-                      <li>Risk %: Use 1-2% for practice</li>
-                    </ul>
-                  </div>
-
-                  <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-5">
-                    <p className="font-semibold text-foreground mb-2">Step 5: Track What Happened</p>
-                    <ul className="text-xs space-y-1 ml-4 list-disc">
-                      <li>After "placing" the trade, see what actually happened</li>
-                      <li>Did price hit your stop loss or take profit?</li>
-                      <li>Record it in notes: "Win - 2.5R" or "Loss - hit SL"</li>
-                      <li>Calculate your win rate: (Wins / Total Trades) × 100</li>
-                    </ul>
-                  </div>
-
-                  <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-6">
-                    <p className="font-semibold text-foreground mb-2">Step 6: Analyze Your Results</p>
-                    <ul className="text-xs space-y-1 ml-4 list-disc">
-                      <li>Complete <strong>20-30 historical trades</strong> minimum</li>
-                      <li>If win rate is above 50% - your strategy has potential</li>
-                      <li>Check Transaction History to review all trades</li>
-                      <li>Identify patterns: What setups work best? Which fail?</li>
-                    </ul>
-                  </div>
-                </div>
-
-                <div className="mt-3 p-3 bg-primary/5 rounded border border-primary/20" data-testid="tip-backtest-goal">
-                  <p className="text-xs">
-                    <strong className="text-primary">Pro Tip:</strong> The goal isn't to find a perfect strategy. It's to build <strong>pattern recognition</strong> so you can spot high-probability setups instantly when trading live. Think of this as your flight simulator hours before you pilot the real plane.
+            <Collapsible 
+              open={howToBacktestOpen} 
+              onOpenChange={setHowToBacktestOpen}
+              data-testid="section-how-to-backtest"
+            >
+              <CollapsibleTrigger 
+                className="w-full group"
+                data-testid="collapsible-trigger-how-to-backtest"
+              >
+                <h3 className="font-semibold text-lg mb-2 flex items-center gap-2 hover-elevate cursor-pointer rounded-md -mx-1 px-1 py-1">
+                  <div className="h-6 w-1 bg-blue-500 rounded" />
+                  How to Backtest Manually
+                  <ChevronDown className="h-4 w-4 ml-auto transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </h3>
+              </CollapsibleTrigger>
+              <CollapsibleContent data-testid="collapsible-content-how-to-backtest">
+                <div className="ml-3 space-y-3 text-sm text-muted-foreground">
+                  <p className="text-foreground">
+                    Manual backtesting means reviewing historical charts to see if your strategy would have worked. Here's your step-by-step workflow:
                   </p>
+                  
+                  <div className="space-y-3">
+                    <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-1">
+                      <p className="font-semibold text-foreground mb-2">Step 1: Select Your Time Period</p>
+                      <ul className="text-xs space-y-1 ml-4 list-disc">
+                        <li>Switch to <strong>Practice Mode</strong> tab above</li>
+                        <li>Use your mouse scroll wheel to zoom out on the chart</li>
+                        <li>Scroll back 3-6 months to see enough historical data</li>
+                        <li>Choose a timeframe (Daily or 4H recommended for beginners)</li>
+                      </ul>
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-2">
+                      <p className="font-semibold text-foreground mb-2">Step 2: Mark Your Levels</p>
+                      <ul className="text-xs space-y-1 ml-4 list-disc">
+                        <li>Look at the <strong>left sidebar</strong> - click the horizontal line tool</li>
+                        <li>Draw support levels where price bounced up multiple times</li>
+                        <li>Draw resistance levels where price got rejected down</li>
+                        <li>Use different colors: green for support, red for resistance</li>
+                      </ul>
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-3">
+                      <p className="font-semibold text-foreground mb-2">Step 3: Find Historical Setups</p>
+                      <ul className="text-xs space-y-1 ml-4 list-disc">
+                        <li>Scroll through the chart looking for S/R bounces</li>
+                        <li>When price approached support and bounced - that's a LONG setup</li>
+                        <li>When price hit resistance and rejected - that's a SHORT setup</li>
+                        <li>Mark each setup with a vertical line (drawing tools)</li>
+                      </ul>
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-4">
+                      <p className="font-semibold text-foreground mb-2">Step 4: Document Your Trades</p>
+                      <ul className="text-xs space-y-1 ml-4 list-disc">
+                        <li>For each setup, fill out the <strong>Trade Journal</strong> above</li>
+                        <li>Entry: Where you would have entered (at the S/R level)</li>
+                        <li>Stop Loss: 1-2% beyond the S/R level</li>
+                        <li>Take Profit: The next S/R level in your direction</li>
+                        <li>Risk %: Use 1-2% for practice</li>
+                      </ul>
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-5">
+                      <p className="font-semibold text-foreground mb-2">Step 5: Track What Happened</p>
+                      <ul className="text-xs space-y-1 ml-4 list-disc">
+                        <li>After "placing" the trade, see what actually happened</li>
+                        <li>Did price hit your stop loss or take profit?</li>
+                        <li>Record it in notes: "Win - 2.5R" or "Loss - hit SL"</li>
+                        <li>Calculate your win rate: (Wins / Total Trades) × 100</li>
+                      </ul>
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-card border" data-testid="backtest-step-6">
+                      <p className="font-semibold text-foreground mb-2">Step 6: Analyze Your Results</p>
+                      <ul className="text-xs space-y-1 ml-4 list-disc">
+                        <li>Complete <strong>20-30 historical trades</strong> minimum</li>
+                        <li>If win rate is above 50% - your strategy has potential</li>
+                        <li>Check Transaction History to review all trades</li>
+                        <li>Identify patterns: What setups work best? Which fail?</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 p-3 bg-primary/5 rounded border border-primary/20" data-testid="tip-backtest-goal">
+                    <p className="text-xs">
+                      <strong className="text-primary">Pro Tip:</strong> The goal isn't to find a perfect strategy. It's to build <strong>pattern recognition</strong> so you can spot high-probability setups instantly when trading live. Think of this as your flight simulator hours before you pilot the real plane.
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </div>
+              </CollapsibleContent>
+            </Collapsible>
 
             <div data-testid="section-practice-roadmap">
               <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
