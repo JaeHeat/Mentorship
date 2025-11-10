@@ -45,6 +45,7 @@ The platform features a dark-first, fintech-inspired UI with glass morphism effe
 *   **Community Features**: Hall of Fame for top performers, Study Buddy Matching, and week-based percentile ranking.
 *   **Personalization**: Avatar customization via Replit Object Storage, before/after knowledge assessments, and dedicated profile settings.
 *   **Mobile Responsiveness**: Fixed sidebar toggle to render as a Sheet (drawer) on mobile.
+*   **Legal & Support Pages**: Comprehensive legal pages (Terms of Service, Privacy Policy, 14-day money-back Refund Policy) and Help Center with FAQs. Footer component with legal links, support contact, and community social links appears on all pages.
 
 ### System Design Choices
 *   **Drip Content Strategy**: Time-based unlocking linked to enrollment date.
