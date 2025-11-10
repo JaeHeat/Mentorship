@@ -234,6 +234,8 @@ export const assignments = pgTable("assignments", {
   title: text("title").notNull(),
   description: text("description").notNull(),
   instructions: text("instructions"),
+  type: text("type").notNull().default('text'), // text, calculator, chart_annotation, progressive, trade_journal
+  config: jsonb("config"), // Type-specific configuration (questions, calculations, chart data, parts, requirements)
   dueAfterUnlockDays: integer("due_after_unlock_days").notNull().default(7),
   orderIndex: integer("order_index").notNull(),
   isPublished: boolean("is_published").notNull().default(true),
@@ -245,7 +247,10 @@ export const assignmentSubmissions = pgTable("assignment_submissions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   assignmentId: varchar("assignment_id").notNull().references(() => assignments.id, { onDelete: 'cascade' }),
-  content: text("content").notNull(),
+  content: text("content").notNull(), // For text assignments or summary
+  answerData: jsonb("answer_data"), // Structured answers for interactive assignments (calculations, annotations, etc.)
+  score: integer("score"), // Score for graded assignments (calculators, chart annotations)
+  maxScore: integer("max_score"), // Maximum possible score
   status: text("status").notNull().default('submitted'), // submitted, reviewed, completed
   feedback: text("feedback"),
   submittedAt: timestamp("submitted_at").defaultNow().notNull(),
@@ -452,6 +457,46 @@ export const xpMultipliers = pgTable("xp_multipliers", {
 }, (table) => [
   index("idx_xp_multipliers_active_dates").on(table.isActive, table.startsAt, table.endsAt),
 ]);
+
+// Assignment Configuration Types
+export type CalculatorConfig = {
+  calculationType: 'position_size' | 'risk_reward' | 'profit_loss' | 'percentage';
+  requiredFields: string[];
+  validationRules?: Record<string, any>;
+};
+
+export type ChartAnnotationConfig = {
+  chartSymbol: string;
+  chartTimeframe: string;
+  requiredAnnotations: Array<{
+    type: 'support' | 'resistance' | 'trend_line' | 'pattern';
+    description: string;
+  }>;
+  maxAnnotations?: number;
+};
+
+export type ProgressiveChallengeConfig = {
+  parts: Array<{
+    id: string;
+    title: string;
+    description: string;
+    type: 'text' | 'calculator' | 'chart_annotation';
+    config?: any;
+    unlockAfter?: string; // ID of previous part that must be completed
+  }>;
+};
+
+export type TradeJournalIntegrationConfig = {
+  requiredTradeCount: number;
+  requirementType: 'any' | 'profitable' | 'documented';
+  description: string;
+};
+
+export type AssignmentConfig = 
+  | CalculatorConfig 
+  | ChartAnnotationConfig 
+  | ProgressiveChallengeConfig 
+  | TradeJournalIntegrationConfig;
 
 // Insert Schemas
 export const upsertUserSchema = createInsertSchema(users).omit({ createdAt: true, updatedAt: true });
