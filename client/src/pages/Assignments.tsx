@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle2, Clock, FileText, Calendar, Lock, X, Sparkles } from "lucide-react";
+import { CheckCircle2, Clock, FileText, Calendar, Lock, X, Sparkles, Send } from "lucide-react";
 import { format } from "date-fns";
 import { AssignmentRenderer } from "@/components/assignments/AssignmentRenderer";
 import type { Assignment, AssignmentSubmission, Chapter } from "@shared/schema";
