@@ -675,13 +675,40 @@ export class DatabaseStorage implements IStorage {
   async createAssignmentSubmission(submissionData: InsertAssignmentSubmission): Promise<AssignmentSubmission> {
     const [submission] = await db.insert(assignmentSubmissions).values(submissionData).returning();
     
+    // Calculate XP based on assignment type and score
+    let xpAmount = XP_REWARDS.ASSIGNMENT_SUBMIT;
+    let xpDescription = 'Submitted assignment';
+    
+    // For interactive assignments with scores, award bonus XP based on performance
+    if (submissionData.score !== undefined && submissionData.score !== null && 
+        submissionData.maxScore !== undefined && submissionData.maxScore !== null && 
+        submissionData.maxScore > 0) {
+      const scorePercentage = (submissionData.score / submissionData.maxScore) * 100;
+      
+      if (scorePercentage === 100) {
+        // Perfect score: bonus 150 XP (total 300 XP)
+        xpAmount = XP_REWARDS.ASSIGNMENT_SUBMIT + 150;
+        xpDescription = `Assignment perfect score - ${scorePercentage.toFixed(0)}%`;
+      } else if (scorePercentage >= 90) {
+        // Excellent: bonus 100 XP (total 250 XP)
+        xpAmount = XP_REWARDS.ASSIGNMENT_SUBMIT + 100;
+        xpDescription = `Assignment excellent score - ${scorePercentage.toFixed(0)}%`;
+      } else if (scorePercentage >= 75) {
+        // Good: bonus 50 XP (total 200 XP)
+        xpAmount = XP_REWARDS.ASSIGNMENT_SUBMIT + 50;
+        xpDescription = `Assignment good score - ${scorePercentage.toFixed(0)}%`;
+      } else {
+        xpDescription = `Assignment submitted - ${scorePercentage.toFixed(0)}%`;
+      }
+    }
+    
     // Award XP for assignment submission
     await this.awardXP(
       submissionData.userId,
-      XP_REWARDS.ASSIGNMENT_SUBMIT,
+      xpAmount,
       'assignment_submit',
       submissionData.assignmentId,
-      'Submitted assignment'
+      xpDescription
     );
     
     // Check for badges
