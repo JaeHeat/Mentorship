@@ -34,6 +34,14 @@ The platform features a dark-first, fintech-inspired UI with glass morphism effe
       - Multiple sections can be open simultaneously for flexible learning
     - **Navigation Aid**: Visual pointer alert directing new traders to educational content at bottom of page
 *   **Trade Journal**: Enhanced with risk management inputs (SL, TP, Risk%), position size auto-calculation, and educational validation warnings.
+*   **Interactive Assignment System**: Flexible assignment framework supporting 6 distinct types:
+    - **Text Assignments**: Traditional written submissions for analysis and reflection
+    - **Calculator Assignments**: Auto-graded position sizing, risk %, and P/L calculations with real-time validation
+    - **Chart Annotation**: Interactive chart marking for support/resistance levels and pattern identification
+    - **Progressive Challenges**: Multi-part assignments that unlock sequentially to build complex concepts
+    - **Backtest Requirement**: Weekly backtest tracking with minimum completion requirements (e.g., 20 backtests/week)
+    - **Trade Journal Integration**: Links to paper trading simulator with progress tracking
+    - **Smart XP Rewards**: Base 150 XP, with bonuses for high scores (75%: +50 XP, 90%: +100 XP, 100%: +150 XP)
 *   **Community Features**: Hall of Fame for top performers, Study Buddy Matching, and week-based percentile ranking.
 *   **Personalization**: Avatar customization via Replit Object Storage, before/after knowledge assessments, and dedicated profile settings.
 *   **Mobile Responsiveness**: Fixed sidebar toggle to render as a Sheet (drawer) on mobile.

@@ -2,6 +2,7 @@ import { CalculatorAssignment } from "./CalculatorAssignment";
 import { ChartAnnotation } from "./ChartAnnotation";
 import { ProgressiveChallenges } from "./ProgressiveChallenges";
 import { TradeJournalIntegration } from "./TradeJournalIntegration";
+import { BacktestRequirement } from "./BacktestRequirement";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -79,6 +80,17 @@ export function AssignmentRenderer({
         <TradeJournalIntegration
           config={assignment.config as TradeJournalIntegrationConfig}
           onSubmit={handleInteractiveSubmit}
+          isSubmitted={isSubmitted}
+        />
+      );
+
+    case "backtest_requirement":
+      return (
+        <BacktestRequirement
+          config={assignment.config as { minimumBacktests: number; description?: string }}
+          existingAnswerData={assignment.submission?.answerData as { backtests: any[]; totalCompleted: number } | undefined}
+          onSubmit={(data) => onSubmit(data)}
+          isPending={isPending}
           isSubmitted={isSubmitted}
         />
       );
