@@ -10,6 +10,7 @@ import { AIMentorChatButton } from "@/components/AIMentorChat";
 import { LevelUpModal } from "@/components/LevelUpModal";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
+import { Footer } from "@/components/Footer";
 import { useAuth } from "@/hooks/useAuth";
 import { useLevelUp } from "@/hooks/useLevelUp";
 import { Loader2 } from "lucide-react";
@@ -142,9 +143,12 @@ function AppContent() {
           <header className="flex items-center justify-between border-b border-border/40 px-4 py-2 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <SidebarTrigger data-testid="button-sidebar-toggle" />
           </header>
-          <main className="flex-1 overflow-auto">
-            <Router />
-          </main>
+          <div className="flex-1 overflow-auto flex flex-col min-h-0">
+            <main className="flex-1">
+              <Router />
+            </main>
+            <Footer />
+          </div>
         </div>
       </div>
       
