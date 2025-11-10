@@ -4,12 +4,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle2, Clock, FileText, Calendar, Send, Lock } from "lucide-react";
+import { CheckCircle2, Clock, FileText, Calendar, Lock, X, Sparkles } from "lucide-react";
 import { format } from "date-fns";
+import { AssignmentRenderer } from "@/components/assignments/AssignmentRenderer";
 import type { Assignment, AssignmentSubmission, Chapter } from "@shared/schema";
 
 type AssignmentWithSubmission = Assignment & {
@@ -25,7 +25,6 @@ export default function Assignments() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [selectedAssignment, setSelectedAssignment] = useState<AssignmentWithSubmission | null>(null);
-  const [submissionContent, setSubmissionContent] = useState("");
 
   const { data: enrollments } = useQuery<any[]>({
     queryKey: ['/api/enrollments'],
@@ -40,13 +39,23 @@ export default function Assignments() {
   });
 
   const submitMutation = useMutation({
-    mutationFn: async ({ assignmentId, content }: { assignmentId: string; content: string }) => {
-      return await apiRequest('POST', `/api/assignments/${assignmentId}/submit`, { content });
+    mutationFn: async (payload: { 
+      assignmentId: string; 
+      content: string;
+      answerData?: any;
+      score?: number;
+      maxScore?: number;
+    }) => {
+      return await apiRequest('POST', `/api/assignments/${payload.assignmentId}/submit`, {
+        content: payload.content,
+        answerData: payload.answerData,
+        score: payload.score,
+        maxScore: payload.maxScore,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard/assignments'] });
       setSelectedAssignment(null);
-      setSubmissionContent("");
       toast({
         title: "Assignment Submitted!",
         description: "Your assignment has been submitted successfully.",
@@ -61,19 +70,12 @@ export default function Assignments() {
     },
   });
 
-  const handleSubmit = () => {
-    if (!selectedAssignment || !submissionContent.trim()) {
-      toast({
-        title: "Validation Error",
-        description: "Please enter your assignment submission",
-        variant: "destructive",
-      });
-      return;
-    }
-
+  const handleSubmit = (data: { content: string; answerData?: any; score?: number; maxScore?: number }) => {
+    if (!selectedAssignment) return;
+    
     submitMutation.mutate({
       assignmentId: selectedAssignment.id,
-      content: submissionContent,
+      ...data,
     });
   };
 
@@ -229,103 +231,49 @@ export default function Assignments() {
       </div>
 
       {selectedAssignment && (
-        <div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center p-6 z-50">
-          <Card className="max-w-2xl w-full max-h-[90vh] overflow-y-auto glass-strong border-glow">
-            <CardHeader>
-              <CardTitle className="text-2xl">{selectedAssignment.title}</CardTitle>
-              <CardDescription>{selectedAssignment.description}</CardDescription>
-              <Separator className="mt-4" />
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {selectedAssignment.instructions && (
-                <div>
-                  <h3 className="font-semibold mb-2 flex items-center gap-2">
-                    <FileText className="h-4 w-4" />
-                    Instructions
-                  </h3>
-                  <p className="text-muted-foreground whitespace-pre-line">
-                    {selectedAssignment.instructions}
-                  </p>
-                </div>
-              )}
-              
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Calendar className="h-4 w-4" />
-                <span>Due: {format(new Date(selectedAssignment.dueDate), 'MMMM dd, yyyy')}</span>
-              </div>
-
-              {selectedAssignment.submission ? (
-                <div className="space-y-4">
-                  <div>
-                    <h3 className="font-semibold mb-2 flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-primary" />
-                      Your Submission
-                    </h3>
-                    <div className="glass p-4 rounded-lg border">
-                      <p className="whitespace-pre-line text-muted-foreground">
-                        {selectedAssignment.submission.content}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    Submitted on {format(new Date(selectedAssignment.submission.submittedAt), 'MMMM dd, yyyy h:mm a')}
-                  </div>
-                  {selectedAssignment.submission.feedback && (
-                    <div>
-                      <h3 className="font-semibold mb-2">Instructor Feedback</h3>
-                      <div className="glass-strong p-4 rounded-lg border-l-4 border-l-primary">
-                        <p className="whitespace-pre-line">{selectedAssignment.submission.feedback}</p>
+        <div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center p-6 z-50 overflow-y-auto">
+          <div className="w-full max-w-4xl my-8">
+            <Card className="glass-strong border-glow">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-start gap-3 mb-2">
+                      {selectedAssignment.type !== 'text' && (
+                        <Badge variant="default" className="mt-1">
+                          <Sparkles className="h-3 w-3 mr-1" />
+                          Interactive
+                        </Badge>
+                      )}
+                      <div className="flex-1">
+                        <CardTitle className="text-2xl">{selectedAssignment.title}</CardTitle>
+                        <CardDescription className="mt-2">{selectedAssignment.description}</CardDescription>
                       </div>
                     </div>
-                  )}
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground mt-3">
+                      <Calendar className="h-4 w-4" />
+                      <span>Due: {format(new Date(selectedAssignment.dueDate), 'MMMM dd, yyyy')}</span>
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setSelectedAssignment(null)}
+                    data-testid="button-close"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
                 </div>
-              ) : (
-                <div>
-                  <h3 className="font-semibold mb-2">Your Submission</h3>
-                  <Textarea
-                    placeholder="Enter your assignment submission here..."
-                    value={submissionContent}
-                    onChange={(e) => setSubmissionContent(e.target.value)}
-                    rows={10}
-                    className="resize-none"
-                    data-testid="textarea-submission"
-                  />
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Take your time and provide detailed answers. You can only submit once.
-                  </p>
-                </div>
-              )}
-            </CardContent>
-            <CardFooter className="flex justify-end gap-3">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setSelectedAssignment(null);
-                  setSubmissionContent("");
-                }}
-                data-testid="button-cancel"
-              >
-                {selectedAssignment.submission ? 'Close' : 'Cancel'}
-              </Button>
-              {!selectedAssignment.submission && (
-                <Button
-                  onClick={handleSubmit}
-                  disabled={submitMutation.isPending || !submissionContent.trim()}
-                  className="glow-orange"
-                  data-testid="button-submit-final"
-                >
-                  {submitMutation.isPending ? (
-                    <>Submitting...</>
-                  ) : (
-                    <>
-                      <Send className="mr-2 h-4 w-4" />
-                      Submit Assignment
-                    </>
-                  )}
-                </Button>
-              )}
-            </CardFooter>
-          </Card>
+                <Separator className="mt-4" />
+              </CardHeader>
+              <CardContent>
+                <AssignmentRenderer
+                  assignment={selectedAssignment}
+                  onSubmit={handleSubmit}
+                  isPending={submitMutation.isPending}
+                />
+              </CardContent>
+            </Card>
+          </div>
         </div>
       )}
     </div>
