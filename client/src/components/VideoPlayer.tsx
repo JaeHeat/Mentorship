@@ -1,124 +1,61 @@
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Play, Pause, Volume2, VolumeX, Maximize, Settings } from "lucide-react";
-import { useState } from "react";
+import { Play } from "lucide-react";
 
 interface VideoPlayerProps {
   title: string;
-  thumbnail?: string;
+  videoUrl?: string | null;
 }
 
-export function VideoPlayer({ title, thumbnail }: VideoPlayerProps) {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
-  const [progress, setProgress] = useState(35);
+function getEmbedUrl(url: string): string | null {
+  if (!url) return null;
+
+  // YouTube URLs
+  const youtubeRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+  const youtubeMatch = url.match(youtubeRegex);
+  if (youtubeMatch && youtubeMatch[1]) {
+    return `https://www.youtube.com/embed/${youtubeMatch[1]}?rel=0&modestbranding=1`;
+  }
+
+  // Vimeo URLs
+  const vimeoRegex = /(?:vimeo\.com\/)(\d+)/;
+  const vimeoMatch = url.match(vimeoRegex);
+  if (vimeoMatch && vimeoMatch[1]) {
+    return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
+  }
+
+  // If it's already an embed URL, return as-is
+  if (url.includes('youtube.com/embed/') || url.includes('player.vimeo.com')) {
+    return url;
+  }
+
+  return null;
+}
+
+export function VideoPlayer({ title, videoUrl }: VideoPlayerProps) {
+  const embedUrl = videoUrl ? getEmbedUrl(videoUrl) : null;
 
   return (
     <Card className="overflow-hidden" data-testid="video-player">
       <div className="relative aspect-video bg-black">
-        {thumbnail && !isPlaying ? (
-          <div className="absolute inset-0">
-            <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-              <Button
-                size="icon"
-                className="w-20 h-20 rounded-full"
-                onClick={() => {
-                  setIsPlaying(true);
-                  console.log('Video play triggered');
-                }}
-                data-testid="button-play"
-              >
-                <Play className="h-10 w-10 ml-1" />
-              </Button>
-            </div>
-          </div>
+        {embedUrl ? (
+          <iframe
+            src={embedUrl}
+            title={title}
+            className="absolute inset-0 w-full h-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            data-testid="video-iframe"
+          />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/20 to-primary/5">
             <div className="text-white/50 text-center">
               <Play className="h-20 w-20 mx-auto mb-4 opacity-30" />
-              <p className="text-sm">Video Player</p>
+              <p className="text-sm">
+                {videoUrl ? 'Invalid video URL' : 'No video available'}
+              </p>
             </div>
           </div>
         )}
-
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
-          <div className="mb-2">
-            <div
-              className="h-1 bg-white/30 rounded-full cursor-pointer"
-              onClick={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const percentage = (x / rect.width) * 100;
-                setProgress(percentage);
-                console.log('Progress updated:', percentage);
-              }}
-            >
-              <div
-                className="h-full bg-primary rounded-full transition-all"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <Button
-                size="icon"
-                variant="ghost"
-                className="text-white hover:bg-white/20"
-                onClick={() => {
-                  setIsPlaying(!isPlaying);
-                  console.log('Play/Pause toggled:', !isPlaying);
-                }}
-                data-testid="button-play-pause"
-              >
-                {isPlaying ? (
-                  <Pause className="h-5 w-5" />
-                ) : (
-                  <Play className="h-5 w-5" />
-                )}
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="text-white hover:bg-white/20"
-                onClick={() => {
-                  setIsMuted(!isMuted);
-                  console.log('Mute toggled:', !isMuted);
-                }}
-                data-testid="button-mute"
-              >
-                {isMuted ? (
-                  <VolumeX className="h-5 w-5" />
-                ) : (
-                  <Volume2 className="h-5 w-5" />
-                )}
-              </Button>
-              <span className="text-white text-sm">15:23 / 43:50</span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                size="icon"
-                variant="ghost"
-                className="text-white hover:bg-white/20"
-                onClick={() => console.log('Settings clicked')}
-                data-testid="button-settings"
-              >
-                <Settings className="h-5 w-5" />
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="text-white hover:bg-white/20"
-                onClick={() => console.log('Fullscreen clicked')}
-                data-testid="button-fullscreen"
-              >
-                <Maximize className="h-5 w-5" />
-              </Button>
-            </div>
-          </div>
-        </div>
       </div>
 
       <div className="p-4 border-t">

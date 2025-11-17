@@ -4,9 +4,12 @@ import { QuizCard } from "@/components/QuizCard";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Download, FileText, MessageSquare } from "lucide-react";
+import { Download, FileText, MessageSquare, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import type { Lesson as LessonType, Chapter } from "@shared/schema";
 
 const quizQuestions = [
   {
@@ -27,34 +30,90 @@ const quizQuestions = [
 ];
 
 export default function Lesson() {
+  const [, setLocation] = useLocation();
+  const params = new URLSearchParams(window.location.search);
+  const lessonId = params.get('id');
+
+  const { data: lesson, isLoading: lessonLoading } = useQuery<LessonType>({
+    queryKey: [`/api/lessons/${lessonId}`],
+    enabled: !!lessonId,
+  });
+
+  const { data: chapter } = useQuery<Chapter>({
+    queryKey: [`/api/chapters/${lesson?.chapterId}`],
+    enabled: !!lesson?.chapterId,
+  });
+
+  if (!lessonId) {
+    return (
+      <div className="min-h-screen bg-background">
+        <DashboardHeader />
+        <main className="max-w-7xl mx-auto px-6 py-8">
+          <div className="text-center">
+            <p className="text-muted-foreground">Lesson not found</p>
+            <Button onClick={() => setLocation('/dashboard')} className="mt-4">
+              Return to Dashboard
+            </Button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (lessonLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <DashboardHeader />
+        <main className="max-w-7xl mx-auto px-6 py-8">
+          <div className="flex items-center justify-center">
+            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (!lesson) {
+    return (
+      <div className="min-h-screen bg-background">
+        <DashboardHeader />
+        <main className="max-w-7xl mx-auto px-6 py-8">
+          <div className="text-center">
+            <p className="text-muted-foreground">Lesson not found</p>
+            <Button onClick={() => setLocation('/dashboard')} className="mt-4">
+              Return to Dashboard
+            </Button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader />
 
       <main className="max-w-7xl mx-auto px-6 py-8">
         <div className="mb-6">
-          <Badge className="mb-2">Week 3 • Lesson 2</Badge>
+          {chapter && (
+            <Badge className="mb-2">
+              Week {chapter.weekNumber} • Lesson {lesson.orderIndex + 1}
+            </Badge>
+          )}
           <h1 className="text-3xl md:text-4xl font-serif font-bold mb-2">
-            Support and Resistance Levels
+            {lesson.title}
           </h1>
+          {lesson.description && (
+            <p className="text-muted-foreground mb-4">{lesson.description}</p>
+          )}
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
-            <span>Duration: 28 minutes</span>
-            <span>•</span>
-            <span>Technical Analysis Basics</span>
+            {lesson.durationMinutes && <span>Duration: {lesson.durationMinutes} minutes</span>}
           </div>
-        </div>
-
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-muted-foreground">Lesson Progress</span>
-            <span className="text-sm font-medium">3 of 5 sections completed</span>
-          </div>
-          <Progress value={60} className="h-2" />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
-            <VideoPlayer title="Understanding Support and Resistance" />
+            <VideoPlayer title={lesson.title} videoUrl={lesson.videoUrl} />
 
             <Tabs defaultValue="overview" className="w-full">
               <TabsList className="grid w-full grid-cols-3">
@@ -64,22 +123,17 @@ export default function Lesson() {
               </TabsList>
 
               <TabsContent value="overview" className="space-y-6 mt-6">
-                <Card className="p-6">
-                  <h3 className="font-semibold text-lg mb-4">Lesson Overview</h3>
-                  <div className="prose dark:prose-invert max-w-none">
-                    <p className="text-muted-foreground leading-relaxed">
-                      In this lesson, you'll learn how to identify and use support and resistance levels in your trading strategy. These are critical concepts that every successful trader must master.
-                    </p>
-                    <h4 className="font-semibold mt-6 mb-3">Key Topics Covered:</h4>
-                    <ul className="space-y-2 text-muted-foreground">
-                      <li>What are support and resistance levels?</li>
-                      <li>How to identify them on charts</li>
-                      <li>Using them to make trading decisions</li>
-                      <li>Common mistakes to avoid</li>
-                      <li>Practical examples and case studies</li>
-                    </ul>
-                  </div>
-                </Card>
+                {lesson.content && (
+                  <Card className="p-6">
+                    <h3 className="font-semibold text-lg mb-4">Lesson Content</h3>
+                    <div className="prose dark:prose-invert max-w-none">
+                      <div
+                        className="text-muted-foreground leading-relaxed"
+                        dangerouslySetInnerHTML={{ __html: lesson.content }}
+                      />
+                    </div>
+                  </Card>
+                )}
 
                 <QuizCard 
                   questions={quizQuestions}
