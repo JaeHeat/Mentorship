@@ -9,6 +9,8 @@ import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { ChapterForm } from "@/components/admin/ChapterForm";
+import { LessonForm } from "@/components/admin/LessonForm";
+import { AssignmentForm } from "@/components/admin/AssignmentForm";
 import type { Chapter, Lesson, Assignment } from "@shared/schema";
 
 type ContentType = 'chapter' | 'lesson' | 'assignment';
@@ -129,6 +131,27 @@ export default function CourseBuilder() {
             contentData={selected.data}
             courseId={courseId}
             onClose={() => setSelected(null)}
+            onAddLesson={() => {
+              if (selected.type === 'chapter' && selected.data) {
+                setSelected({ 
+                  type: 'lesson', 
+                  id: 'new', 
+                  data: { chapterId: selected.id } as Lesson 
+                });
+              }
+            }}
+            onAddAssignment={() => {
+              if (selected.type === 'lesson' && selected.data) {
+                setSelected({ 
+                  type: 'assignment', 
+                  id: 'new', 
+                  data: { 
+                    chapterId: (selected.data as Lesson).chapterId,
+                    lessonId: selected.id 
+                  } as Assignment 
+                });
+              }
+            }}
           />
         ) : (
           <div className="flex-1 flex items-center justify-center">
@@ -170,7 +193,7 @@ function ChapterTreeItem({
   selectedAssignment,
 }: ChapterTreeItemProps) {
   const { data: lessons = [] } = useQuery<Lesson[]>({
-    queryKey: ['/api/lessons', chapter.id],
+    queryKey: ['/api/admin/lessons/chapter', chapter.id],
     enabled: isExpanded,
   });
 
@@ -327,9 +350,22 @@ interface ContentEditorProps {
   contentData?: Chapter | Lesson | Assignment;
   courseId?: string;
   onClose: () => void;
+  onAddLesson?: () => void;
+  onAddAssignment?: () => void;
 }
 
-function ContentEditor({ contentType, contentId, contentData, courseId, onClose }: ContentEditorProps) {
+function ContentEditor({ 
+  contentType, 
+  contentId, 
+  contentData, 
+  courseId, 
+  onClose,
+  onAddLesson,
+  onAddAssignment
+}: ContentEditorProps) {
+  const showAddLesson = contentType === 'chapter' && contentId !== 'new';
+  const showAddAssignment = contentType === 'lesson' && contentId !== 'new';
+
   return (
     <div className="flex-1 flex flex-col">
       <div className="border-b border-border/40 p-4 flex items-center justify-between">
@@ -338,9 +374,23 @@ function ContentEditor({ contentType, contentId, contentData, courseId, onClose 
           {contentType === 'lesson' && (contentId === 'new' ? 'New Lesson' : 'Edit Lesson')}
           {contentType === 'assignment' && (contentId === 'new' ? 'New Assignment' : 'Edit Assignment')}
         </h2>
-        <Button variant="ghost" size="sm" onClick={onClose} data-testid="button-close-editor">
-          Close
-        </Button>
+        <div className="flex gap-2">
+          {showAddLesson && onAddLesson && (
+            <Button size="sm" onClick={onAddLesson} data-testid="button-add-lesson">
+              <Plus className="w-4 h-4 mr-1" />
+              Lesson
+            </Button>
+          )}
+          {showAddAssignment && onAddAssignment && (
+            <Button size="sm" onClick={onAddAssignment} data-testid="button-add-assignment">
+              <Plus className="w-4 h-4 mr-1" />
+              Assignment
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" onClick={onClose} data-testid="button-close-editor">
+            Close
+          </Button>
+        </div>
       </div>
 
       <ScrollArea className="flex-1">
@@ -355,21 +405,22 @@ function ContentEditor({ contentType, contentId, contentData, courseId, onClose 
           )}
 
           {contentType === 'lesson' && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Lesson Editor</CardTitle>
-                <CardDescription>Lesson form coming in next step</CardDescription>
-              </CardHeader>
-            </Card>
+            <LessonForm
+              lesson={contentId !== 'new' ? (contentData as Lesson) : undefined}
+              chapterId={(contentData as Lesson)?.chapterId || ''}
+              onSuccess={onClose}
+              onCancel={onClose}
+            />
           )}
 
           {contentType === 'assignment' && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Assignment Builder</CardTitle>
-                <CardDescription>Assignment form coming in next step</CardDescription>
-              </CardHeader>
-            </Card>
+            <AssignmentForm
+              assignment={contentId !== 'new' ? (contentData as Assignment) : undefined}
+              chapterId={(contentData as Assignment)?.chapterId || ''}
+              lessonId={(contentData as Assignment)?.lessonId || undefined}
+              onSuccess={onClose}
+              onCancel={onClose}
+            />
           )}
 
           {!courseId && contentType === 'chapter' && (

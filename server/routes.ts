@@ -1446,6 +1446,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get lessons by chapter (admin route without enrollment checks)
+  app.get('/api/admin/lessons/chapter/:chapterId', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const lessons = await storage.getLessonsByChapter(req.params.chapterId);
+      res.json(lessons);
+    } catch (error) {
+      console.error("Error fetching lessons for chapter:", error);
+      res.status(500).json({ message: "Failed to fetch lessons" });
+    }
+  });
+
   app.put('/api/admin/lessons/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
       const { title, description, videoUrl, durationMinutes, content, isPublished } = req.body;
