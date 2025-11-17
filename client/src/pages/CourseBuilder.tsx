@@ -132,49 +132,9 @@ export default function CourseBuilder() {
           />
         ) : (
           <div className="flex-1 flex items-center justify-center">
-            <Card className="w-96">
-              <CardHeader>
-                <CardTitle>Welcome to Course Builder</CardTitle>
-                <CardDescription>
-                  Create and manage your 90-day trading bootcamp content
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <div className="rounded-lg bg-primary/10 p-2">
-                    <BookOpen className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm">Create Chapters (Weeks)</p>
-                    <p className="text-sm text-muted-foreground">
-                      Organize your course into 12 weekly chapters
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="rounded-lg bg-primary/10 p-2">
-                    <FileText className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm">Add Lessons</p>
-                    <p className="text-sm text-muted-foreground">
-                      Fill chapters with video lessons and content
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="rounded-lg bg-primary/10 p-2">
-                    <CheckCircle2 className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm">Create Assignments</p>
-                    <p className="text-sm text-muted-foreground">
-                      Add interactive assignments with auto-grading
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            <p className="text-muted-foreground text-sm">
+              Select an item from the sidebar or click "+ Week" to create a new chapter
+            </p>
           </div>
         )}
       </div>
