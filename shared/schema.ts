@@ -231,11 +231,13 @@ export const achievements = pgTable("achievements", {
 export const assignments = pgTable("assignments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   chapterId: varchar("chapter_id").notNull().references(() => chapters.id, { onDelete: 'cascade' }),
+  lessonId: varchar("lesson_id").references(() => lessons.id, { onDelete: 'cascade' }), // Optional association with specific lesson
   title: text("title").notNull(),
   description: text("description").notNull(),
   instructions: text("instructions"),
-  type: text("type").notNull().default('text'), // text, calculator, chart_annotation, progressive, trade_journal
+  type: text("type").notNull().default('text'), // text, calculator, chart_annotation, progressive, trade_journal, backtest_requirement
   config: jsonb("config"), // Type-specific configuration (questions, calculations, chart data, parts, requirements)
+  xpReward: integer("xp_reward").notNull().default(150), // Base XP reward for completion
   dueAfterUnlockDays: integer("due_after_unlock_days").notNull().default(7),
   orderIndex: integer("order_index").notNull(),
   isPublished: boolean("is_published").notNull().default(true),

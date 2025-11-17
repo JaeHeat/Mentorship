@@ -1541,6 +1541,89 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete('/api/admin/chapters/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deleteChapter(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting chapter:", error);
+      res.status(500).json({ message: "Failed to delete chapter" });
+    }
+  });
+
+  // Assignment management
+  app.get('/api/admin/assignments', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { chapterId, lessonId } = req.query;
+      let assignments;
+      if (lessonId) {
+        assignments = await storage.getAssignmentsByLesson(lessonId as string);
+      } else if (chapterId) {
+        assignments = await storage.getAssignmentsByChapter(chapterId as string);
+      } else {
+        return res.status(400).json({ message: "chapterId or lessonId required" });
+      }
+      res.json(assignments);
+    } catch (error) {
+      console.error("Error fetching assignments:", error);
+      res.status(500).json({ message: "Failed to fetch assignments" });
+    }
+  });
+
+  app.post('/api/admin/assignments', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { chapterId, lessonId, title, description, instructions, type, config, xpReward, dueAfterUnlockDays, orderIndex } = req.body;
+      const assignment = await storage.createAssignment({
+        chapterId,
+        lessonId: lessonId || null,
+        title,
+        description,
+        instructions,
+        type,
+        config,
+        xpReward: xpReward || 150,
+        dueAfterUnlockDays: dueAfterUnlockDays || 7,
+        orderIndex,
+        isPublished: true,
+      });
+      res.json(assignment);
+    } catch (error) {
+      console.error("Error creating assignment:", error);
+      res.status(500).json({ message: "Failed to create assignment" });
+    }
+  });
+
+  app.put('/api/admin/assignments/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { title, description, instructions, type, config, xpReward, dueAfterUnlockDays, orderIndex, isPublished } = req.body;
+      const updated = await storage.updateAssignment(req.params.id, {
+        title,
+        description,
+        instructions,
+        type,
+        config,
+        xpReward,
+        dueAfterUnlockDays,
+        orderIndex,
+        isPublished,
+      });
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating assignment:", error);
+      res.status(500).json({ message: "Failed to update assignment" });
+    }
+  });
+
+  app.delete('/api/admin/assignments/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deleteAssignment(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting assignment:", error);
+      res.status(500).json({ message: "Failed to delete assignment" });
+    }
+  });
+
   // Quiz management
   app.get('/api/admin/quizzes', isAuthenticated, isAdmin, async (req, res) => {
     try {

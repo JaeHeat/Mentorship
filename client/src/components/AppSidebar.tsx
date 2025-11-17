@@ -13,6 +13,7 @@ import {
   Network,
   Crown,
   Users,
+  BookText,
 } from "lucide-react";
 import {
   Sidebar,
@@ -148,6 +149,21 @@ export function AppSidebar() {
             <SidebarGroupLabel>Admin</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={location === "/course-builder"}
+                    data-testid="nav-course-builder"
+                  >
+                    <a href="/course-builder" onClick={(e) => {
+                      e.preventDefault();
+                      setLocation("/course-builder");
+                    }}>
+                      <BookText />
+                      <span>Course Builder</span>
+                    </a>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild

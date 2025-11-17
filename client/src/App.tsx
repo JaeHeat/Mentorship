@@ -42,6 +42,7 @@ const PrivacyPolicy = lazy(() => import("@/pages/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("@/pages/TermsOfService"));
 const RefundPolicy = lazy(() => import("@/pages/RefundPolicy"));
 const HelpCenter = lazy(() => import("@/pages/HelpCenter"));
+const CourseBuilder = lazy(() => import("@/pages/CourseBuilder"));
 
 // Loading fallback component
 function PageLoader() {
@@ -59,6 +60,7 @@ function Router() {
         <Route path="/" component={Landing} />
         <Route path="/dashboard" component={Dashboard} />
         <Route path="/admin" component={Admin} />
+        <Route path="/course-builder" component={CourseBuilder} />
         <Route path="/assignments" component={Assignments} />
         <Route path="/leaderboard" component={Leaderboard} />
         <Route path="/badges" component={Badges} />

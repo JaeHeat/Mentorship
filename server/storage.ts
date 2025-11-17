@@ -153,6 +153,10 @@ export interface IStorage {
   deleteLesson(id: string): Promise<void>;
   getAllChaptersWithDetails(): Promise<any[]>;
   updateChapter(id: string, chapter: Partial<InsertChapter>): Promise<Chapter>;
+  deleteChapter(id: string): Promise<void>;
+  updateAssignment(id: string, assignment: Partial<InsertAssignment>): Promise<Assignment>;
+  deleteAssignment(id: string): Promise<void>;
+  getAssignmentsByLesson(lessonId: string): Promise<Assignment[]>;
   getAllQuizzesWithQuestions(): Promise<any[]>;
   updateQuiz(id: string, quiz: Partial<InsertQuiz>): Promise<Quiz>;
   getUserByEmail(email: string): Promise<User | undefined>;
@@ -784,6 +788,31 @@ export class DatabaseStorage implements IStorage {
       .where(eq(chapters.id, id))
       .returning();
     return chapter;
+  }
+
+  async deleteChapter(id: string): Promise<void> {
+    await db.delete(chapters).where(eq(chapters.id, id));
+  }
+
+  async updateAssignment(id: string, assignmentData: Partial<InsertAssignment>): Promise<Assignment> {
+    const [assignment] = await db
+      .update(assignments)
+      .set(assignmentData)
+      .where(eq(assignments.id, id))
+      .returning();
+    return assignment;
+  }
+
+  async deleteAssignment(id: string): Promise<void> {
+    await db.delete(assignments).where(eq(assignments.id, id));
+  }
+
+  async getAssignmentsByLesson(lessonId: string): Promise<Assignment[]> {
+    return await db
+      .select()
+      .from(assignments)
+      .where(eq(assignments.lessonId, lessonId))
+      .orderBy(assignments.orderIndex);
   }
 
   async getAllQuizzesWithQuestions(): Promise<any[]> {
