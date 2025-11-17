@@ -29,6 +29,12 @@ export default function CourseBuilder() {
     queryKey: ['/api/admin/chapters'],
   });
 
+  const { data: courses = [] } = useQuery<Array<{ id: string }>>({
+    queryKey: ['/api/courses'],
+  });
+
+  const courseId = courses[0]?.id;
+
   const toggleChapter = (chapterId: string) => {
     const newExpanded = new Set(expandedChapters);
     if (newExpanded.has(chapterId)) {
@@ -121,6 +127,7 @@ export default function CourseBuilder() {
             contentType={selected.type}
             contentId={selected.id}
             contentData={selected.data}
+            courseId={courseId}
             onClose={() => setSelected(null)}
           />
         ) : (
@@ -358,10 +365,11 @@ interface ContentEditorProps {
   contentType: ContentType;
   contentId: string;
   contentData?: Chapter | Lesson | Assignment;
+  courseId?: string;
   onClose: () => void;
 }
 
-function ContentEditor({ contentType, contentId, contentData, onClose }: ContentEditorProps) {
+function ContentEditor({ contentType, contentId, contentData, courseId, onClose }: ContentEditorProps) {
   return (
     <div className="flex-1 flex flex-col">
       <div className="border-b border-border/40 p-4 flex items-center justify-between">
@@ -375,24 +383,45 @@ function ContentEditor({ contentType, contentId, contentData, onClose }: Content
         </Button>
       </div>
 
-      <div className="flex-1 overflow-auto p-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Content Editor</CardTitle>
-            <CardDescription>
-              Forms for {contentType} will appear here in the next step
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Content ID: {contentId}
-            </p>
-            <p className="text-sm text-muted-foreground mt-2">
-              Type: {contentType}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <ScrollArea className="flex-1">
+        <div className="p-6">
+          {contentType === 'chapter' && courseId && (
+            <ChapterForm
+              chapter={contentId !== 'new' ? (contentData as Chapter) : undefined}
+              courseId={courseId}
+              onSuccess={onClose}
+              onCancel={onClose}
+            />
+          )}
+
+          {contentType === 'lesson' && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Lesson Editor</CardTitle>
+                <CardDescription>Lesson form coming in next step</CardDescription>
+              </CardHeader>
+            </Card>
+          )}
+
+          {contentType === 'assignment' && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Assignment Builder</CardTitle>
+                <CardDescription>Assignment form coming in next step</CardDescription>
+              </CardHeader>
+            </Card>
+          )}
+
+          {!courseId && contentType === 'chapter' && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Loading...</CardTitle>
+                <CardDescription>Fetching course information</CardDescription>
+              </CardHeader>
+            </Card>
+          )}
+        </div>
+      </ScrollArea>
     </div>
   );
 }

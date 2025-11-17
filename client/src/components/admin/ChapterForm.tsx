@@ -61,11 +61,7 @@ export function ChapterForm({ chapter, courseId, onSuccess, onCancel }: ChapterF
 
   const createMutation = useMutation({
     mutationFn: async (data: ChapterFormValues) => {
-      return await apiRequest('/api/admin/chapters', {
-        method: 'POST',
-        body: JSON.stringify({ ...data, courseId }),
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return await apiRequest('POST', '/api/admin/chapters', { ...data, courseId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/chapters'] });
@@ -87,11 +83,7 @@ export function ChapterForm({ chapter, courseId, onSuccess, onCancel }: ChapterF
 
   const updateMutation = useMutation({
     mutationFn: async (data: ChapterFormValues) => {
-      return await apiRequest(`/api/admin/chapters/${chapter?.id}`, {
-        method: 'PUT',
-        body: JSON.stringify(data),
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return await apiRequest('PUT', `/api/admin/chapters/${chapter?.id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/chapters'] });
@@ -112,9 +104,7 @@ export function ChapterForm({ chapter, courseId, onSuccess, onCancel }: ChapterF
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest(`/api/admin/chapters/${chapter?.id}`, {
-        method: 'DELETE',
-      });
+      return await apiRequest('DELETE', `/api/admin/chapters/${chapter?.id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/chapters'] });
