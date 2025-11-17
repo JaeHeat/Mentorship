@@ -277,7 +277,7 @@ function LessonTreeItem({
   selectedAssignment,
 }: LessonTreeItemProps) {
   const { data: assignments = [] } = useQuery<Assignment[]>({
-    queryKey: [`/api/admin/assignments?lessonId=${lesson.id}`],
+    queryKey: ['/api/admin/assignments', lesson.id],
     enabled: isExpanded,
   });
 

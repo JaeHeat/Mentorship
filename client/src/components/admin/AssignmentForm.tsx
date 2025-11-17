@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -56,6 +57,9 @@ const ASSIGNMENT_TYPES = [
 export function AssignmentForm({ assignment, chapterId, lessonId, onSuccess, onCancel }: AssignmentFormProps) {
   const { toast } = useToast();
   const isEditing = !!assignment;
+  
+  // Track the original lessonId for proper cache invalidation when moving assignments
+  const [originalLessonId] = useState(assignment?.lessonId || lessonId);
 
   const form = useForm<AssignmentFormValues>({
     resolver: zodResolver(assignmentFormSchema),
@@ -90,11 +94,12 @@ export function AssignmentForm({ assignment, chapterId, lessonId, onSuccess, onC
     mutationFn: async (data: AssignmentFormValues) => {
       return await apiRequest('POST', '/api/admin/assignments', { ...data, chapterId });
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/chapters'] });
       queryClient.invalidateQueries({ queryKey: ['/api/admin/assignments'] });
-      if (lessonId) {
-        queryClient.invalidateQueries({ queryKey: [`/api/admin/assignments?lessonId=${lessonId}`] });
+      // Invalidate the lesson query where this assignment was created
+      if (variables.lessonId) {
+        queryClient.invalidateQueries({ queryKey: ['/api/admin/assignments', variables.lessonId] });
       }
       toast({
         title: "Assignment created",
@@ -116,12 +121,20 @@ export function AssignmentForm({ assignment, chapterId, lessonId, onSuccess, onC
     mutationFn: async (data: AssignmentFormValues) => {
       return await apiRequest('PUT', `/api/admin/assignments/${assignment?.id}`, data);
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/chapters'] });
       queryClient.invalidateQueries({ queryKey: ['/api/admin/assignments'] });
-      if (assignment?.lessonId || lessonId) {
-        queryClient.invalidateQueries({ queryKey: [`/api/admin/assignments?lessonId=${assignment?.lessonId || lessonId}`] });
+      
+      // Always invalidate the original lesson's query
+      if (originalLessonId) {
+        queryClient.invalidateQueries({ queryKey: ['/api/admin/assignments', originalLessonId] });
       }
+      
+      // If lessonId changed, also invalidate the new lesson's query
+      if (variables.lessonId && variables.lessonId !== originalLessonId) {
+        queryClient.invalidateQueries({ queryKey: ['/api/admin/assignments', variables.lessonId] });
+      }
+      
       toast({
         title: "Assignment updated",
         description: "Your changes have been saved successfully.",
@@ -145,11 +158,11 @@ export function AssignmentForm({ assignment, chapterId, lessonId, onSuccess, onC
       queryClient.invalidateQueries({ queryKey: ['/api/admin/chapters'] });
       queryClient.invalidateQueries({ queryKey: ['/api/admin/assignments'] });
       if (assignment?.lessonId) {
-        queryClient.invalidateQueries({ queryKey: [`/api/admin/assignments?lessonId=${assignment.lessonId}`] });
+        queryClient.invalidateQueries({ queryKey: ['/api/admin/assignments', assignment.lessonId] });
       }
       toast({
         title: "Assignment deleted",
-        description: "The lesson has been deleted successfully.",
+        description: "The assignment has been deleted successfully.",
       });
       onSuccess?.();
     },

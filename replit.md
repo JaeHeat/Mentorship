@@ -46,6 +46,14 @@ The platform features a dark-first, fintech-inspired UI with glass morphism effe
 *   **Personalization**: Avatar customization via Replit Object Storage, before/after knowledge assessments, and dedicated profile settings.
 *   **Mobile Responsiveness**: Fixed sidebar toggle to render as a Sheet (drawer) on mobile.
 *   **Legal & Support Pages**: Comprehensive legal pages (Terms of Service, Privacy Policy, 14-day money-back Refund Policy) and Help Center with FAQs. Footer component with legal links, support contact, and community social links appears on all pages.
+*   **Course Builder (Admin CMS)**: Complete content management system for admins to create and manage all course content:
+    - **Chapter Management**: Create/edit/delete 12-week chapter structure with week number, title, description, unlock delay, and publish controls
+    - **Lesson Management**: Full CRUD for lessons with title, description, video URL, markdown content, duration, order, and publish status
+    - **Assignment Management**: Full CRUD for assignments with 6 assignment types (text, calculator, chart_annotation, progressive_challenge, backtest_requirement, trade_journal) and type-specific configuration fields
+    - **Tree Navigation**: Collapsible tree view showing chapters → lessons → assignments hierarchy
+    - **Immediate Updates**: React Query cache invalidation ensures all changes reflect immediately in the UI
+    - **Admin Protection**: All admin routes protected with isAuthenticated and isAdmin middleware
+    - **Assignment Movement**: Supports moving assignments between lessons with proper cache updates for both source and destination
 
 ### System Design Choices
 *   **Drip Content Strategy**: Time-based unlocking linked to enrollment date.
