@@ -4,7 +4,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, ChevronRight, ChevronDown, BookOpen, FileText, CheckCircle2, Loader2 } from "lucide-react";
+import { Plus, ChevronRight, ChevronDown, BookOpen, FileText, CheckCircle2, Loader2, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
@@ -311,6 +311,19 @@ function LessonTreeItem({
             <span className="text-sm truncate">{lesson.title}</span>
           </div>
         </div>
+        <Button
+          size="icon"
+          variant="ghost"
+          className="h-7 w-7"
+          onClick={(e) => {
+            e.stopPropagation();
+            window.open(`/lesson?id=${lesson.id}`, '_blank');
+          }}
+          title="Preview lesson as student"
+          data-testid={`button-preview-lesson-${lesson.id}`}
+        >
+          <Eye className="w-4 h-4" />
+        </Button>
         {!lesson.isPublished && (
           <Badge variant="secondary" className="text-xs">
             Draft

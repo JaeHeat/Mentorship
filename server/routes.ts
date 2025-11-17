@@ -221,25 +221,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Chapter not found" });
       }
 
-      // Check enrollment
-      const enrollment = await storage.getEnrollment(userId, chapter.courseId);
-      if (!enrollment || enrollment.status !== 'active') {
-        return res.status(403).json({ message: "You must be enrolled in this course" });
-      }
+      // Admins can preview any lesson without enrollment checks
+      const user = await storage.getUser(userId);
+      const isAdmin = user?.isAdmin || false;
 
-      // Check if chapter is unlocked (drip schedule or early unlock)
-      const daysSinceEnrollment = Math.floor(
-        (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
-      );
-      
-      const earlyUnlockedChapters = enrollment.earlyUnlockedChapters || [];
-      const isChapterUnlocked = daysSinceEnrollment >= chapter.unlockDelayDays || earlyUnlockedChapters.includes(chapter.id);
-      
-      if (!isChapterUnlocked) {
-        return res.status(403).json({ 
-          message: "This lesson is not yet unlocked",
-          unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
-        });
+      if (!isAdmin) {
+        // Check enrollment for non-admin users
+        const enrollment = await storage.getEnrollment(userId, chapter.courseId);
+        if (!enrollment || enrollment.status !== 'active') {
+          return res.status(403).json({ message: "You must be enrolled in this course" });
+        }
+
+        // Check if chapter is unlocked (drip schedule or early unlock)
+        const daysSinceEnrollment = Math.floor(
+          (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
+        );
+        
+        const earlyUnlockedChapters = enrollment.earlyUnlockedChapters || [];
+        const isChapterUnlocked = daysSinceEnrollment >= chapter.unlockDelayDays || earlyUnlockedChapters.includes(chapter.id);
+        
+        if (!isChapterUnlocked) {
+          return res.status(403).json({ 
+            message: "This lesson is not yet unlocked",
+            unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
+          });
+        }
       }
 
       res.json(lesson);
