@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { ChapterForm } from "@/components/admin/ChapterForm";
 import { LessonForm } from "@/components/admin/LessonForm";
 import { AssignmentForm } from "@/components/admin/AssignmentForm";
+import { QuizBuilder } from "@/components/admin/QuizBuilder";
 import type { Chapter, Lesson, Assignment } from "@shared/schema";
 import {
   DndContext,
@@ -212,25 +213,37 @@ export default function CourseBuilder() {
   };
 
   return (
-    <div className="flex h-full">
-      {/* Left Sidebar - Content Tree */}
-      <div className="w-80 border-r border-border/40 flex flex-col">
-        <div className="p-4 border-b border-border/40">
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-lg font-semibold" data-testid="heading-course-builder">Course Builder</h2>
-            <Button 
-              size="sm" 
-              data-testid="button-add-chapter"
-              onClick={() => setSelected({ type: 'chapter', id: 'new' })}
-            >
-              <Plus className="w-4 h-4 mr-1" />
-              Week
-            </Button>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Manage your 12-week course content
-          </p>
+    <Tabs defaultValue="structure" className="flex h-full flex-col">
+      <div className="border-b border-border/40 px-6 pt-4">
+        <div className="flex items-center justify-between mb-4">
+          <h1 className="text-2xl font-semibold" data-testid="heading-course-builder">Course Builder</h1>
         </div>
+        <TabsList className="mb-0">
+          <TabsTrigger value="structure" data-testid="tab-structure">Course Structure</TabsTrigger>
+          <TabsTrigger value="quizzes" data-testid="tab-quizzes">Quizzes</TabsTrigger>
+        </TabsList>
+      </div>
+
+      <TabsContent value="structure" className="flex-1 flex m-0">
+        <div className="flex h-full w-full">
+          {/* Left Sidebar - Content Tree */}
+          <div className="w-80 border-r border-border/40 flex flex-col">
+            <div className="p-4 border-b border-border/40">
+              <div className="flex items-center justify-between mb-2">
+                <h2 className="text-lg font-semibold" data-testid="heading-content-tree">Content Tree</h2>
+                <Button 
+                  size="sm" 
+                  data-testid="button-add-chapter"
+                  onClick={() => setSelected({ type: 'chapter', id: 'new' })}
+                >
+                  <Plus className="w-4 h-4 mr-1" />
+                  Week
+                </Button>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Manage your 12-week course content
+              </p>
+            </div>
 
         <ScrollArea className="flex-1">
           {chaptersLoading ? (
@@ -315,8 +328,14 @@ export default function CourseBuilder() {
             </p>
           </div>
         )}
-      </div>
-    </div>
+          </div>
+        </div>
+      </TabsContent>
+
+      <TabsContent value="quizzes" className="flex-1 m-0 p-6">
+        <QuizBuilder />
+      </TabsContent>
+    </Tabs>
   );
 }
 

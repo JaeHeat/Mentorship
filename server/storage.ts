@@ -411,14 +411,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createQuizQuestion(questionData: InsertQuizQuestion): Promise<QuizQuestion> {
-    const [question] = await db.insert(quizQuestions).values(questionData).returning();
+    const [question] = await db.insert(quizQuestions).values({
+      ...questionData,
+      options: questionData.options as string[],
+    }).returning();
     return question;
   }
 
   async updateQuizQuestion(id: string, questionData: Partial<InsertQuizQuestion>): Promise<QuizQuestion> {
+    const updateData: any = { ...questionData };
+    if (questionData.options) {
+      updateData.options = questionData.options as string[];
+    }
     const [question] = await db
       .update(quizQuestions)
-      .set(questionData)
+      .set(updateData)
       .where(eq(quizQuestions.id, id))
       .returning();
     return question;

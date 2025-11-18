@@ -368,14 +368,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Quiz not found" });
       }
 
-      // Get chapter to check enrollment
-      const chapter = await storage.getChapter(quiz.chapterId);
-      if (!chapter) {
-        return res.status(404).json({ message: "Chapter not found" });
+      // Get courseId from either chapter or phase
+      let courseId: string;
+      if (quiz.chapterId) {
+        const chapter = await storage.getChapter(quiz.chapterId);
+        if (!chapter) {
+          return res.status(404).json({ message: "Chapter not found" });
+        }
+        courseId = chapter.courseId;
+      } else if (quiz.phaseId) {
+        const phase = await storage.getPhase(quiz.phaseId);
+        if (!phase) {
+          return res.status(404).json({ message: "Phase not found" });
+        }
+        courseId = phase.courseId;
+      } else {
+        return res.status(400).json({ message: "Quiz has no associated chapter or phase" });
       }
 
       // Check enrollment
-      const enrollment = await storage.getEnrollment(userId, chapter.courseId);
+      const enrollment = await storage.getEnrollment(userId, courseId);
       if (!enrollment || enrollment.status !== 'active') {
         return res.status(403).json({ message: "You must be enrolled in this course" });
       }

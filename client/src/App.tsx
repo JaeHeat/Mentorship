@@ -43,6 +43,7 @@ const TermsOfService = lazy(() => import("@/pages/TermsOfService"));
 const RefundPolicy = lazy(() => import("@/pages/RefundPolicy"));
 const HelpCenter = lazy(() => import("@/pages/HelpCenter"));
 const CourseBuilder = lazy(() => import("@/pages/CourseBuilder"));
+const QuizPlayer = lazy(() => import("@/pages/QuizPlayer"));
 
 // Loading fallback component
 function PageLoader() {
@@ -74,6 +75,7 @@ function Router() {
         <Route path="/assessments" component={AssessmentsList} />
         <Route path="/assessment/:id" component={Assessment} />
         <Route path="/chapters/:id" component={Chapter} />
+        <Route path="/quiz/:quizId" component={QuizPlayer} />
         <Route path="/lesson" component={Lesson} />
         <Route path="/checkout" component={Checkout} />
         <Route path="/enrollment-success" component={EnrollmentSuccess} />

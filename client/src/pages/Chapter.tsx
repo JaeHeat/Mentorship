@@ -272,7 +272,7 @@ export default function ChapterPage() {
                 </div>
               </div>
               <Button
-                onClick={() => setLocation(`/lesson?quizId=${quiz.id}`)}
+                onClick={() => setLocation(`/quiz/${quiz.id}`)}
                 variant={quiz.isPassed ? "outline" : "default"}
                 data-testid="button-start-quiz"
               >
@@ -284,7 +284,7 @@ export default function ChapterPage() {
                 ) : (
                   <>
                     <FileQuestion className="h-4 w-4 mr-2" />
-                    Start Quiz
+                    Take Chapter Quiz
                   </>
                 )}
               </Button>
