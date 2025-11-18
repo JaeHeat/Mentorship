@@ -19,7 +19,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { insertLessonSchema, type Lesson } from "@shared/schema";
 import { z } from "zod";
-import { Loader2, Save, Trash2 } from "lucide-react";
+import { Loader2, Save, Trash2, Eye } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { VideoPlayer } from "@/components/VideoPlayer";
+import { Badge } from "@/components/ui/badge";
 
 const lessonFormSchema = insertLessonSchema.extend({
   durationMinutes: z.coerce.number().min(0).optional(),
@@ -143,17 +146,22 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
 
   const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
+  // Watch form values for live preview
+  const watchedValues = form.watch();
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{isEditing ? 'Edit Lesson' : 'Create New Lesson'}</CardTitle>
-        <CardDescription>
-          {isEditing ? 'Update lesson details and content' : 'Add a new lesson to this chapter'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Editor Panel */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{isEditing ? 'Edit Lesson' : 'Create New Lesson'}</CardTitle>
+          <CardDescription>
+            {isEditing ? 'Update lesson details and content' : 'Add a new lesson to this chapter'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
               control={form.control}
               name="title"
@@ -363,5 +371,75 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
         </Form>
       </CardContent>
     </Card>
+
+    {/* Live Preview Panel */}
+    <Card className="border-primary/20">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Eye className="h-5 w-5" />
+          Live Preview
+        </CardTitle>
+        <CardDescription>
+          See how your lesson will appear to students
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-6">
+          {/* Lesson Header Preview */}
+          <div>
+            <Badge className="mb-2">Lesson Preview</Badge>
+            <h2 className="text-3xl font-bold mb-3">
+              {watchedValues.title || "Untitled Lesson"}
+            </h2>
+            {watchedValues.description && (
+              <p className="text-muted-foreground mb-4 leading-relaxed">
+                {watchedValues.description}
+              </p>
+            )}
+            {watchedValues.durationMinutes && (
+              <p className="text-sm text-muted-foreground">
+                Duration: {watchedValues.durationMinutes} minutes
+              </p>
+            )}
+          </div>
+
+          {/* Video Preview */}
+          {watchedValues.videoUrl && (
+            <div>
+              <h3 className="font-semibold mb-3">Video</h3>
+              <VideoPlayer 
+                title={watchedValues.title || "Lesson"} 
+                videoUrl={watchedValues.videoUrl} 
+              />
+            </div>
+          )}
+
+          {/* Content Preview */}
+          {watchedValues.content && (
+            <div>
+              <h3 className="font-semibold mb-3">Lesson Content</h3>
+              <Card className="p-6 bg-muted/30">
+                <div 
+                  className="prose dark:prose-invert max-w-none text-sm"
+                  dangerouslySetInnerHTML={{ __html: watchedValues.content }}
+                />
+              </Card>
+            </div>
+          )}
+
+          {!watchedValues.title && !watchedValues.description && !watchedValues.videoUrl && !watchedValues.content && (
+            <div className="flex items-center justify-center py-12 text-center">
+              <div>
+                <Eye className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+                <p className="text-muted-foreground">
+                  Start filling out the form to see a live preview
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  </div>
   );
 }
