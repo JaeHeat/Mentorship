@@ -4,7 +4,7 @@ import { QuizCard } from "@/components/QuizCard";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Download, FileText, MessageSquare, Loader2 } from "lucide-react";
+import { Download, FileText, MessageSquare, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useQuery } from "@tanstack/react-query";
@@ -43,6 +43,18 @@ export default function Lesson() {
     queryKey: [`/api/chapters/${lesson?.chapterId}`],
     enabled: !!lesson?.chapterId,
   });
+
+  // Fetch all lessons in this chapter for navigation
+  const { data: allLessons = [] } = useQuery<LessonType[]>({
+    queryKey: ['/api/chapters', lesson?.chapterId, 'lessons'],
+    enabled: !!lesson?.chapterId,
+  });
+
+  // Find previous and next lessons
+  const sortedLessons = [...allLessons].sort((a, b) => a.orderIndex - b.orderIndex);
+  const currentIndex = sortedLessons.findIndex(l => l.id === lessonId);
+  const previousLesson = currentIndex > 0 ? sortedLessons[currentIndex - 1] : null;
+  const nextLesson = currentIndex < sortedLessons.length - 1 ? sortedLessons[currentIndex + 1] : null;
 
   if (!lessonId) {
     return (
@@ -94,6 +106,33 @@ export default function Lesson() {
       <DashboardHeader />
 
       <main className="max-w-7xl mx-auto px-8 py-12">
+        {/* Lesson Navigation */}
+        <div className="flex items-center justify-between mb-8">
+          {previousLesson ? (
+            <Button
+              variant="outline"
+              onClick={() => setLocation(`/lesson?id=${previousLesson.id}`)}
+              data-testid="button-previous-lesson"
+            >
+              <ChevronLeft className="h-4 w-4 mr-2" />
+              Previous Lesson
+            </Button>
+          ) : (
+            <div />
+          )}
+          {nextLesson ? (
+            <Button
+              onClick={() => setLocation(`/lesson?id=${nextLesson.id}`)}
+              data-testid="button-next-lesson"
+            >
+              Next Lesson
+              <ChevronRight className="h-4 w-4 ml-2" />
+            </Button>
+          ) : (
+            <div />
+          )}
+        </div>
+
         <div className="mb-10">
           {chapter && (
             <Badge className="mb-3">
@@ -220,18 +259,31 @@ export default function Lesson() {
               </div>
             </Card>
 
-            <Card className="p-8">
-              <h3 className="font-semibold text-xl mb-6">Up Next</h3>
-              <div className="space-y-4">
-                <div className="p-4 border rounded-lg hover-elevate cursor-pointer">
-                  <p className="font-medium text-sm mb-2">Trend Lines & Channels</p>
-                  <p className="text-xs text-muted-foreground">Week 3 • Lesson 3 • 32 min</p>
+            {nextLesson && (
+              <Card className="p-8">
+                <h3 className="font-semibold text-xl mb-6">Up Next</h3>
+                <div className="space-y-4">
+                  <div 
+                    className="p-4 border rounded-lg hover-elevate cursor-pointer"
+                    onClick={() => setLocation(`/lesson?id=${nextLesson.id}`)}
+                  >
+                    <p className="font-medium text-sm mb-2">{nextLesson.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Lesson {nextLesson.orderIndex + 1}
+                      {nextLesson.durationMinutes && ` • ${nextLesson.durationMinutes} min`}
+                    </p>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    className="w-full" 
+                    onClick={() => setLocation(`/lesson?id=${nextLesson.id}`)}
+                    data-testid="button-next-lesson-sidebar"
+                  >
+                    Continue to Next Lesson
+                  </Button>
                 </div>
-                <Button variant="outline" className="w-full" data-testid="button-next-lesson">
-                  Continue to Next Lesson
-                </Button>
-              </div>
-            </Card>
+              </Card>
+            )}
           </div>
         </div>
       </main>
