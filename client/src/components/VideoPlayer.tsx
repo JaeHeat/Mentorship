@@ -9,16 +9,27 @@ interface VideoPlayerProps {
 function getEmbedUrl(url: string): string | null {
   if (!url) return null;
 
-  // YouTube URLs
-  const youtubeRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
-  const youtubeMatch = url.match(youtubeRegex);
-  if (youtubeMatch && youtubeMatch[1]) {
-    return `https://www.youtube.com/embed/${youtubeMatch[1]}?rel=0&modestbranding=1`;
+  // YouTube URLs - handle various formats
+  // Match youtube.com/watch?v=VIDEO_ID
+  let match = url.match(/(?:youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})/);
+  if (match) {
+    return `https://www.youtube.com/embed/${match[1]}?rel=0&modestbranding=1`;
+  }
+
+  // Match youtu.be/VIDEO_ID (with or without query parameters)
+  match = url.match(/(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  if (match) {
+    return `https://www.youtube.com/embed/${match[1]}?rel=0&modestbranding=1`;
+  }
+
+  // Match youtube.com/embed/VIDEO_ID
+  match = url.match(/(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+  if (match) {
+    return `https://www.youtube.com/embed/${match[1]}?rel=0&modestbranding=1`;
   }
 
   // Vimeo URLs
-  const vimeoRegex = /(?:vimeo\.com\/)(\d+)/;
-  const vimeoMatch = url.match(vimeoRegex);
+  const vimeoMatch = url.match(/(?:vimeo\.com\/)(\d+)/);
   if (vimeoMatch && vimeoMatch[1]) {
     return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
   }
