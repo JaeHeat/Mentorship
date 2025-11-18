@@ -419,6 +419,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/chapters/:chapterId/quiz', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const chapterId = req.params.chapterId;
+      
+      const chapter = await storage.getChapter(chapterId);
+      if (!chapter) {
+        return res.status(404).json({ message: "Chapter not found" });
+      }
+
+      const enrollment = await storage.getEnrollment(userId, chapter.courseId);
+      if (!enrollment || enrollment.status !== 'active') {
+        return res.status(403).json({ message: "You must be enrolled in this course" });
+      }
+
+      const quiz = await storage.getQuizByChapter(chapterId);
+      if (!quiz) {
+        return res.status(404).json({ message: "No quiz found for this chapter" });
+      }
+
+      const daysSinceEnrollment = Math.floor(
+        (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
+      );
+      
+      if (daysSinceEnrollment < chapter.unlockDelayDays) {
+        return res.status(403).json({ 
+          message: "This quiz is not yet unlocked",
+          unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
+        });
+      }
+
+      res.json(quiz);
+    } catch (error) {
+      console.error("Error fetching chapter quiz:", error);
+      res.status(500).json({ message: "Failed to fetch quiz" });
+    }
+  });
+
+  app.get('/api/phases/:phaseId/quizzes', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const phaseId = req.params.phaseId;
+      
+      const phase = await storage.getPhase(phaseId);
+      if (!phase) {
+        return res.status(404).json({ message: "Phase not found" });
+      }
+
+      const enrollment = await storage.getEnrollment(userId, phase.courseId);
+      if (!enrollment || enrollment.status !== 'active') {
+        return res.status(403).json({ message: "You must be enrolled in this course" });
+      }
+
+      const quizzes = await storage.getQuizzesByPhase(phaseId);
+      res.json(quizzes);
+    } catch (error) {
+      console.error("Error fetching phase quizzes:", error);
+      res.status(500).json({ message: "Failed to fetch quizzes" });
+    }
+  });
+
   // Assignment routes (protected - requires enrollment)
   app.get('/api/chapters/:chapterId/assignments', isAuthenticated, async (req: any, res) => {
     try {
@@ -1686,16 +1747,161 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/admin/quizzes/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      const { title, description, passingScore } = req.body;
+      const { title, description, passingScore, timeLimit, isPublished } = req.body;
       const updated = await storage.updateQuiz(req.params.id, {
         title,
         description,
         passingScore,
+        timeLimit,
+        isPublished,
       });
       res.json(updated);
     } catch (error) {
       console.error("Error updating quiz:", error);
       res.status(500).json({ message: "Failed to update quiz" });
+    }
+  });
+
+  app.post('/api/admin/quizzes', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { chapterId, phaseId, type, title, description, passingScore, timeLimit, isPublished } = req.body;
+      const quiz = await storage.createQuiz({
+        chapterId,
+        phaseId,
+        type,
+        title,
+        description,
+        passingScore,
+        timeLimit,
+        isPublished,
+      });
+      res.json(quiz);
+    } catch (error) {
+      console.error("Error creating quiz:", error);
+      res.status(500).json({ message: "Failed to create quiz" });
+    }
+  });
+
+  app.delete('/api/admin/quizzes/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deleteQuiz(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting quiz:", error);
+      res.status(500).json({ message: "Failed to delete quiz" });
+    }
+  });
+
+  app.get('/api/admin/quizzes/:id/questions', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const questions = await storage.getQuizQuestions(req.params.id);
+      res.json(questions);
+    } catch (error) {
+      console.error("Error fetching quiz questions:", error);
+      res.status(500).json({ message: "Failed to fetch quiz questions" });
+    }
+  });
+
+  app.post('/api/admin/quizzes/:id/questions', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { question, options, correctAnswer, orderIndex } = req.body;
+      const quizQuestion = await storage.createQuizQuestion({
+        quizId: req.params.id,
+        question,
+        options,
+        correctAnswer,
+        orderIndex,
+      });
+      res.json(quizQuestion);
+    } catch (error) {
+      console.error("Error creating quiz question:", error);
+      res.status(500).json({ message: "Failed to create quiz question" });
+    }
+  });
+
+  app.put('/api/admin/quiz-questions/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { question, options, correctAnswer, orderIndex } = req.body;
+      const updated = await storage.updateQuizQuestion(req.params.id, {
+        question,
+        options,
+        correctAnswer,
+        orderIndex,
+      });
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating quiz question:", error);
+      res.status(500).json({ message: "Failed to update quiz question" });
+    }
+  });
+
+  app.delete('/api/admin/quiz-questions/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deleteQuizQuestion(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting quiz question:", error);
+      res.status(500).json({ message: "Failed to delete quiz question" });
+    }
+  });
+
+  // Phase management
+  app.get('/api/admin/phases', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { courseId } = req.query;
+      if (!courseId) {
+        return res.status(400).json({ message: "courseId is required" });
+      }
+      const phases = await storage.getPhasesByCourse(courseId as string);
+      res.json(phases);
+    } catch (error) {
+      console.error("Error fetching phases:", error);
+      res.status(500).json({ message: "Failed to fetch phases" });
+    }
+  });
+
+  app.post('/api/admin/phases', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { courseId, phaseNumber, title, description, startWeek, endWeek } = req.body;
+      const phase = await storage.createPhase({
+        courseId,
+        phaseNumber,
+        title,
+        description,
+        startWeek,
+        endWeek,
+      });
+      res.json(phase);
+    } catch (error) {
+      console.error("Error creating phase:", error);
+      res.status(500).json({ message: "Failed to create phase" });
+    }
+  });
+
+  app.put('/api/admin/phases/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { phaseNumber, title, description, startWeek, endWeek } = req.body;
+      const updated = await storage.updatePhase(req.params.id, {
+        phaseNumber,
+        title,
+        description,
+        startWeek,
+        endWeek,
+      });
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating phase:", error);
+      res.status(500).json({ message: "Failed to update phase" });
+    }
+  });
+
+  app.delete('/api/admin/phases/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deletePhase(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting phase:", error);
+      res.status(500).json({ message: "Failed to delete phase" });
     }
   });
 
