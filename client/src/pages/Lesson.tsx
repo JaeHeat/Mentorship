@@ -183,33 +183,37 @@ export default function Lesson() {
               <TabsContent value="resources" className="space-y-6 mt-8">
                 <Card className="p-8">
                   <h3 className="font-semibold text-xl mb-6">Downloadable Resources</h3>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-5 border rounded-lg hover-elevate cursor-pointer">
-                      <div className="flex items-center gap-4">
-                        <FileText className="h-8 w-8 text-primary" />
-                        <div>
-                          <p className="font-medium">Support & Resistance Guide.pdf</p>
-                          <p className="text-sm text-muted-foreground">2.4 MB</p>
+                  {lesson.pdfUrl ? (
+                    <div className="space-y-4">
+                      <a
+                        href={lesson.pdfUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between p-5 border rounded-lg hover-elevate cursor-pointer"
+                        data-testid="link-download-pdf"
+                      >
+                        <div className="flex items-center gap-4">
+                          <FileText className="h-8 w-8 text-primary" />
+                          <div>
+                            <p className="font-medium">Lesson Worksheet / Guide</p>
+                            <p className="text-sm text-muted-foreground">PDF Document</p>
+                          </div>
                         </div>
-                      </div>
-                      <Button variant="ghost" size="icon" data-testid="button-download-pdf">
-                        <Download className="h-5 w-5" />
-                      </Button>
+                        <Button variant="ghost" size="icon">
+                          <Download className="h-5 w-5" />
+                        </Button>
+                      </a>
                     </div>
-
-                    <div className="flex items-center justify-between p-5 border rounded-lg hover-elevate cursor-pointer">
-                      <div className="flex items-center gap-4">
-                        <FileText className="h-8 w-8 text-primary" />
-                        <div>
-                          <p className="font-medium">Trading Worksheet.xlsx</p>
-                          <p className="text-sm text-muted-foreground">156 KB</p>
-                        </div>
+                  ) : (
+                    <div className="flex items-center justify-center py-12 text-center">
+                      <div>
+                        <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+                        <p className="text-muted-foreground">
+                          No downloadable resources available for this lesson
+                        </p>
                       </div>
-                      <Button variant="ghost" size="icon" data-testid="button-download-excel">
-                        <Download className="h-5 w-5" />
-                      </Button>
                     </div>
-                  </div>
+                  )}
                 </Card>
               </TabsContent>
 

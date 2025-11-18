@@ -19,11 +19,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { insertLessonSchema, type Lesson } from "@shared/schema";
 import { z } from "zod";
-import { Loader2, Save, Trash2, Eye, ExternalLink } from "lucide-react";
+import { Loader2, Save, Trash2, Eye, ExternalLink, Upload, FileText, X } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
+import { useState, useRef } from "react";
 
 const lessonFormSchema = insertLessonSchema.extend({
   durationMinutes: z.coerce.number().min(0).optional(),
@@ -42,6 +43,9 @@ interface LessonFormProps {
 export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFormProps) {
   const { toast } = useToast();
   const isEditing = !!lesson;
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadedPdfUrl, setUploadedPdfUrl] = useState<string | null>(lesson?.pdfUrl || null);
+  const [isUploading, setIsUploading] = useState(false);
 
   const form = useForm<LessonFormValues>({
     resolver: zodResolver(lessonFormSchema),
@@ -64,9 +68,57 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
     },
   });
 
+  const handlePdfUpload = async (file: File) => {
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('pdf', file);
+      
+      const response = await fetch('/api/admin/lessons/upload-pdf', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to upload PDF');
+      }
+      
+      const data = await response.json();
+      setUploadedPdfUrl(data.pdfUrl);
+      
+      toast({
+        title: "PDF uploaded",
+        description: "Your worksheet has been uploaded successfully.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to upload PDF",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handlePdfUpload(file);
+    }
+  };
+
+  const removePdf = () => {
+    setUploadedPdfUrl(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
   const createMutation = useMutation({
     mutationFn: async (data: LessonFormValues) => {
-      return await apiRequest('POST', '/api/admin/lessons', { ...data, chapterId });
+      return await apiRequest('POST', '/api/admin/lessons', { ...data, pdfUrl: uploadedPdfUrl, chapterId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/chapters'] });
@@ -76,6 +128,7 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
         description: "Your lesson has been created successfully.",
       });
       form.reset();
+      setUploadedPdfUrl(null);
       onSuccess?.();
     },
     onError: (error: Error) => {
@@ -89,7 +142,7 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
 
   const updateMutation = useMutation({
     mutationFn: async (data: LessonFormValues) => {
-      return await apiRequest('PUT', `/api/admin/lessons/${lesson?.id}`, data);
+      return await apiRequest('PUT', `/api/admin/lessons/${lesson?.id}`, { ...data, pdfUrl: uploadedPdfUrl });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/chapters'] });
@@ -252,6 +305,72 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
                   </FormItem>
                 )}
               />
+            </div>
+
+            {/* PDF Upload */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Worksheet/Guide PDF (Optional)</label>
+              <div className="space-y-3">
+                {uploadedPdfUrl ? (
+                  <div className="flex items-center gap-3 p-3 border border-border/40 rounded-lg bg-muted/30">
+                    <FileText className="h-5 w-5 text-primary" />
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">PDF attached</p>
+                      <a 
+                        href={uploadedPdfUrl} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-xs text-muted-foreground hover:text-primary"
+                      >
+                        View PDF
+                      </a>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={removePdf}
+                      disabled={isUploading}
+                      data-testid="button-remove-pdf"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="application/pdf"
+                      onChange={handleFileChange}
+                      className="hidden"
+                      data-testid="input-pdf-file"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isUploading}
+                      data-testid="button-upload-pdf"
+                    >
+                      {isUploading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="mr-2 h-4 w-4" />
+                          Upload PDF
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Upload a worksheet, guide, or supplementary material (PDF, max 10MB)
+                </p>
+              </div>
             </div>
 
             <FormField

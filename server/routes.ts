@@ -66,6 +66,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     },
   });
 
+  // PDF upload configuration
+  const pdfUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 10 * 1024 * 1024, // 10MB limit for PDFs
+    },
+    fileFilter: (req, file, cb) => {
+      if (file.mimetype === 'application/pdf') {
+        cb(null, true);
+      } else {
+        cb(new Error('Invalid file type. Only PDF files are allowed.'));
+      }
+    },
+  });
+
   // Avatar upload route
   app.post('/api/user/avatar', uploadLimiter, isAuthenticated, upload.single('avatar'), async (req: any, res) => {
     try {
@@ -106,6 +121,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error uploading avatar:", error);
       res.status(500).json({ message: "Failed to upload avatar" });
+    }
+  });
+
+  // PDF upload route for lesson worksheets
+  app.post('/api/admin/lessons/upload-pdf', uploadLimiter, isAuthenticated, isAdmin, pdfUpload.single('pdf'), async (req: any, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      // Generate unique filename
+      const uniqueFilename = `lesson-${crypto.randomBytes(12).toString('hex')}.pdf`;
+      
+      // Get public object storage path from environment
+      const publicPaths = process.env.PUBLIC_OBJECT_SEARCH_PATHS;
+      if (!publicPaths) {
+        throw new Error('Object storage not configured');
+      }
+      
+      const publicDir = JSON.parse(publicPaths)[0];
+      const pdfPath = path.join(publicDir, 'lesson-pdfs', uniqueFilename);
+      
+      // Ensure lesson-pdfs directory exists
+      const pdfsDir = path.join(publicDir, 'lesson-pdfs');
+      await fs.mkdir(pdfsDir, { recursive: true });
+      
+      // Save file to object storage
+      await fs.writeFile(pdfPath, req.file.buffer);
+      
+      // Construct public URL
+      const bucketId = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID;
+      const pdfUrl = `/objstore/${bucketId}/public/lesson-pdfs/${uniqueFilename}`;
+      
+      res.json({ pdfUrl, filename: req.file.originalname });
+    } catch (error) {
+      console.error("Error uploading PDF:", error);
+      res.status(500).json({ message: "Failed to upload PDF" });
     }
   });
 
@@ -1580,11 +1632,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/admin/lessons/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      const { title, description, videoUrl, durationMinutes, content, isPublished } = req.body;
+      const { title, description, videoUrl, pdfUrl, durationMinutes, content, isPublished } = req.body;
       const updated = await storage.updateLesson(req.params.id, {
         title,
         description,
         videoUrl,
+        pdfUrl,
         durationMinutes,
         content,
         isPublished,
@@ -1598,12 +1651,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/admin/lessons', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      const { chapterId, title, description, videoUrl, durationMinutes, content, orderIndex } = req.body;
+      const { chapterId, title, description, videoUrl, pdfUrl, durationMinutes, content, orderIndex } = req.body;
       const lesson = await storage.createLesson({
         chapterId,
         title,
         description,
         videoUrl,
+        pdfUrl,
         durationMinutes,
         content,
         orderIndex,
