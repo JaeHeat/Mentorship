@@ -1,10 +1,11 @@
 import { db } from "./db";
-import { eq, and, desc, sql, isNotNull, inArray, not } from "drizzle-orm";
+import { eq, and, desc, asc, sql, isNotNull, inArray, not } from "drizzle-orm";
 import {
   users,
   courses,
   chapters,
   lessons,
+  phases,
   quizzes,
   quizQuestions,
   enrollments,
@@ -33,6 +34,7 @@ import {
   type Course,
   type Chapter,
   type Lesson,
+  type Phase,
   type Quiz,
   type QuizQuestion,
   type Enrollment,
@@ -54,6 +56,7 @@ import {
   type InsertCourse,
   type InsertChapter,
   type InsertLesson,
+  type InsertPhase,
   type InsertQuiz,
   type InsertQuizQuestion,
   type InsertEnrollment,
@@ -98,12 +101,24 @@ export interface IStorage {
   getLessonsByChapter(chapterId: string): Promise<Lesson[]>;
   createLesson(lesson: InsertLesson): Promise<Lesson>;
   
+  // Phase operations
+  getPhase(id: string): Promise<Phase | undefined>;
+  getPhasesByCourse(courseId: string): Promise<Phase[]>;
+  createPhase(phase: InsertPhase): Promise<Phase>;
+  updatePhase(id: string, phase: Partial<InsertPhase>): Promise<Phase>;
+  deletePhase(id: string): Promise<void>;
+  
   // Quiz operations
   getQuiz(id: string): Promise<Quiz | undefined>;
   getQuizByChapter(chapterId: string): Promise<Quiz | undefined>;
+  getQuizzesByPhase(phaseId: string): Promise<Quiz[]>;
+  getAllQuizzes(): Promise<Quiz[]>;
   createQuiz(quiz: InsertQuiz): Promise<Quiz>;
+  deleteQuiz(id: string): Promise<void>;
   getQuizQuestions(quizId: string): Promise<QuizQuestion[]>;
   createQuizQuestion(question: InsertQuizQuestion): Promise<QuizQuestion>;
+  updateQuizQuestion(id: string, question: Partial<InsertQuizQuestion>): Promise<QuizQuestion>;
+  deleteQuizQuestion(id: string): Promise<void>;
   getQuizQuestionsByIds(questionIds: string[]): Promise<QuizQuestion[]>;
   getAllQuizQuestions(): Promise<QuizQuestion[]>;
   
@@ -324,6 +339,38 @@ export class DatabaseStorage implements IStorage {
     return lesson;
   }
 
+  // Phase operations
+  async getPhase(id: string): Promise<Phase | undefined> {
+    const [phase] = await db.select().from(phases).where(eq(phases.id, id));
+    return phase;
+  }
+
+  async getPhasesByCourse(courseId: string): Promise<Phase[]> {
+    return await db
+      .select()
+      .from(phases)
+      .where(eq(phases.courseId, courseId))
+      .orderBy(asc(phases.phaseNumber));
+  }
+
+  async createPhase(phaseData: InsertPhase): Promise<Phase> {
+    const [phase] = await db.insert(phases).values(phaseData).returning();
+    return phase;
+  }
+
+  async updatePhase(id: string, phaseData: Partial<InsertPhase>): Promise<Phase> {
+    const [phase] = await db
+      .update(phases)
+      .set(phaseData)
+      .where(eq(phases.id, id))
+      .returning();
+    return phase;
+  }
+
+  async deletePhase(id: string): Promise<void> {
+    await db.delete(phases).where(eq(phases.id, id));
+  }
+
   // Quiz operations
   async getQuiz(id: string): Promise<Quiz | undefined> {
     const [quiz] = await db.select().from(quizzes).where(eq(quizzes.id, id));
@@ -335,9 +382,24 @@ export class DatabaseStorage implements IStorage {
     return quiz;
   }
 
+  async getQuizzesByPhase(phaseId: string): Promise<Quiz[]> {
+    return await db
+      .select()
+      .from(quizzes)
+      .where(eq(quizzes.phaseId, phaseId));
+  }
+
+  async getAllQuizzes(): Promise<Quiz[]> {
+    return await db.select().from(quizzes);
+  }
+
   async createQuiz(quizData: InsertQuiz): Promise<Quiz> {
     const [quiz] = await db.insert(quizzes).values(quizData).returning();
     return quiz;
+  }
+
+  async deleteQuiz(id: string): Promise<void> {
+    await db.delete(quizzes).where(eq(quizzes.id, id));
   }
 
   async getQuizQuestions(quizId: string): Promise<QuizQuestion[]> {
@@ -351,6 +413,19 @@ export class DatabaseStorage implements IStorage {
   async createQuizQuestion(questionData: InsertQuizQuestion): Promise<QuizQuestion> {
     const [question] = await db.insert(quizQuestions).values(questionData).returning();
     return question;
+  }
+
+  async updateQuizQuestion(id: string, questionData: Partial<InsertQuizQuestion>): Promise<QuizQuestion> {
+    const [question] = await db
+      .update(quizQuestions)
+      .set(questionData)
+      .where(eq(quizQuestions.id, id))
+      .returning();
+    return question;
+  }
+
+  async deleteQuizQuestion(id: string): Promise<void> {
+    await db.delete(quizQuestions).where(eq(quizQuestions.id, id));
   }
 
   async getQuizQuestionsByIds(questionIds: string[]): Promise<QuizQuestion[]> {
