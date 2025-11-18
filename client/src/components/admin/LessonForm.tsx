@@ -19,10 +19,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { insertLessonSchema, type Lesson } from "@shared/schema";
 import { z } from "zod";
-import { Loader2, Save, Trash2, Eye } from "lucide-react";
+import { Loader2, Save, Trash2, Eye, ExternalLink } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { Badge } from "@/components/ui/badge";
+import { Link } from "wouter";
 
 const lessonFormSchema = insertLessonSchema.extend({
   durationMinutes: z.coerce.number().min(0).optional(),
@@ -375,13 +376,28 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
     {/* Live Preview Panel */}
     <Card className="border-primary/20">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Eye className="h-5 w-5" />
-          Live Preview
-        </CardTitle>
-        <CardDescription>
-          See how your lesson will appear to students
-        </CardDescription>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Eye className="h-5 w-5" />
+              Live Preview
+            </CardTitle>
+            <CardDescription>
+              See how your lesson will appear to students
+            </CardDescription>
+          </div>
+          {isEditing && lesson && (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              data-testid="button-preview-student-view"
+              onClick={() => window.open(`/lesson/${lesson.id}`, '_blank')}
+            >
+              <ExternalLink className="h-4 w-4 mr-2" />
+              View as Student
+            </Button>
+          )}
+        </div>
       </CardHeader>
       <CardContent>
         <div className="space-y-6">
