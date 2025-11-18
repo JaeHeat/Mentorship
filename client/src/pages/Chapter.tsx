@@ -139,11 +139,11 @@ export default function ChapterPage() {
   const progressPercent = totalLessons > 0 ? (completedLessons / totalLessons) * 100 : 0;
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
+    <div className="container mx-auto px-6 py-12 max-w-5xl">
       <Button
         variant="ghost"
         onClick={() => setLocation('/dashboard')}
-        className="mb-6"
+        className="mb-8"
         data-testid="button-back"
       >
         <ArrowLeft className="h-4 w-4 mr-2" />
@@ -151,11 +151,11 @@ export default function ChapterPage() {
       </Button>
 
       {/* Chapter Header */}
-      <Card className="mb-6 border-primary/20" data-testid="card-chapter-header">
-        <CardHeader>
+      <Card className="mb-10 border-primary/20" data-testid="card-chapter-header">
+        <CardHeader className="pb-8">
           <div className="flex items-start justify-between">
             <div className="flex-1">
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex items-center gap-2 mb-3">
                 <Badge variant="outline" data-testid="badge-week-number">
                   Week {chapter.weekNumber}
                 </Badge>
@@ -166,11 +166,11 @@ export default function ChapterPage() {
                   </Badge>
                 )}
               </div>
-              <CardTitle className="text-3xl mb-2" data-testid="heading-chapter-title">
+              <CardTitle className="text-4xl mb-3 leading-tight" data-testid="heading-chapter-title">
                 {chapter.title}
               </CardTitle>
               {chapter.description && (
-                <CardDescription className="text-base">
+                <CardDescription className="text-base leading-relaxed mt-2">
                   {chapter.description}
                 </CardDescription>
               )}
@@ -178,9 +178,9 @@ export default function ChapterPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-6">
             <div>
-              <div className="text-sm text-muted-foreground">Progress</div>
+              <div className="text-sm text-muted-foreground mb-1">Progress</div>
               <div className="text-2xl font-bold" data-testid="text-progress">
                 {completedLessons} / {totalLessons} lessons
               </div>
@@ -199,10 +199,10 @@ export default function ChapterPage() {
       </Card>
 
       {/* Lessons List */}
-      <div className="mb-6">
-        <h2 className="text-2xl font-semibold mb-4">Lessons</h2>
+      <div className="mb-10">
+        <h2 className="text-2xl font-semibold mb-6">Lessons</h2>
         {lessons && lessons.length > 0 ? (
-          <div className="space-y-3">
+          <div className="space-y-5">
             {lessons.map((lesson, index) => (
               <Card 
                 key={lesson.id}
@@ -210,8 +210,8 @@ export default function ChapterPage() {
                 onClick={() => setLocation(`/lesson?id=${lesson.id}`)}
                 data-testid={`card-lesson-${index + 1}`}
               >
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
+                <CardContent className="py-8">
+                  <div className="flex items-center gap-5">
                     <div className={`p-3 rounded-lg ${lesson.isCompleted ? 'bg-green-500/10' : 'bg-primary/10'}`}>
                       {lesson.isCompleted ? (
                         <CheckCircle2 className="h-6 w-6 text-green-500" data-testid={`icon-completed-${index + 1}`} />
@@ -220,11 +220,11 @@ export default function ChapterPage() {
                       )}
                     </div>
                     <div className="flex-1">
-                      <div className="font-semibold" data-testid={`text-lesson-title-${index + 1}`}>
+                      <div className="font-semibold text-lg mb-1 leading-relaxed" data-testid={`text-lesson-title-${index + 1}`}>
                         Lesson {lesson.orderIndex + 1}: {lesson.title}
                       </div>
                       {lesson.description && (
-                        <div className="text-sm text-muted-foreground">
+                        <div className="text-sm text-muted-foreground leading-relaxed">
                           {lesson.description}
                         </div>
                       )}
@@ -241,7 +241,7 @@ export default function ChapterPage() {
           </div>
         ) : (
           <Card>
-            <CardContent className="pt-6">
+            <CardContent className="py-12">
               <p className="text-muted-foreground text-center">No lessons available for this chapter.</p>
             </CardContent>
           </Card>
@@ -252,20 +252,20 @@ export default function ChapterPage() {
       {quiz && (
         <Card className="border-primary/20" data-testid="card-quiz">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-2xl">
               <FileQuestion className="h-6 w-6" />
               Chapter Quiz
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-base mt-2">
               Test your knowledge of this chapter
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="font-semibold mb-1">{quiz.title}</div>
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between gap-6">
+              <div className="flex-1">
+                <div className="font-semibold text-lg mb-2">{quiz.title}</div>
                 {quiz.description && (
-                  <div className="text-sm text-muted-foreground mb-2">{quiz.description}</div>
+                  <div className="text-sm text-muted-foreground mb-3 leading-relaxed">{quiz.description}</div>
                 )}
                 <div className="text-sm text-muted-foreground">
                   Passing score: {quiz.passingScore}%

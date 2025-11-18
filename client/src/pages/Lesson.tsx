@@ -93,26 +93,26 @@ export default function Lesson() {
     <div className="min-h-screen bg-background">
       <DashboardHeader />
 
-      <main className="max-w-7xl mx-auto px-6 py-8">
-        <div className="mb-6">
+      <main className="max-w-7xl mx-auto px-8 py-12">
+        <div className="mb-10">
           {chapter && (
-            <Badge className="mb-2">
+            <Badge className="mb-3">
               Week {chapter.weekNumber} • Lesson {lesson.orderIndex + 1}
             </Badge>
           )}
-          <h1 className="text-3xl md:text-4xl font-serif font-bold mb-2">
+          <h1 className="text-4xl md:text-5xl font-serif font-bold mb-4 leading-tight">
             {lesson.title}
           </h1>
           {lesson.description && (
-            <p className="text-muted-foreground mb-4">{lesson.description}</p>
+            <p className="text-muted-foreground mb-6 text-lg leading-relaxed">{lesson.description}</p>
           )}
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
             {lesson.durationMinutes && <span>Duration: {lesson.durationMinutes} minutes</span>}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+          <div className="lg:col-span-2 space-y-10">
             <VideoPlayer title={lesson.title} videoUrl={lesson.videoUrl} />
 
             <Tabs defaultValue="overview" className="w-full">
@@ -122,13 +122,13 @@ export default function Lesson() {
                 <TabsTrigger value="discussion" data-testid="tab-discussion">Discussion</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="overview" className="space-y-6 mt-6">
+              <TabsContent value="overview" className="space-y-8 mt-8">
                 {lesson.content && (
-                  <Card className="p-6">
-                    <h3 className="font-semibold text-lg mb-4">Lesson Content</h3>
+                  <Card className="p-8">
+                    <h3 className="font-semibold text-xl mb-6">Lesson Content</h3>
                     <div className="prose dark:prose-invert max-w-none">
                       <div
-                        className="text-muted-foreground leading-relaxed"
+                        className="text-muted-foreground leading-loose text-base"
                         dangerouslySetInnerHTML={{ __html: lesson.content }}
                       />
                     </div>
@@ -141,12 +141,12 @@ export default function Lesson() {
                 />
               </TabsContent>
 
-              <TabsContent value="resources" className="space-y-4 mt-6">
-                <Card className="p-6">
-                  <h3 className="font-semibold text-lg mb-4">Downloadable Resources</h3>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between p-4 border rounded-lg hover-elevate cursor-pointer">
-                      <div className="flex items-center gap-3">
+              <TabsContent value="resources" className="space-y-6 mt-8">
+                <Card className="p-8">
+                  <h3 className="font-semibold text-xl mb-6">Downloadable Resources</h3>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between p-5 border rounded-lg hover-elevate cursor-pointer">
+                      <div className="flex items-center gap-4">
                         <FileText className="h-8 w-8 text-primary" />
                         <div>
                           <p className="font-medium">Support & Resistance Guide.pdf</p>
@@ -158,8 +158,8 @@ export default function Lesson() {
                       </Button>
                     </div>
 
-                    <div className="flex items-center justify-between p-4 border rounded-lg hover-elevate cursor-pointer">
-                      <div className="flex items-center gap-3">
+                    <div className="flex items-center justify-between p-5 border rounded-lg hover-elevate cursor-pointer">
+                      <div className="flex items-center gap-4">
                         <FileText className="h-8 w-8 text-primary" />
                         <div>
                           <p className="font-medium">Trading Worksheet.xlsx</p>
@@ -174,13 +174,13 @@ export default function Lesson() {
                 </Card>
               </TabsContent>
 
-              <TabsContent value="discussion" className="space-y-4 mt-6">
-                <Card className="p-6">
-                  <h3 className="font-semibold text-lg mb-4">Lesson Discussion</h3>
-                  <div className="flex items-center justify-center py-12 text-center">
+              <TabsContent value="discussion" className="space-y-6 mt-8">
+                <Card className="p-8">
+                  <h3 className="font-semibold text-xl mb-6">Lesson Discussion</h3>
+                  <div className="flex items-center justify-center py-16 text-center">
                     <div>
-                      <MessageSquare className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-                      <p className="text-muted-foreground mb-4">
+                      <MessageSquare className="h-16 w-16 text-muted-foreground mx-auto mb-6" />
+                      <p className="text-muted-foreground mb-6 text-base">
                         Join the conversation in our Discord community
                       </p>
                       <Button data-testid="button-open-discord">
@@ -193,10 +193,10 @@ export default function Lesson() {
             </Tabs>
           </div>
 
-          <div className="space-y-6">
-            <Card className="p-6">
-              <h3 className="font-semibold text-lg mb-4">Lesson Checklist</h3>
-              <div className="space-y-3 text-sm">
+          <div className="space-y-8">
+            <Card className="p-8">
+              <h3 className="font-semibold text-xl mb-6">Lesson Checklist</h3>
+              <div className="space-y-4 text-sm">
                 <label className="flex items-center gap-3 cursor-pointer">
                   <input type="checkbox" checked className="w-4 h-4 rounded" readOnly />
                   <span className="line-through text-muted-foreground">Watch introduction video</span>
@@ -220,11 +220,11 @@ export default function Lesson() {
               </div>
             </Card>
 
-            <Card className="p-6">
-              <h3 className="font-semibold text-lg mb-4">Up Next</h3>
-              <div className="space-y-3">
-                <div className="p-3 border rounded-lg hover-elevate cursor-pointer">
-                  <p className="font-medium text-sm mb-1">Trend Lines & Channels</p>
+            <Card className="p-8">
+              <h3 className="font-semibold text-xl mb-6">Up Next</h3>
+              <div className="space-y-4">
+                <div className="p-4 border rounded-lg hover-elevate cursor-pointer">
+                  <p className="font-medium text-sm mb-2">Trend Lines & Channels</p>
                   <p className="text-xs text-muted-foreground">Week 3 • Lesson 3 • 32 min</p>
                 </div>
                 <Button variant="outline" className="w-full" data-testid="button-next-lesson">
