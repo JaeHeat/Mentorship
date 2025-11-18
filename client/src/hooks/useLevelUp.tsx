@@ -18,7 +18,7 @@ export function useLevelUp() {
   const { data: userStats } = useQuery<UserStats>({
     queryKey: ['/api/stats', user?.id],
     enabled: !!user,
-    refetchInterval: 2000, // Poll every 2 seconds to detect level changes
+    refetchInterval: 30000, // Poll every 30 seconds to detect level changes
   });
 
   useEffect(() => {

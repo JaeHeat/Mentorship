@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { isAdmin } from "./middleware/isAdmin";
-import { apiLimiter, authLimiter, paymentLimiter, uploadLimiter, aiChatLimiter, tradingLimiter } from "./middleware/rateLimiter";
+import { apiLimiter, authLimiter, paymentLimiter, uploadLimiter, aiChatLimiter, tradingLimiter, statsLimiter } from "./middleware/rateLimiter";
 import { insertEnrollmentSchema, insertLessonProgressSchema, insertQuizAttemptSchema, insertAchievementSchema, insertAssignmentSubmissionSchema } from "@shared/schema";
 import { getChatResponse } from "./ai";
 import { cryptoPriceService } from "./cryptoPriceService";
@@ -873,7 +873,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Percentile Ranking routes (must come before general /api/stats/:userId route)
-  app.get('/api/stats/:userId/percentile', isAuthenticated, async (req, res) => {
+  app.get('/api/stats/:userId/percentile', statsLimiter, isAuthenticated, async (req, res) => {
     try {
       const percentileData = await storage.getUserPercentileRank(req.params.userId);
       res.json(percentileData);
@@ -884,7 +884,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User stats route
-  app.get('/api/stats/:userId', isAuthenticated, async (req, res) => {
+  app.get('/api/stats/:userId', statsLimiter, isAuthenticated, async (req, res) => {
     try {
       let stats = await storage.getUserStats(req.params.userId);
       

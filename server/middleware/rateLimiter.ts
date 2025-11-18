@@ -54,3 +54,12 @@ export const tradingLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
+
+// Stats read-only endpoints - more generous limit for polling (500 per 15 min)
+export const statsLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 500, // Generous limit for read-only stats polling
+  message: 'Too many requests from this IP, please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+});
