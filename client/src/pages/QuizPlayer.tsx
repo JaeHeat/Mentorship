@@ -100,6 +100,16 @@ export default function QuizPlayer() {
   const currentQuestion = sortedQuestions[currentQuestionIndex];
   const progress = sortedQuestions.length > 0 ? ((currentQuestionIndex + 1) / sortedQuestions.length) * 100 : 0;
 
+  console.log("[QuizPlayer Debug]", {
+    quizId,
+    hasQuiz: !!quiz,
+    questionsCount: questions.length,
+    sortedQuestionsCount: sortedQuestions.length,
+    quizLoading,
+    questionsLoading,
+    user: !!user,
+  });
+
   // Initialize timer when quiz loads
   useEffect(() => {
     if (quiz?.timeLimit) {

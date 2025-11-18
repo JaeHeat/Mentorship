@@ -378,7 +378,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getQuizByChapter(chapterId: string): Promise<Quiz | undefined> {
-    const [quiz] = await db.select().from(quizzes).where(eq(quizzes.chapterId, chapterId));
+    const [quiz] = await db
+      .select()
+      .from(quizzes)
+      .where(and(eq(quizzes.chapterId, chapterId), eq(quizzes.isPublished, true)))
+      .orderBy(desc(quizzes.createdAt));
     return quiz;
   }
 
@@ -943,9 +947,7 @@ export class DatabaseStorage implements IStorage {
           .orderBy(quizQuestions.orderIndex);
         
         return {
-          ...q.quiz,
-          chapterTitle: q.chapter?.title,
-          weekNumber: q.chapter?.weekNumber,
+          quiz: q.quiz,
           questions,
         };
       })

@@ -375,8 +375,8 @@ export function QuizBuilder() {
     }
   };
 
-  const selectedQuizData = quizzesData.find(q => q.quiz.id === selectedQuiz?.id);
-  const sortedQuestions = selectedQuizData?.questions.sort((a, b) => a.orderIndex - b.orderIndex) || [];
+  const selectedQuizData = selectedQuiz && quizzesData ? quizzesData.find(q => q.quiz.id === selectedQuiz.id) : null;
+  const sortedQuestions = selectedQuizData?.questions?.sort((a, b) => a.orderIndex - b.orderIndex) || [];
 
   if (quizzesLoading) {
     return (
@@ -627,7 +627,7 @@ export function QuizBuilder() {
           <CardContent>
             <ScrollArea className="h-[600px]">
               <div className="space-y-2">
-                {quizzesData.map(({ quiz, questions }) => (
+                {quizzesData.filter(item => item?.quiz).map(({ quiz, questions }) => (
                   <Card
                     key={quiz.id}
                     className={`cursor-pointer transition-colors hover-elevate ${
