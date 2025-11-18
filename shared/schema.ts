@@ -133,15 +133,36 @@ export const lessons = pgTable("lessons", {
   index("idx_lessons_chapter_id").on(table.chapterId),
 ]);
 
-// Quizzes
+// Phases (3 phases: Weeks 1-4, 5-8, 9-12)
+export const phases = pgTable("phases", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  courseId: varchar("course_id").notNull().references(() => courses.id, { onDelete: 'cascade' }),
+  phaseNumber: integer("phase_number").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  startWeek: integer("start_week").notNull(),
+  endWeek: integer("end_week").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_phases_course_id").on(table.courseId),
+]);
+
+// Quizzes (chapter quizzes and phase tests)
 export const quizzes = pgTable("quizzes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  chapterId: varchar("chapter_id").notNull().references(() => chapters.id, { onDelete: 'cascade' }),
+  chapterId: varchar("chapter_id").references(() => chapters.id, { onDelete: 'cascade' }),
+  phaseId: varchar("phase_id").references(() => phases.id, { onDelete: 'cascade' }),
+  type: text("type").notNull().default('chapter'),
   title: text("title").notNull(),
   description: text("description"),
   passingScore: integer("passing_score").notNull().default(70),
+  timeLimit: integer("time_limit"),
+  isPublished: boolean("is_published").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+  index("idx_quizzes_chapter_id").on(table.chapterId),
+  index("idx_quizzes_phase_id").on(table.phaseId),
+]);
 
 // Quiz Questions
 export const quizQuestions = pgTable("quiz_questions", {
@@ -505,6 +526,7 @@ export const upsertUserSchema = createInsertSchema(users).omit({ createdAt: true
 export const insertCourseSchema = createInsertSchema(courses).omit({ id: true, createdAt: true });
 export const insertChapterSchema = createInsertSchema(chapters).omit({ id: true, createdAt: true });
 export const insertLessonSchema = createInsertSchema(lessons).omit({ id: true, createdAt: true });
+export const insertPhaseSchema = createInsertSchema(phases).omit({ id: true, createdAt: true });
 export const insertQuizSchema = createInsertSchema(quizzes).omit({ id: true, createdAt: true });
 export const insertQuizQuestionSchema = createInsertSchema(quizQuestions).omit({ id: true, createdAt: true });
 export const insertEnrollmentSchema = createInsertSchema(enrollments).omit({ id: true, enrolledAt: true, completedAt: true });
@@ -536,6 +558,7 @@ export type User = typeof users.$inferSelect;
 export type Course = typeof courses.$inferSelect;
 export type Chapter = typeof chapters.$inferSelect;
 export type Lesson = typeof lessons.$inferSelect;
+export type Phase = typeof phases.$inferSelect;
 export type Quiz = typeof quizzes.$inferSelect;
 export type QuizQuestion = typeof quizQuestions.$inferSelect;
 export type Enrollment = typeof enrollments.$inferSelect;
@@ -567,6 +590,7 @@ export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type InsertCourse = z.infer<typeof insertCourseSchema>;
 export type InsertChapter = z.infer<typeof insertChapterSchema>;
 export type InsertLesson = z.infer<typeof insertLessonSchema>;
+export type InsertPhase = z.infer<typeof insertPhaseSchema>;
 export type InsertQuiz = z.infer<typeof insertQuizSchema>;
 export type InsertQuizQuestion = z.infer<typeof insertQuizQuestionSchema>;
 export type InsertEnrollment = z.infer<typeof insertEnrollmentSchema>;
