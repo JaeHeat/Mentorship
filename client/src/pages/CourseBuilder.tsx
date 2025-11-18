@@ -312,17 +312,17 @@ function LessonTreeItem({
           </div>
         </div>
         <Button
-          size="icon"
-          variant="ghost"
-          className="h-7 w-7"
+          size="sm"
+          variant="outline"
           onClick={(e) => {
             e.stopPropagation();
             window.open(`/lesson?id=${lesson.id}`, '_blank');
           }}
-          title="Preview lesson as student"
+          className="text-xs"
           data-testid={`button-preview-lesson-${lesson.id}`}
         >
-          <Eye className="w-4 h-4" />
+          <Eye className="w-3 h-3 mr-1" />
+          Preview
         </Button>
         {!lesson.isPublished && (
           <Badge variant="secondary" className="text-xs">
