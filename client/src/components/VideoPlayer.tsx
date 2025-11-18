@@ -34,6 +34,9 @@ function getEmbedUrl(url: string): string | null {
 export function VideoPlayer({ title, videoUrl }: VideoPlayerProps) {
   const embedUrl = videoUrl ? getEmbedUrl(videoUrl) : null;
 
+  console.log('VideoPlayer - videoUrl:', videoUrl);
+  console.log('VideoPlayer - embedUrl:', embedUrl);
+
   return (
     <Card className="overflow-hidden" data-testid="video-player">
       <div className="relative aspect-video bg-black">
@@ -51,8 +54,13 @@ export function VideoPlayer({ title, videoUrl }: VideoPlayerProps) {
             <div className="text-white/50 text-center">
               <Play className="h-20 w-20 mx-auto mb-4 opacity-30" />
               <p className="text-sm">
-                {videoUrl ? 'Invalid video URL' : 'No video available'}
+                {videoUrl ? `Invalid video URL: ${videoUrl}` : 'No video available'}
               </p>
+              {videoUrl && !embedUrl && (
+                <p className="text-xs mt-2 text-white/30">
+                  Please check the URL format
+                </p>
+              )}
             </div>
           </div>
         )}
