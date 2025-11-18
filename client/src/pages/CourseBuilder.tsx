@@ -4,7 +4,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, ChevronRight, ChevronDown, BookOpen, FileText, CheckCircle2, Loader2, Eye } from "lucide-react";
+import { Plus, ChevronRight, ChevronDown, BookOpen, FileText, CheckCircle2, Loader2, Eye, GripVertical } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,23 @@ import { ChapterForm } from "@/components/admin/ChapterForm";
 import { LessonForm } from "@/components/admin/LessonForm";
 import { AssignmentForm } from "@/components/admin/AssignmentForm";
 import type { Chapter, Lesson, Assignment } from "@shared/schema";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 type ContentType = 'chapter' | 'lesson' | 'assignment';
 
@@ -26,19 +43,123 @@ export default function CourseBuilder() {
   const [expandedChapters, setExpandedChapters] = useState<Set<string>>(new Set());
   const [expandedLessons, setExpandedLessons] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<SelectedContent | null>(null);
+  const [optimisticChapters, setOptimisticChapters] = useState<Chapter[] | null>(null);
+  const [optimisticLessons, setOptimisticLessons] = useState<Map<string, Lesson[]>>(new Map());
 
   const { data: chaptersData = [], isLoading: chaptersLoading } = useQuery<Chapter[]>({
     queryKey: ['/api/admin/chapters'],
   });
 
-  // Sort chapters by orderIndex to ensure correct display order
-  const chapters = [...chaptersData].sort((a, b) => a.orderIndex - b.orderIndex);
+  // Use optimistic chapters if available, otherwise use fetched data
+  const sortedChapters = [...chaptersData].sort((a, b) => a.orderIndex - b.orderIndex);
+  const chapters = optimisticChapters || sortedChapters;
 
   const { data: courses = [] } = useQuery<Array<{ id: string }>>({
     queryKey: ['/api/courses'],
   });
 
   const courseId = courses[0]?.id;
+
+  // Drag and drop sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8, // Requires 8px movement before starting drag
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  // Mutation for reordering chapters
+  const reorderChaptersMutation = useMutation({
+    mutationFn: async (orderedChapterIds: string[]) => {
+      await apiRequest('PATCH', '/api/admin/chapters/reorder', {
+        orderedChapterIds,
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['/api/admin/chapters'] });
+      toast({
+        title: "Chapters reordered",
+        description: "Week numbers updated automatically",
+      });
+    },
+    onSettled: () => {
+      // Clear optimistic state after query has refetched
+      setOptimisticChapters(null);
+    },
+    onError: (error) => {
+      console.error("Error reordering chapters:", error);
+      toast({
+        title: "Error",
+        description: "Failed to reorder chapters",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Mutation for reordering lessons
+  const reorderLessonsMutation = useMutation({
+    mutationFn: async ({ chapterId, orderedLessonIds }: { chapterId: string; orderedLessonIds: string[] }) => {
+      await apiRequest('PATCH', '/api/admin/lessons/reorder', {
+        chapterId,
+        orderedLessonIds,
+      });
+    },
+    onSuccess: async (_data, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ['/api/admin/lessons/chapter', variables.chapterId] });
+      // Clear optimistic state after successful refetch
+      setOptimisticLessons(prev => {
+        const next = new Map(prev);
+        next.delete(variables.chapterId);
+        return next;
+      });
+      toast({
+        title: "Lessons reordered",
+        description: "Lesson order updated successfully",
+      });
+    },
+    onError: (error, variables) => {
+      console.error("Error reordering lessons:", error);
+      // Rollback optimistic state on error
+      setOptimisticLessons(prev => {
+        const next = new Map(prev);
+        next.delete(variables.chapterId);
+        return next;
+      });
+      toast({
+        title: "Error",
+        description: "Failed to reorder lessons",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleChapterDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = chapters.findIndex(c => c.id === active.id);
+    const newIndex = chapters.findIndex(c => c.id === over.id);
+
+    if (oldIndex !== -1 && newIndex !== -1) {
+      // Optimistically reorder chapters and recalculate week numbers
+      const newOrder = arrayMove(chapters, oldIndex, newIndex);
+      const updatedChapters = newOrder.map((chapter, index) => ({
+        ...chapter,
+        orderIndex: index,
+        weekNumber: index + 1, // Auto-update week numbers based on position
+      }));
+      
+      setOptimisticChapters(updatedChapters);
+      
+      const orderedIds = newOrder.map(c => c.id);
+      reorderChaptersMutation.mutate(orderedIds);
+    }
+  };
 
   const toggleChapter = (chapterId: string) => {
     const newExpanded = new Set(expandedChapters);
@@ -72,6 +193,24 @@ export default function CourseBuilder() {
     setSelected({ type: 'assignment', id: assignment.id, data: assignment });
   };
 
+  const handleLessonReorder = (chapterId: string, oldIndex: number, newIndex: number, lessons: Lesson[]) => {
+    // Optimistically reorder lessons
+    const newOrder = arrayMove(lessons, oldIndex, newIndex);
+    const updatedLessons = newOrder.map((lesson, index) => ({
+      ...lesson,
+      orderIndex: index,
+    }));
+    
+    setOptimisticLessons(prev => {
+      const next = new Map(prev);
+      next.set(chapterId, updatedLessons);
+      return next;
+    });
+    
+    const orderedIds = newOrder.map(l => l.id);
+    reorderLessonsMutation.mutate({ chapterId, orderedLessonIds: orderedIds });
+  };
+
   return (
     <div className="flex h-full">
       {/* Left Sidebar - Content Tree */}
@@ -103,24 +242,37 @@ export default function CourseBuilder() {
               No chapters yet. Click "+ Week" to create your first chapter.
             </div>
           ) : (
-            <div className="p-2" data-testid="chapter-tree">
-              {chapters.map((chapter) => (
-                <ChapterTreeItem
-                  key={chapter.id}
-                  chapter={chapter}
-                  isExpanded={expandedChapters.has(chapter.id)}
-                  onToggle={() => toggleChapter(chapter.id)}
-                  onSelect={() => selectChapter(chapter)}
-                  isSelected={selected?.type === 'chapter' && selected.id === chapter.id}
-                  expandedLessons={expandedLessons}
-                  onToggleLesson={toggleLesson}
-                  onSelectLesson={selectLesson}
-                  onSelectAssignment={selectAssignment}
-                  selectedLesson={selected?.type === 'lesson' ? selected.id : null}
-                  selectedAssignment={selected?.type === 'assignment' ? selected.id : null}
-                />
-              ))}
-            </div>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleChapterDragEnd}
+            >
+              <SortableContext
+                items={chapters.map(c => c.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className="p-2" data-testid="chapter-tree">
+                  {chapters.map((chapter) => (
+                    <ChapterTreeItem
+                      key={chapter.id}
+                      chapter={chapter}
+                      isExpanded={expandedChapters.has(chapter.id)}
+                      onToggle={() => toggleChapter(chapter.id)}
+                      onSelect={() => selectChapter(chapter)}
+                      isSelected={selected?.type === 'chapter' && selected.id === chapter.id}
+                      expandedLessons={expandedLessons}
+                      onToggleLesson={toggleLesson}
+                      onSelectLesson={selectLesson}
+                      onSelectAssignment={selectAssignment}
+                      selectedLesson={selected?.type === 'lesson' ? selected.id : null}
+                      selectedAssignment={selected?.type === 'assignment' ? selected.id : null}
+                      optimisticLessons={optimisticLessons.get(chapter.id)}
+                      onReorderLessons={handleLessonReorder}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
           )}
         </ScrollArea>
       </div>
@@ -180,6 +332,8 @@ interface ChapterTreeItemProps {
   onSelectAssignment: (assignment: Assignment) => void;
   selectedLesson: string | null;
   selectedAssignment: string | null;
+  optimisticLessons?: Lesson[];
+  onReorderLessons: (chapterId: string, oldIndex: number, newIndex: number, lessons: Lesson[]) => void;
 }
 
 function ChapterTreeItem({
@@ -194,20 +348,74 @@ function ChapterTreeItem({
   onSelectAssignment,
   selectedLesson,
   selectedAssignment,
+  optimisticLessons,
+  onReorderLessons,
 }: ChapterTreeItemProps) {
-  const { data: lessons = [] } = useQuery<Lesson[]>({
+  const { data: lessonsData = [] } = useQuery<Lesson[]>({
     queryKey: ['/api/admin/lessons/chapter', chapter.id],
     enabled: isExpanded,
   });
 
+  // Use optimistic lessons if available, otherwise use fetched data
+  const sortedLessons = [...lessonsData].sort((a, b) => a.orderIndex - b.orderIndex);
+  const lessons = optimisticLessons || sortedLessons;
+
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: chapter.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  // Sensors for lesson drag and drop
+  const lessonSensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const handleLessonDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = lessons.findIndex(l => l.id === active.id);
+    const newIndex = lessons.findIndex(l => l.id === over.id);
+
+    if (oldIndex !== -1 && newIndex !== -1) {
+      onReorderLessons(chapter.id, oldIndex, newIndex, lessons);
+    }
+  };
+
   return (
-    <div className="mb-1">
+    <div ref={setNodeRef} style={style} className="mb-1">
       <div
         className={`flex items-center gap-2 p-2 rounded-md hover-elevate cursor-pointer ${
           isSelected ? 'bg-accent' : ''
         }`}
         data-testid={`chapter-item-${chapter.id}`}
       >
+        <div
+          {...attributes}
+          {...listeners}
+          className="cursor-grab active:cursor-grabbing p-1 hover-elevate rounded"
+          data-testid={`drag-handle-chapter-${chapter.id}`}
+        >
+          <GripVertical className="w-4 h-4 text-muted-foreground" />
+        </div>
         <button
           onClick={(e) => {
             e.stopPropagation();
@@ -237,22 +445,33 @@ function ChapterTreeItem({
         )}
       </div>
 
-      {isExpanded && (
-        <div className="ml-6 mt-1 space-y-1">
-          {lessons.map((lesson) => (
-            <LessonTreeItem
-              key={lesson.id}
-              lesson={lesson}
-              chapterId={chapter.id}
-              isExpanded={expandedLessons.has(lesson.id)}
-              onToggle={() => onToggleLesson(lesson.id)}
-              onSelect={() => onSelectLesson(lesson)}
-              isSelected={selectedLesson === lesson.id}
-              onSelectAssignment={onSelectAssignment}
-              selectedAssignment={selectedAssignment}
-            />
-          ))}
-        </div>
+      {isExpanded && lessons.length > 0 && (
+        <DndContext
+          sensors={lessonSensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleLessonDragEnd}
+        >
+          <SortableContext
+            items={lessons.map(l => l.id)}
+            strategy={verticalListSortingStrategy}
+          >
+            <div className="ml-6 mt-1 space-y-1">
+              {lessons.map((lesson) => (
+                <LessonTreeItem
+                  key={lesson.id}
+                  lesson={lesson}
+                  chapterId={chapter.id}
+                  isExpanded={expandedLessons.has(lesson.id)}
+                  onToggle={() => onToggleLesson(lesson.id)}
+                  onSelect={() => onSelectLesson(lesson)}
+                  isSelected={selectedLesson === lesson.id}
+                  onSelectAssignment={onSelectAssignment}
+                  selectedAssignment={selectedAssignment}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
       )}
     </div>
   );
@@ -286,14 +505,37 @@ function LessonTreeItem({
 
   const assignmentList = assignments as Assignment[];
 
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: lesson.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
   return (
-    <div className="mb-1">
+    <div ref={setNodeRef} style={style} className="mb-1">
       <div
         className={`flex items-center gap-2 p-2 rounded-md hover-elevate cursor-pointer ${
           isSelected ? 'bg-accent' : ''
         }`}
         data-testid={`lesson-item-${lesson.id}`}
       >
+        <div
+          {...attributes}
+          {...listeners}
+          className="cursor-grab active:cursor-grabbing p-1 hover-elevate rounded"
+          data-testid={`drag-handle-lesson-${lesson.id}`}
+        >
+          <GripVertical className="w-4 h-4 text-muted-foreground" />
+        </div>
         <button
           onClick={(e) => {
             e.stopPropagation();
