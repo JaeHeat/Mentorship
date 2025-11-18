@@ -67,9 +67,9 @@ The platform features a dark-first, fintech-inspired UI with glass morphism effe
     - **Quiz Player**: Timer-based interface with auto-submit, question navigation, and results modal showing score, pass/fail status, and XP earned
     - **Smart XP Rewards**: Base 100 XP + bonus for high scores (80%: +50 XP, 90%: +75 XP, 100%: +100 XP)
     - **Quiz Attempts**: Tracks all student attempts with timestamps, scores, and answers for review
-    - **Backend Infrastructure**: 10 storage methods and 16 API endpoints with enrollment verification
+    - **Backend Infrastructure**: 10 storage methods and 17 API endpoints with enrollment verification
     - **Database Schema**: Separate tables for quizzes, quiz_questions, and quiz_attempts with proper foreign key relationships
-    - **Known Issue**: React Query state timing occasionally causes QuizPlayer to render "Quiz Not Found" despite successful API responses - requires frontend debugging
+    - **Student Routes**: GET /api/quizzes/:quizId (quiz details), GET /api/quizzes/:quizId/questions, POST /api/quizzes/:quizId/attempts, GET /api/quizzes/:quizId/attempts
 
 ### System Design Choices
 *   **Drip Content Strategy**: Time-based unlocking linked to enrollment date.

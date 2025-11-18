@@ -100,16 +100,6 @@ export default function QuizPlayer() {
   const currentQuestion = sortedQuestions[currentQuestionIndex];
   const progress = sortedQuestions.length > 0 ? ((currentQuestionIndex + 1) / sortedQuestions.length) * 100 : 0;
 
-  console.log("[QuizPlayer Debug]", {
-    quizId,
-    hasQuiz: !!quiz,
-    questionsCount: questions.length,
-    sortedQuestionsCount: sortedQuestions.length,
-    quizLoading,
-    questionsLoading,
-    user: !!user,
-  });
-
   // Initialize timer when quiz loads
   useEffect(() => {
     if (quiz?.timeLimit) {
@@ -136,19 +126,21 @@ export default function QuizPlayer() {
   }, [timeRemaining]);
 
   // Submit quiz mutation
-  const submitQuizMutation = useMutation({
+  const submitQuizMutation = useMutation<QuizAttempt, Error, Record<string, number>>({
     mutationFn: async (answers: Record<string, number>) => {
       const score = sortedQuestions.filter((q) => answers[q.id] === q.correctAnswer).length;
       const totalQuestions = sortedQuestions.length;
       const passed = (score / totalQuestions) * 100 >= (quiz?.passingScore || 70);
 
-      return await apiRequest('POST', `/api/quizzes/${quizId}/attempts`, {
+      const response = await apiRequest('POST', `/api/quizzes/${quizId}/attempts`, {
         score,
         totalQuestions,
         passed,
         answers,
         completionTimeSeconds: quiz?.timeLimit ? (quiz.timeLimit * 60 - (timeRemaining || 0)) : undefined,
       });
+
+      return await response.json();
     },
     onSuccess: (data) => {
       setAttemptResult(data);
@@ -240,6 +232,8 @@ export default function QuizPlayer() {
     );
   }
 
+  // At this point, both queries have finished loading
+  // Only show "not found" if we don't have quiz data or questions
   if (!quiz || sortedQuestions.length === 0) {
     return (
       <div className="container mx-auto px-4 py-8 max-w-4xl">
@@ -260,6 +254,11 @@ export default function QuizPlayer() {
         </Card>
       </div>
     );
+  }
+
+  // Type guard: At this point, quiz must be defined (passed the checks above)
+  if (!quiz) {
+    return null;
   }
 
   // Check if user has already passed this quiz
