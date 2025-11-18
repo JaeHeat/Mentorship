@@ -76,7 +76,7 @@ function Router() {
         <Route path="/assessment/:id" component={Assessment} />
         <Route path="/chapters/:id" component={Chapter} />
         <Route path="/quiz/:quizId" component={QuizPlayer} />
-        <Route path="/lesson" component={Lesson} />
+        <Route path="/lesson/:id" component={Lesson} />
         <Route path="/checkout" component={Checkout} />
         <Route path="/enrollment-success" component={EnrollmentSuccess} />
         <Route path="/privacy" component={PrivacyPolicy} />
