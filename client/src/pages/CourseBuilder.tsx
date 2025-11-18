@@ -27,9 +27,12 @@ export default function CourseBuilder() {
   const [expandedLessons, setExpandedLessons] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<SelectedContent | null>(null);
 
-  const { data: chapters = [], isLoading: chaptersLoading } = useQuery<Chapter[]>({
+  const { data: chaptersData = [], isLoading: chaptersLoading } = useQuery<Chapter[]>({
     queryKey: ['/api/admin/chapters'],
   });
+
+  // Sort chapters by orderIndex to ensure correct display order
+  const chapters = [...chaptersData].sort((a, b) => a.orderIndex - b.orderIndex);
 
   const { data: courses = [] } = useQuery<Array<{ id: string }>>({
     queryKey: ['/api/courses'],
