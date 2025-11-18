@@ -51,10 +51,25 @@ The platform features a dark-first, fintech-inspired UI with glass morphism effe
     - **Lesson Management**: Full CRUD for lessons with title, description, video URL, markdown content, duration, order, and publish status
     - **Video Embedding**: Automatic YouTube and Vimeo video embedding - videos play directly on the site without external redirects
     - **Assignment Management**: Full CRUD for assignments with 6 assignment types (text, calculator, chart_annotation, progressive_challenge, backtest_requirement, trade_journal) and type-specific configuration fields
+    - **Quiz Builder**: Full quiz management system in Course Builder → Quizzes tab:
+      - Create chapter quizzes and phase tests with configurable time limits and passing scores
+      - Support for multiple-choice questions (4 options each)
+      - Question reordering via drag-and-drop using @dnd-kit/core
+      - Publish controls to gate quiz availability
+      - Real-time question count display
+      - Immediate React Query cache invalidation on changes
     - **Tree Navigation**: Collapsible tree view showing chapters → lessons → assignments hierarchy
     - **Immediate Updates**: React Query cache invalidation ensures all changes reflect immediately in the UI
     - **Admin Protection**: All admin routes protected with isAuthenticated and isAdmin middleware
     - **Assignment Movement**: Supports moving assignments between lessons with proper cache updates for both source and destination
+*   **Quiz System**: Comprehensive quiz and assessment infrastructure for chapter knowledge checks and phase evaluations:
+    - **Quiz Types**: Chapter quizzes (5-10 questions per week) and phase tests (20+ comprehensive questions)
+    - **Quiz Player**: Timer-based interface with auto-submit, question navigation, and results modal showing score, pass/fail status, and XP earned
+    - **Smart XP Rewards**: Base 100 XP + bonus for high scores (80%: +50 XP, 90%: +75 XP, 100%: +100 XP)
+    - **Quiz Attempts**: Tracks all student attempts with timestamps, scores, and answers for review
+    - **Backend Infrastructure**: 10 storage methods and 16 API endpoints with enrollment verification
+    - **Database Schema**: Separate tables for quizzes, quiz_questions, and quiz_attempts with proper foreign key relationships
+    - **Known Issue**: React Query state timing occasionally causes QuizPlayer to render "Quiz Not Found" despite successful API responses - requires frontend debugging
 
 ### System Design Choices
 *   **Drip Content Strategy**: Time-based unlocking linked to enrollment date.
