@@ -5,6 +5,7 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 import { isAdmin } from "./middleware/isAdmin";
 import { apiLimiter, authLimiter, paymentLimiter, uploadLimiter, aiChatLimiter, tradingLimiter, statsLimiter } from "./middleware/rateLimiter";
 import { insertEnrollmentSchema, insertLessonProgressSchema, insertQuizAttemptSchema, insertAchievementSchema, insertAssignmentSubmissionSchema } from "@shared/schema";
+import { z } from "zod";
 import { getChatResponse } from "./ai";
 import { cryptoPriceService } from "./cryptoPriceService";
 import Stripe from "stripe";
@@ -1565,6 +1566,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting chapter:", error);
       res.status(500).json({ message: "Failed to delete chapter" });
+    }
+  });
+
+  const reorderChaptersSchema = z.object({
+    orderedChapterIds: z.array(z.string()).min(1),
+  });
+
+  app.patch('/api/admin/chapters/reorder', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { orderedChapterIds } = reorderChaptersSchema.parse(req.body);
+      await storage.reorderChapters(orderedChapterIds);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error reordering chapters:", error);
+      res.status(500).json({ message: "Failed to reorder chapters" });
+    }
+  });
+
+  const reorderLessonsSchema = z.object({
+    chapterId: z.string(),
+    orderedLessonIds: z.array(z.string()).min(1),
+  });
+
+  app.patch('/api/admin/lessons/reorder', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { chapterId, orderedLessonIds } = reorderLessonsSchema.parse(req.body);
+      await storage.reorderLessons(chapterId, orderedLessonIds);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error reordering lessons:", error);
+      res.status(500).json({ message: "Failed to reorder lessons" });
     }
   });
 
