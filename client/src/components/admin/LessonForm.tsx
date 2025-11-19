@@ -312,7 +312,7 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
               <label className="text-sm font-medium">Worksheet/Guide PDF (Optional)</label>
               <div className="space-y-3">
                 {uploadedPdfUrl ? (
-                  <div className="flex items-center gap-3 p-3 border border-border/40 rounded-lg bg-muted/30">
+                  <div className="flex items-center gap-3 p-3 border border-primary/40 rounded-lg bg-primary/5">
                     <FileText className="h-5 w-5 text-primary" />
                     <div className="flex-1">
                       <p className="text-sm font-medium">PDF attached</p>
@@ -320,9 +320,10 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
                         href={uploadedPdfUrl} 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className="text-xs text-muted-foreground hover:text-primary"
+                        className="text-xs text-primary hover:underline"
+                        data-testid="link-view-pdf"
                       >
-                        View PDF
+                        {uploadedPdfUrl.split('/').pop()}
                       </a>
                     </div>
                     <Button
@@ -368,7 +369,9 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
                   </div>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  Upload a worksheet, guide, or supplementary material (PDF, max 10MB)
+                  {uploadedPdfUrl 
+                    ? "✓ PDF uploaded. Click 'Save' or 'Update Lesson' below to save changes." 
+                    : "Upload a worksheet, guide, or supplementary material (PDF, max 10MB)"}
                 </p>
               </div>
             </div>

@@ -1614,6 +1614,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put('/api/admin/lessons/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
       const { title, description, videoUrl, pdfUrl, durationMinutes, content, isPublished } = req.body;
+      console.log('Updating lesson', req.params.id, 'with pdfUrl:', pdfUrl);
       const updated = await storage.updateLesson(req.params.id, {
         title,
         description,
@@ -1623,6 +1624,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         content,
         isPublished,
       });
+      console.log('Updated lesson:', { id: updated.id, title: updated.title, pdfUrl: updated.pdfUrl });
       res.json(updated);
     } catch (error) {
       console.error("Error updating lesson:", error);
@@ -1633,6 +1635,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/admin/lessons', isAuthenticated, isAdmin, async (req, res) => {
     try {
       const { chapterId, title, description, videoUrl, pdfUrl, durationMinutes, content, orderIndex } = req.body;
+      console.log('Creating lesson with pdfUrl:', pdfUrl);
       const lesson = await storage.createLesson({
         chapterId,
         title,
@@ -1644,6 +1647,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         orderIndex,
         isPublished: true,
       });
+      console.log('Created lesson:', { id: lesson.id, title: lesson.title, pdfUrl: lesson.pdfUrl });
       res.json(lesson);
     } catch (error) {
       console.error("Error creating lesson:", error);
