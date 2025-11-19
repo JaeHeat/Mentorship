@@ -8,7 +8,7 @@ import { Download, FileText, MessageSquare, Loader2, ChevronLeft, ChevronRight }
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { useLocation, useParams } from "wouter";
 import type { Lesson as LessonType, Chapter } from "@shared/schema";
 
 const quizQuestions = [
@@ -31,8 +31,7 @@ const quizQuestions = [
 
 export default function Lesson() {
   const [, setLocation] = useLocation();
-  const params = new URLSearchParams(window.location.search);
-  const lessonId = params.get('id');
+  const { id: lessonId } = useParams<{ id: string }>();
 
   const { data: lesson, isLoading: lessonLoading } = useQuery<LessonType>({
     queryKey: [`/api/lessons/${lessonId}`],
