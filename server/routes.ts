@@ -142,6 +142,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Object storage file serving route
+  app.get('/objstore/:bucketId/public/:filename', async (req, res) => {
+    try {
+      const { ObjectStorageService, ObjectNotFoundError } = await import('./objectStorage.js');
+      const objectStorage = new ObjectStorageService();
+      
+      const filename = req.params.filename;
+      const file = await objectStorage.searchPublicObject(filename);
+      
+      if (!file) {
+        return res.status(404).json({ message: "File not found" });
+      }
+      
+      await objectStorage.downloadObject(file, res);
+    } catch (error) {
+      console.error("Error serving file:", error);
+      if (!res.headersSent) {
+        res.status(500).json({ message: "Failed to serve file" });
+      }
+    }
+  });
+
   // Course routes
   app.get('/api/courses', async (req, res) => {
     try {
