@@ -124,7 +124,7 @@ export class ObjectStorageService {
     }
 
     const basePath = publicPaths[0];
-    const fullPath = `${basePath.replace(/\/public$/, "")}/${directory}/${filename}`;
+    const fullPath = `${basePath}/${filename}`;
     
     const { bucketName, objectName } = parseObjectPath(fullPath);
     const bucket = objectStorageClient.bucket(bucketName);
@@ -132,11 +132,13 @@ export class ObjectStorageService {
 
     await file.save(buffer, {
       contentType,
-      public: true,
+      metadata: {
+        cacheControl: 'public, max-age=3600',
+      },
     });
 
     const bucketId = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID;
-    return `/objstore/${bucketId}/${directory}/${filename}`;
+    return `/objstore/${bucketId}/public/${filename}`;
   }
 }
 
