@@ -11,7 +11,6 @@ import { cryptoPriceService } from "./cryptoPriceService";
 import Stripe from "stripe";
 import multer from "multer";
 import path from "path";
-import fs from "fs/promises";
 import crypto from "crypto";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -94,24 +93,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const fileExt = path.extname(req.file.originalname);
       const uniqueFilename = `avatar-${userId}-${crypto.randomBytes(8).toString('hex')}${fileExt}`;
       
-      // Get public object storage path from environment
-      const publicDir = process.env.PUBLIC_OBJECT_SEARCH_PATHS;
-      if (!publicDir) {
-        throw new Error('Object storage not configured');
-      }
+      // Use ObjectStorageService to upload the file
+      const { ObjectStorageService } = await import('./objectStorage.js');
+      const objectStorage = new ObjectStorageService();
       
-      const avatarPath = path.join(publicDir, 'avatars', uniqueFilename);
-      
-      // Ensure avatars directory exists
-      const avatarsDir = path.join(publicDir, 'avatars');
-      await fs.mkdir(avatarsDir, { recursive: true });
-      
-      // Save file to object storage
-      await fs.writeFile(avatarPath, req.file.buffer);
-      
-      // Construct public URL
-      const bucketId = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID;
-      const avatarUrl = `/objstore/${bucketId}/public/avatars/${uniqueFilename}`;
+      const avatarUrl = await objectStorage.uploadFile({
+        buffer: req.file.buffer,
+        filename: uniqueFilename,
+        contentType: req.file.mimetype,
+        directory: 'public/avatars',
+      });
       
       // Update user profile
       const updatedUser = await storage.updateUserAvatar(userId, avatarUrl);
@@ -133,24 +124,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate unique filename
       const uniqueFilename = `lesson-${crypto.randomBytes(12).toString('hex')}.pdf`;
       
-      // Get public object storage path from environment
-      const publicDir = process.env.PUBLIC_OBJECT_SEARCH_PATHS;
-      if (!publicDir) {
-        throw new Error('Object storage not configured');
-      }
+      // Use ObjectStorageService to upload the file
+      const { ObjectStorageService } = await import('./objectStorage.js');
+      const objectStorage = new ObjectStorageService();
       
-      const pdfPath = path.join(publicDir, 'lesson-pdfs', uniqueFilename);
-      
-      // Ensure lesson-pdfs directory exists
-      const pdfsDir = path.join(publicDir, 'lesson-pdfs');
-      await fs.mkdir(pdfsDir, { recursive: true });
-      
-      // Save file to object storage
-      await fs.writeFile(pdfPath, req.file.buffer);
-      
-      // Construct public URL
-      const bucketId = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID;
-      const pdfUrl = `/objstore/${bucketId}/public/lesson-pdfs/${uniqueFilename}`;
+      const pdfUrl = await objectStorage.uploadFile({
+        buffer: req.file.buffer,
+        filename: uniqueFilename,
+        contentType: 'application/pdf',
+        directory: 'public/lesson-pdfs',
+      });
       
       res.json({ pdfUrl, filename: req.file.originalname });
     } catch (error) {
