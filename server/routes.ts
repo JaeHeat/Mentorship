@@ -1613,18 +1613,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/admin/lessons/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      const { title, description, videoUrl, pdfUrl, durationMinutes, content, isPublished } = req.body;
-      console.log('Updating lesson', req.params.id, 'with pdfUrl:', pdfUrl);
+      const { title, description, videoUrl, pdfUrl, pdfName, durationMinutes, content, isPublished } = req.body;
+      console.log('Updating lesson', req.params.id, 'with pdfUrl:', pdfUrl, 'pdfName:', pdfName);
       const updated = await storage.updateLesson(req.params.id, {
         title,
         description,
         videoUrl,
         pdfUrl,
+        pdfName,
         durationMinutes,
         content,
         isPublished,
       });
-      console.log('Updated lesson:', { id: updated.id, title: updated.title, pdfUrl: updated.pdfUrl });
+      console.log('Updated lesson:', { id: updated.id, title: updated.title, pdfUrl: updated.pdfUrl, pdfName: updated.pdfName });
       res.json(updated);
     } catch (error) {
       console.error("Error updating lesson:", error);
@@ -1634,20 +1635,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/admin/lessons', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      const { chapterId, title, description, videoUrl, pdfUrl, durationMinutes, content, orderIndex } = req.body;
-      console.log('Creating lesson with pdfUrl:', pdfUrl);
+      const { chapterId, title, description, videoUrl, pdfUrl, pdfName, durationMinutes, content, orderIndex } = req.body;
+      console.log('Creating lesson with pdfUrl:', pdfUrl, 'pdfName:', pdfName);
       const lesson = await storage.createLesson({
         chapterId,
         title,
         description,
         videoUrl,
         pdfUrl,
+        pdfName,
         durationMinutes,
         content,
         orderIndex,
         isPublished: true,
       });
-      console.log('Created lesson:', { id: lesson.id, title: lesson.title, pdfUrl: lesson.pdfUrl });
+      console.log('Created lesson:', { id: lesson.id, title: lesson.title, pdfUrl: lesson.pdfUrl, pdfName: lesson.pdfName });
       res.json(lesson);
     } catch (error) {
       console.error("Error creating lesson:", error);

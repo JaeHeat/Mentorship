@@ -45,6 +45,7 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
   const isEditing = !!lesson;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadedPdfUrl, setUploadedPdfUrl] = useState<string | null>(lesson?.pdfUrl || null);
+  const [pdfName, setPdfName] = useState<string>(lesson?.pdfName || "");
   const [isUploading, setIsUploading] = useState(false);
 
   const form = useForm<LessonFormValues>({
@@ -111,6 +112,7 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
 
   const removePdf = () => {
     setUploadedPdfUrl(null);
+    setPdfName("");
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -118,7 +120,7 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
 
   const createMutation = useMutation({
     mutationFn: async (data: LessonFormValues) => {
-      return await apiRequest('POST', '/api/admin/lessons', { ...data, pdfUrl: uploadedPdfUrl, chapterId });
+      return await apiRequest('POST', '/api/admin/lessons', { ...data, pdfUrl: uploadedPdfUrl, pdfName, chapterId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/chapters'] });
@@ -129,6 +131,7 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
       });
       form.reset();
       setUploadedPdfUrl(null);
+      setPdfName("");
       onSuccess?.();
     },
     onError: (error: Error) => {
@@ -142,7 +145,7 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
 
   const updateMutation = useMutation({
     mutationFn: async (data: LessonFormValues) => {
-      return await apiRequest('PUT', `/api/admin/lessons/${lesson?.id}`, { ...data, pdfUrl: uploadedPdfUrl });
+      return await apiRequest('PUT', `/api/admin/lessons/${lesson?.id}`, { ...data, pdfUrl: uploadedPdfUrl, pdfName });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/chapters'] });
@@ -312,30 +315,44 @@ export function LessonForm({ lesson, chapterId, onSuccess, onCancel }: LessonFor
               <label className="text-sm font-medium">Worksheet/Guide PDF (Optional)</label>
               <div className="space-y-3">
                 {uploadedPdfUrl ? (
-                  <div className="flex items-center gap-3 p-3 border border-primary/40 rounded-lg bg-primary/5">
-                    <FileText className="h-5 w-5 text-primary" />
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">PDF attached</p>
-                      <a 
-                        href={uploadedPdfUrl} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="text-xs text-primary hover:underline"
-                        data-testid="link-view-pdf"
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3 p-3 border border-primary/40 rounded-lg bg-primary/5">
+                      <FileText className="h-5 w-5 text-primary" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">PDF attached</p>
+                        <a 
+                          href={uploadedPdfUrl} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="text-xs text-primary hover:underline"
+                          data-testid="link-view-pdf"
+                        >
+                          {uploadedPdfUrl.split('/').pop()}
+                        </a>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={removePdf}
+                        disabled={isUploading}
+                        data-testid="button-remove-pdf"
                       >
-                        {uploadedPdfUrl.split('/').pop()}
-                      </a>
+                        <X className="h-4 w-4" />
+                      </Button>
                     </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={removePdf}
-                      disabled={isUploading}
-                      data-testid="button-remove-pdf"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block">
+                        Display Name (shown to students)
+                      </label>
+                      <Input
+                        type="text"
+                        placeholder="e.g., Week 1 Trading Worksheet"
+                        value={pdfName}
+                        onChange={(e) => setPdfName(e.target.value)}
+                        data-testid="input-pdf-name"
+                      />
+                    </div>
                   </div>
                 ) : (
                   <div className="flex items-center gap-3">

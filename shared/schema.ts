@@ -125,6 +125,7 @@ export const lessons = pgTable("lessons", {
   description: text("description"),
   videoUrl: text("video_url"),
   pdfUrl: text("pdf_url"),
+  pdfName: text("pdf_name"),
   durationMinutes: integer("duration_minutes"),
   content: text("content"),
   orderIndex: integer("order_index").notNull(),

@@ -195,7 +195,7 @@ export default function Lesson() {
                         <div className="flex items-center gap-4">
                           <FileText className="h-8 w-8 text-primary" />
                           <div>
-                            <p className="font-medium">Lesson Worksheet / Guide</p>
+                            <p className="font-medium">{lesson.pdfName || "Lesson Worksheet / Guide"}</p>
                             <p className="text-sm text-muted-foreground">PDF Document</p>
                           </div>
                         </div>
