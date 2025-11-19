@@ -95,12 +95,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const uniqueFilename = `avatar-${userId}-${crypto.randomBytes(8).toString('hex')}${fileExt}`;
       
       // Get public object storage path from environment
-      const publicPaths = process.env.PUBLIC_OBJECT_SEARCH_PATHS;
-      if (!publicPaths) {
+      const publicDir = process.env.PUBLIC_OBJECT_SEARCH_PATHS;
+      if (!publicDir) {
         throw new Error('Object storage not configured');
       }
       
-      const publicDir = JSON.parse(publicPaths)[0];
       const avatarPath = path.join(publicDir, 'avatars', uniqueFilename);
       
       // Ensure avatars directory exists
@@ -135,12 +134,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const uniqueFilename = `lesson-${crypto.randomBytes(12).toString('hex')}.pdf`;
       
       // Get public object storage path from environment
-      const publicPaths = process.env.PUBLIC_OBJECT_SEARCH_PATHS;
-      if (!publicPaths) {
+      const publicDir = process.env.PUBLIC_OBJECT_SEARCH_PATHS;
+      if (!publicDir) {
         throw new Error('Object storage not configured');
       }
       
-      const publicDir = JSON.parse(publicPaths)[0];
       const pdfPath = path.join(publicDir, 'lesson-pdfs', uniqueFilename);
       
       // Ensure lesson-pdfs directory exists
