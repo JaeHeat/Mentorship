@@ -209,12 +209,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
       );
 
-      const chaptersWithStatus = chapters.map(chapter => ({
-        ...chapter,
-        isUnlocked: daysSinceEnrollment >= chapter.unlockDelayDays || earlyUnlockedChapters.includes(chapter.id),
-        isEarlyUnlocked: earlyUnlockedChapters.includes(chapter.id),
-        unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
-      }));
+      // Calculate unlock status for each chapter
+      const chaptersWithStatus = [];
+      for (let i = 0; i < chapters.length; i++) {
+        const chapter = chapters[i];
+        const isEarlyUnlocked = earlyUnlockedChapters.includes(chapter.id);
+        const timePassed = daysSinceEnrollment >= chapter.unlockDelayDays;
+        
+        // For first chapter: only check time
+        // For other chapters: check time AND previous chapter completion
+        let isPreviousChapterCompleted = true;
+        if (i > 0) {
+          const previousChapter = chapters[i - 1];
+          isPreviousChapterCompleted = await storage.isChapterFullyCompleted(userId, previousChapter.id);
+        }
+        
+        const isUnlocked = isEarlyUnlocked || (timePassed && isPreviousChapterCompleted);
+        
+        chaptersWithStatus.push({
+          ...chapter,
+          isUnlocked,
+          isEarlyUnlocked,
+          unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
+        });
+      }
 
       res.json(chaptersWithStatus);
     } catch (error) {
@@ -239,17 +257,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "You must be enrolled in this course" });
       }
 
-      // Check if chapter is unlocked (drip schedule or early unlock)
+      // Check if chapter is unlocked (drip schedule, early unlock, and previous chapter completion)
       const daysSinceEnrollment = Math.floor(
         (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
       );
       
       const earlyUnlockedChapters = enrollment.earlyUnlockedChapters || [];
-      const isChapterUnlocked = daysSinceEnrollment >= chapter.unlockDelayDays || earlyUnlockedChapters.includes(chapter.id);
+      const isEarlyUnlocked = earlyUnlockedChapters.includes(chapter.id);
+      const timePassed = daysSinceEnrollment >= chapter.unlockDelayDays;
+      
+      // Check if previous chapter is completed (if not first chapter)
+      const allChapters = await storage.getChaptersByCourse(chapter.courseId);
+      const currentChapterIndex = allChapters.findIndex(ch => ch.id === chapter.id);
+      let isPreviousChapterCompleted = true;
+      
+      if (currentChapterIndex > 0) {
+        const previousChapter = allChapters[currentChapterIndex - 1];
+        isPreviousChapterCompleted = await storage.isChapterFullyCompleted(userId, previousChapter.id);
+      }
+      
+      const isChapterUnlocked = isEarlyUnlocked || (timePassed && isPreviousChapterCompleted);
       
       if (!isChapterUnlocked) {
         return res.status(403).json({ 
-          message: "This chapter is not yet unlocked",
+          message: isPreviousChapterCompleted 
+            ? "This chapter is not yet unlocked" 
+            : "You must complete the previous chapter first",
           unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
         });
       }
@@ -288,17 +321,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(403).json({ message: "You must be enrolled in this course" });
         }
 
-        // Check if chapter is unlocked (drip schedule or early unlock)
+        // Check if chapter is unlocked (drip schedule, early unlock, and previous chapter completion)
         const daysSinceEnrollment = Math.floor(
           (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
         );
         
         const earlyUnlockedChapters = enrollment.earlyUnlockedChapters || [];
-        const isChapterUnlocked = daysSinceEnrollment >= chapter.unlockDelayDays || earlyUnlockedChapters.includes(chapter.id);
+        const isEarlyUnlocked = earlyUnlockedChapters.includes(chapter.id);
+        const timePassed = daysSinceEnrollment >= chapter.unlockDelayDays;
+        
+        // Check if previous chapter is completed (if not first chapter)
+        const allChapters = await storage.getChaptersByCourse(chapter.courseId);
+        const currentChapterIndex = allChapters.findIndex(ch => ch.id === chapter.id);
+        let isPreviousChapterCompleted = true;
+        
+        if (currentChapterIndex > 0) {
+          const previousChapter = allChapters[currentChapterIndex - 1];
+          isPreviousChapterCompleted = await storage.isChapterFullyCompleted(userId, previousChapter.id);
+        }
+        
+        const isChapterUnlocked = isEarlyUnlocked || (timePassed && isPreviousChapterCompleted);
         
         if (!isChapterUnlocked) {
           return res.status(403).json({ 
-            message: "This lesson is not yet unlocked",
+            message: isPreviousChapterCompleted 
+              ? "This lesson is not yet unlocked" 
+              : "You must complete the previous chapter first",
             unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
           });
         }
