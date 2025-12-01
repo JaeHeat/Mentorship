@@ -325,34 +325,49 @@ export class DatabaseStorage implements IStorage {
     // Get all lessons in the chapter
     const chapterLessons = await this.getLessonsByChapter(chapterId);
     
+    console.log(`[isChapterFullyCompleted] Chapter ${chapterId}: ${chapterLessons.length} lessons`);
+    
     // If chapter has no lessons, it's not completable
     if (chapterLessons.length === 0) {
+      console.log(`[isChapterFullyCompleted] Chapter ${chapterId}: No lessons, returning false`);
       return false;
     }
 
     // Check if all lessons are completed
+    let completedCount = 0;
     for (const lesson of chapterLessons) {
       const progress = await this.getLessonProgress(userId, lesson.id);
       if (!progress || !progress.isCompleted) {
+        console.log(`[isChapterFullyCompleted] Chapter ${chapterId}: Lesson ${lesson.id} not completed`);
         return false;
       }
+      completedCount++;
     }
+    console.log(`[isChapterFullyCompleted] Chapter ${chapterId}: All ${completedCount} lessons completed`);
 
     // Check if chapter has a quiz
     const chapterQuiz = await this.getQuizByChapter(chapterId);
     
-    // If there's a chapter quiz, user must have passed it
-    if (chapterQuiz) {
-      const quizAttempts = await this.getUserQuizAttempts(userId, chapterQuiz.id);
-      
-      // Check if user has any passing attempt
-      const hasPassed = quizAttempts.some(attempt => attempt.passed);
-      
-      if (!hasPassed) {
-        return false;
-      }
+    if (!chapterQuiz) {
+      console.log(`[isChapterFullyCompleted] Chapter ${chapterId}: No quiz found, chapter is complete`);
+      return true;
     }
-
+    
+    console.log(`[isChapterFullyCompleted] Chapter ${chapterId}: Found quiz ${chapterQuiz.id}`);
+    
+    // If there's a chapter quiz, user must have passed it
+    const quizAttempts = await this.getUserQuizAttempts(userId, chapterQuiz.id);
+    console.log(`[isChapterFullyCompleted] Chapter ${chapterId}: Found ${quizAttempts.length} quiz attempts`);
+    
+    // Check if user has any passing attempt
+    const hasPassed = quizAttempts.some(attempt => attempt.passed);
+    
+    if (!hasPassed) {
+      console.log(`[isChapterFullyCompleted] Chapter ${chapterId}: Quiz not passed`);
+      return false;
+    }
+    
+    console.log(`[isChapterFullyCompleted] Chapter ${chapterId}: Quiz passed, chapter is complete`);
     // All lessons completed and quiz passed (if exists)
     return true;
   }
