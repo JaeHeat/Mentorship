@@ -207,7 +207,7 @@ export default function ChapterPage() {
               <Card 
                 key={lesson.id}
                 className="hover-elevate cursor-pointer transition-all"
-                onClick={() => setLocation(`/lesson?id=${lesson.id}`)}
+                onClick={() => setLocation(`/lesson/${lesson.id}`)}
                 data-testid={`card-lesson-${index + 1}`}
               >
                 <CardContent className="py-8">

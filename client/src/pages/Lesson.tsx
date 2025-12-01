@@ -110,7 +110,7 @@ export default function Lesson() {
           {previousLesson ? (
             <Button
               variant="outline"
-              onClick={() => setLocation(`/lesson?id=${previousLesson.id}`)}
+              onClick={() => setLocation(`/lesson/${previousLesson.id}`)}
               data-testid="button-previous-lesson"
             >
               <ChevronLeft className="h-4 w-4 mr-2" />
@@ -121,7 +121,7 @@ export default function Lesson() {
           )}
           {nextLesson ? (
             <Button
-              onClick={() => setLocation(`/lesson?id=${nextLesson.id}`)}
+              onClick={() => setLocation(`/lesson/${nextLesson.id}`)}
               data-testid="button-next-lesson"
             >
               Next Lesson
@@ -268,7 +268,7 @@ export default function Lesson() {
                 <div className="space-y-4">
                   <div 
                     className="p-4 border rounded-lg hover-elevate cursor-pointer"
-                    onClick={() => setLocation(`/lesson?id=${nextLesson.id}`)}
+                    onClick={() => setLocation(`/lesson/${nextLesson.id}`)}
                   >
                     <p className="font-medium text-sm mb-2">{nextLesson.title}</p>
                     <p className="text-xs text-muted-foreground">
@@ -279,7 +279,7 @@ export default function Lesson() {
                   <Button 
                     variant="outline" 
                     className="w-full" 
-                    onClick={() => setLocation(`/lesson?id=${nextLesson.id}`)}
+                    onClick={() => setLocation(`/lesson/${nextLesson.id}`)}
                     data-testid="button-next-lesson-sidebar"
                   >
                     Continue to Next Lesson
