@@ -95,6 +95,7 @@ export interface IStorage {
   getChapter(id: string): Promise<Chapter | undefined>;
   getChaptersByCourse(courseId: string): Promise<Chapter[]>;
   createChapter(chapter: InsertChapter): Promise<Chapter>;
+  isChapterFullyCompleted(userId: string, chapterId: string): Promise<boolean>;
   
   // Lesson operations
   getLesson(id: string): Promise<Lesson | undefined>;
@@ -318,6 +319,42 @@ export class DatabaseStorage implements IStorage {
   async createChapter(chapterData: InsertChapter): Promise<Chapter> {
     const [chapter] = await db.insert(chapters).values(chapterData).returning();
     return chapter;
+  }
+
+  async isChapterFullyCompleted(userId: string, chapterId: string): Promise<boolean> {
+    // Get all lessons in the chapter
+    const chapterLessons = await this.getLessonsByChapter(chapterId);
+    
+    // If chapter has no lessons, it's not completable
+    if (chapterLessons.length === 0) {
+      return false;
+    }
+
+    // Check if all lessons are completed
+    for (const lesson of chapterLessons) {
+      const progress = await this.getLessonProgress(userId, lesson.id);
+      if (!progress || !progress.isCompleted) {
+        return false;
+      }
+    }
+
+    // Check if chapter has a quiz
+    const chapterQuiz = await this.getQuizByChapter(chapterId);
+    
+    // If there's a chapter quiz, user must have passed it
+    if (chapterQuiz) {
+      const quizAttempts = await this.getUserQuizAttempts(userId, chapterQuiz.id);
+      
+      // Check if user has any passing attempt
+      const hasPassed = quizAttempts.some(attempt => attempt.passed);
+      
+      if (!hasPassed) {
+        return false;
+      }
+    }
+
+    // All lessons completed and quiz passed (if exists)
+    return true;
   }
 
   // Lesson operations
