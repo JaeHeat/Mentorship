@@ -1,11 +1,14 @@
 import { motion } from 'framer-motion';
 import { CheckCircle2, Lock, TrendingUp, Shield, Target, Zap, Brain, LineChart } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { useState } from 'react';
 
 interface Skill {
   id: string;
   name: string;
   description: string;
+  detailedDescription?: string;
   icon: React.ElementType;
   isUnlocked: boolean;
   isCompleted: boolean;
@@ -25,6 +28,7 @@ const skillsData: Skill[] = [
     id: 'chart-reading',
     name: 'Chart Reading',
     description: 'Master candlestick patterns and chart analysis',
+    detailedDescription: 'Learn to read and interpret candlestick charts, identify key support and resistance levels, and understand price action. This foundational skill is essential for all traders and will be developed throughout Weeks 1-3 of the bootcamp.',
     icon: LineChart,
     isUnlocked: true,
     isCompleted: false,
@@ -35,6 +39,7 @@ const skillsData: Skill[] = [
     id: 'risk-management',
     name: 'Risk Management',
     description: 'Learn position sizing and stop-loss strategies',
+    detailedDescription: 'Master the art of protecting your capital through proper position sizing, stop-loss placement, and risk-reward ratios. You will learn to never risk more than 1-2% of your portfolio on a single trade and how to calculate optimal position sizes based on your stop-loss distance.',
     icon: Shield,
     isUnlocked: true,
     isCompleted: false,
@@ -45,6 +50,7 @@ const skillsData: Skill[] = [
     id: 'market-basics',
     name: 'Market Fundamentals',
     description: 'Understand market structure and order types',
+    detailedDescription: 'Build a solid foundation by understanding how crypto markets work, including order types (market, limit, stop orders), market structure, liquidity, and the role of exchanges. This knowledge is critical for executing trades effectively.',
     icon: Target,
     isUnlocked: true,
     isCompleted: false,
@@ -57,6 +63,7 @@ const skillsData: Skill[] = [
     id: 'technical-analysis',
     name: 'Technical Analysis',
     description: 'Advanced indicators and pattern recognition',
+    detailedDescription: 'Dive deeper into technical analysis by mastering key indicators like RSI, MACD, moving averages, and Fibonacci retracements. Learn to identify chart patterns such as head and shoulders, triangles, and flags. This skill builds on your chart reading foundation and is covered in Weeks 4-7.',
     icon: TrendingUp,
     isUnlocked: false,
     isCompleted: false,
@@ -67,6 +74,7 @@ const skillsData: Skill[] = [
     id: 'trading-psychology',
     name: 'Trading Psychology',
     description: 'Master emotional discipline and mindset',
+    detailedDescription: 'Develop the mental edge required for consistent trading success. Learn to manage emotions like fear and greed, stick to your trading plan, and maintain discipline during both winning and losing streaks. Trading psychology often determines the difference between success and failure.',
     icon: Brain,
     isUnlocked: false,
     isCompleted: false,
@@ -79,6 +87,7 @@ const skillsData: Skill[] = [
     id: 'advanced-strategies',
     name: 'Advanced Strategies',
     description: 'Complex trading systems and algorithms',
+    detailedDescription: 'Master advanced trading concepts including multi-timeframe analysis, confluence zones, algorithmic thinking, and developing your own trading systems. Learn to combine all your skills into a cohesive trading strategy that fits your personality and goals. Covered in Weeks 8-12.',
     icon: Zap,
     isUnlocked: false,
     isCompleted: false,
@@ -88,6 +97,8 @@ const skillsData: Skill[] = [
 ];
 
 export function SkillTree({ userLevel, completedChapters }: SkillTreeProps) {
+  const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
+
   // Determine skill unlock status based on user progress
   const skills = skillsData.map(skill => {
     let isUnlocked = skill.level === 0; // Foundation skills always unlocked
@@ -145,6 +156,7 @@ export function SkillTree({ userLevel, completedChapters }: SkillTreeProps) {
             ${getSkillStyle(skill)}
             ${skill.isUnlocked ? 'hover-elevate cursor-pointer' : 'opacity-50'}
           `}
+          onClick={() => skill.isUnlocked && setSelectedSkill(skill)}
           data-testid={`skill-${skill.id}`}
         >
           {/* Icon */}
@@ -336,6 +348,71 @@ export function SkillTree({ userLevel, completedChapters }: SkillTreeProps) {
         </div>
         <p className="text-muted-foreground">Skills Mastered</p>
       </div>
+
+      {/* Skill Details Dialog */}
+      <Dialog open={!!selectedSkill} onOpenChange={(open) => !open && setSelectedSkill(null)}>
+        <DialogContent className="max-w-2xl" data-testid="dialog-skill-details">
+          {selectedSkill && (
+            <>
+              <DialogHeader>
+                <div className="flex items-center gap-4 mb-2">
+                  <div className={`
+                    w-14 h-14 rounded-full border-2 flex items-center justify-center
+                    ${selectedSkill.isCompleted ? 'border-chart-3 bg-chart-3/10 text-chart-3' : 'border-primary bg-primary/10 text-primary'}
+                  `}>
+                    {selectedSkill.isCompleted ? (
+                      <CheckCircle2 className="w-7 h-7" />
+                    ) : (
+                      <selectedSkill.icon className="w-7 h-7" />
+                    )}
+                  </div>
+                  <div>
+                    <DialogTitle className="text-2xl" data-testid="dialog-title">
+                      {selectedSkill.name}
+                    </DialogTitle>
+                    <Badge 
+                      variant={selectedSkill.isCompleted ? 'default' : 'secondary'} 
+                      className="mt-2"
+                      data-testid="dialog-status-badge"
+                    >
+                      {selectedSkill.isCompleted ? 'Mastered' : 'Available'}
+                    </Badge>
+                  </div>
+                </div>
+              </DialogHeader>
+              
+              <DialogDescription className="text-base leading-relaxed" data-testid="dialog-description">
+                {selectedSkill.detailedDescription || selectedSkill.description}
+              </DialogDescription>
+
+              <div className="space-y-4 mt-4">
+                <div>
+                  <h4 className="font-semibold mb-2 text-sm text-muted-foreground">Skill Level</h4>
+                  <p className="text-base">
+                    {selectedSkill.level === 0 ? 'Foundation' : selectedSkill.level === 1 ? 'Intermediate' : 'Advanced'}
+                  </p>
+                </div>
+
+                {selectedSkill.prerequisites.length > 0 && (
+                  <div>
+                    <h4 className="font-semibold mb-2 text-sm text-muted-foreground">Prerequisites</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedSkill.prerequisites.map(prereqId => {
+                        const prereq = skills.find(s => s.id === prereqId);
+                        return prereq ? (
+                          <Badge key={prereqId} variant="outline" data-testid={`prereq-${prereqId}`}>
+                            {prereq.name}
+                          </Badge>
+                        ) : null;
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
