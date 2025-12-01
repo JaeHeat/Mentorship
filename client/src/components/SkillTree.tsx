@@ -350,9 +350,9 @@ export function SkillTree({ userLevel, completedChapters }: SkillTreeProps) {
       </div>
 
       {/* Skill Details Dialog */}
-      <Dialog open={!!selectedSkill} onOpenChange={(open) => !open && setSelectedSkill(null)}>
+      <Dialog open={!!(selectedSkill && selectedSkill.isUnlocked)} onOpenChange={(open) => !open && setSelectedSkill(null)}>
         <DialogContent className="max-w-2xl" data-testid="dialog-skill-details">
-          {selectedSkill && (
+          {selectedSkill && selectedSkill.isUnlocked && (
             <>
               <DialogHeader>
                 <div className="flex items-center gap-4 mb-2">

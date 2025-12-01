@@ -100,3 +100,9 @@ waitForPort = 5000
 
 [agent]
 integrations = ["javascript_log_in_with_replit:1.0.0", "javascript_database:1.0.0", "javascript_stripe:1.0.0", "javascript_object_storage:1.0.0", "javascript_openai_ai_integrations:1.0.0"]
+
+[userenv]
+
+[userenv.shared]
+TESTING_VITE_STRIPE_PUBLIC_KEY = "pk_test_GV40k27c2RrkHJ0iCpQRkvRW"
+TESTING_STRIPE_SECRET_KEY = "sk_test_6dOHuvmCVGH4L2nvlocZfgOu"
