@@ -11,6 +11,15 @@ interface ChapterCardProps {
   lessonCount: number;
   duration: string;
   unlockDate?: string | Date;
+  lockReason?: string | null;
+  lockDetails?: {
+    previousChapterTitle: string;
+    previousChapterWeek: number;
+    remainingLessons: number;
+    totalLessons: number;
+    quizExists: boolean;
+    quizPassed: boolean;
+  } | null;
   onClick?: () => void;
 }
 
@@ -22,6 +31,8 @@ export function ChapterCard({
   lessonCount,
   duration,
   unlockDate,
+  lockReason,
+  lockDetails,
   onClick 
 }: ChapterCardProps) {
   return (
@@ -65,6 +76,18 @@ export function ChapterCard({
           <CountdownTimer targetDate={unlockDate} compact showIcon data-testid={`countdown-chapter-${week}`} />
         )}
       </div>
+
+      {status === 'locked' && lockReason === 'completion' && lockDetails && (
+        <p className="text-xs text-orange-400 mt-2">
+          {lockDetails.remainingLessons > 0 
+            ? `Complete ${lockDetails.remainingLessons} lesson${lockDetails.remainingLessons !== 1 ? 's' : ''} in Week ${lockDetails.previousChapterWeek}`
+            : ''}
+          {lockDetails.remainingLessons > 0 && lockDetails.quizExists && !lockDetails.quizPassed ? ' and ' : ''}
+          {lockDetails.quizExists && !lockDetails.quizPassed 
+            ? `pass the Week ${lockDetails.previousChapterWeek} quiz`
+            : ''}
+        </p>
+      )}
 
       {status === 'available' && (
         <Button className="w-full mt-4 glow-orange" data-testid={`button-start-${week}`}>

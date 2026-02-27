@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { StatsCard } from "@/components/StatsCard";
 import { ProgressCircle } from "@/components/ProgressCircle";
@@ -9,7 +10,7 @@ import { ActivityHeatmap } from "@/components/ActivityHeatmap";
 import { CountdownCard } from "@/components/CountdownTimer";
 import { ActiveMultiplierBanner } from "@/components/ActiveMultiplierBanner";
 import { QueryErrorState } from "@/components/QueryErrorState";
-import { TrendingUp, CheckCircle2, Target, Award, Play, Loader2, Trophy, Flame, Unlock } from "lucide-react";
+import { TrendingUp, CheckCircle2, Target, Award, Play, Loader2, Trophy, Flame, Unlock, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,7 +44,7 @@ export default function Dashboard() {
     retryDelay: 1000,
   });
 
-  const { data: chapters, isLoading: chaptersLoading, error: chaptersError, isError: isChaptersError } = useQuery<Array<Chapter & { isUnlocked: boolean; unlockDate: Date }>>({
+  const { data: chapters, isLoading: chaptersLoading, error: chaptersError, isError: isChaptersError } = useQuery<Array<Chapter & { isUnlocked: boolean; unlockDate: Date; lockReason?: string | null; lockDetails?: { previousChapterTitle: string; previousChapterWeek: number; remainingLessons: number; totalLessons: number; quizExists: boolean; quizPassed: boolean; } | null }>>({
     queryKey: ['/api/courses', enrollments?.[0]?.courseId, 'chapters'],
     enabled: !!user && !!enrollments?.[0]?.courseId,
     retry: 2,
@@ -65,6 +66,11 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
+  const { data: continueData } = useQuery<{ nextLesson: any; chapter: any } | null>({
+    queryKey: ['/api/continue-learning'],
+    enabled: !!user,
+  });
+
   const isLoading = statsLoading || enrollmentsLoading || chaptersLoading;
   const isError = isStatsError || isEnrollmentsError || isChaptersError;
   const error = statsError || enrollmentsError || chaptersError;
@@ -77,6 +83,35 @@ export default function Dashboard() {
 
   // Find next locked chapter
   const nextLockedChapter = chapters?.find(ch => !ch.isUnlocked);
+
+  const [newUnlockedChapter, setNewUnlockedChapter] = useState<any>(null);
+  const [showWelcome, setShowWelcome] = useState(false);
+
+  useEffect(() => {
+    if (!chapters || !user) return;
+    const seenChaptersKey = `seen_unlocked_chapters_${user.id}`;
+    const seenRaw = localStorage.getItem(seenChaptersKey);
+    const seenIds: string[] = seenRaw ? JSON.parse(seenRaw) : [];
+    
+    const unlockedChapters = chapters.filter(ch => ch.isUnlocked);
+    const newlyUnlocked = unlockedChapters.find(ch => !seenIds.includes(ch.id));
+    
+    if (newlyUnlocked) {
+      setNewUnlockedChapter(newlyUnlocked);
+    }
+    
+    const allUnlockedIds = unlockedChapters.map(ch => ch.id);
+    localStorage.setItem(seenChaptersKey, JSON.stringify(allUnlockedIds));
+  }, [chapters, user]);
+
+  useEffect(() => {
+    if (stats && user && stats.courseProgress === 0 && stats.lessonsCompleted === 0) {
+      const hasSeenWelcome = localStorage.getItem(`has_seen_welcome_${user.id}`);
+      if (!hasSeenWelcome) {
+        setShowWelcome(true);
+      }
+    }
+  }, [stats, user]);
 
   if (!user) {
     return (
@@ -124,7 +159,78 @@ export default function Dashboard() {
           <p className="text-muted-foreground">Continue your journey to trading mastery</p>
         </div>
 
+        {showWelcome && (
+          <Card className="border-primary/30" data-testid="card-welcome">
+            <CardContent className="pt-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1">
+                  <h3 className="text-lg font-semibold mb-2">Welcome to the 90-Day Trading Bootcamp!</h3>
+                  <div className="space-y-2 text-sm text-muted-foreground">
+                    <p>Here's how to get started:</p>
+                    <div className="space-y-1.5 ml-1">
+                      <p className="flex items-center gap-2">
+                        <Play className="h-4 w-4 text-primary flex-shrink-0" />
+                        Start with Week 1 - new chapters unlock each week
+                      </p>
+                      <p className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-green-500 flex-shrink-0" />
+                        Complete lessons and quizzes to progress
+                      </p>
+                      <p className="flex items-center gap-2">
+                        <Trophy className="h-4 w-4 text-yellow-500 flex-shrink-0" />
+                        Earn XP, badges, and climb the leaderboard
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <Button 
+                  variant="ghost" 
+                  size="icon"
+                  onClick={() => {
+                    setShowWelcome(false);
+                    localStorage.setItem(`has_seen_welcome_${user?.id}`, 'true');
+                  }}
+                  data-testid="button-dismiss-welcome"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <ActiveMultiplierBanner />
+
+        {newUnlockedChapter && (
+          <div className="relative p-4 rounded-xl bg-primary/10 border border-primary/20" data-testid="banner-new-chapter">
+            <button 
+              className="absolute top-3 right-3 text-muted-foreground hover:text-foreground"
+              onClick={() => setNewUnlockedChapter(null)}
+              data-testid="button-dismiss-banner"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-primary/20">
+                <Unlock className="h-5 w-5 text-primary" />
+              </div>
+              <div className="flex-1">
+                <p className="font-semibold">Week {newUnlockedChapter.weekNumber} is now available!</p>
+                <p className="text-sm text-muted-foreground">{newUnlockedChapter.title}</p>
+              </div>
+              <Button 
+                size="sm"
+                onClick={() => {
+                  setNewUnlockedChapter(null);
+                  setLocation(`/chapters/${newUnlockedChapter.id}`);
+                }}
+                data-testid="button-start-new-chapter"
+              >
+                Start Now
+              </Button>
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatsCard
@@ -176,10 +282,28 @@ export default function Dashboard() {
                 </div>
                 <ProgressCircle percentage={stats?.courseProgress || 0} size={100} label="" />
               </div>
-              <Button data-testid="button-continue-learning" className="glow-orange">
+              <Button 
+                data-testid="button-continue-learning" 
+                className="glow-orange"
+                onClick={() => {
+                  if (continueData?.nextLesson) {
+                    setLocation(`/lesson/${continueData.nextLesson.id}`);
+                  } else {
+                    const firstUnlocked = chapters?.find(ch => ch.isUnlocked);
+                    if (firstUnlocked) {
+                      setLocation(`/chapters/${firstUnlocked.id}`);
+                    }
+                  }
+                }}
+              >
                 <Play className="mr-2 h-5 w-5" />
                 {stats?.courseProgress === 100 ? 'Review Course' : 'Continue Learning'}
               </Button>
+              {continueData?.nextLesson && (
+                <p className="text-sm text-muted-foreground mt-2">
+                  Next: {continueData.chapter?.title} - {continueData.nextLesson.title}
+                </p>
+              )}
             </div>
 
             <ProgressChart />
@@ -200,6 +324,8 @@ export default function Dashboard() {
                       lessonCount={5}
                       duration="50 min"
                       unlockDate={chapter.isUnlocked ? undefined : new Date(chapter.unlockDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                      lockReason={chapter.lockReason}
+                      lockDetails={chapter.lockDetails}
                       onClick={() => chapter.isUnlocked && setLocation(`/chapters/${chapter.id}`)}
                       data-testid={`chapter-card-${chapter.weekNumber}`}
                     />
@@ -211,6 +337,55 @@ export default function Dashboard() {
                 </div>
               )}
             </div>
+
+            {nextLockedChapter && stats && stats.courseProgress > 0 && stats.courseProgress < 100 && (
+              <Card className="glass-strong border-glow" data-testid="card-while-you-wait">
+                <CardHeader>
+                  <CardTitle className="text-lg">While You Wait</CardTitle>
+                  <CardDescription>Activities to keep your skills sharp</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div 
+                      className="p-4 rounded-lg border hover-elevate cursor-pointer"
+                      onClick={() => setLocation('/paper-trading')}
+                      data-testid="link-practice-trading"
+                    >
+                      <TrendingUp className="h-5 w-5 text-primary mb-2" />
+                      <p className="font-medium text-sm">Practice Trading</p>
+                      <p className="text-xs text-muted-foreground">Sharpen your skills in the simulator</p>
+                    </div>
+                    <div 
+                      className="p-4 rounded-lg border hover-elevate cursor-pointer"
+                      onClick={() => setLocation('/weekly-challenge')}
+                      data-testid="link-weekly-challenge"
+                    >
+                      <Target className="h-5 w-5 text-orange-500 mb-2" />
+                      <p className="font-medium text-sm">Weekly Challenge</p>
+                      <p className="text-xs text-muted-foreground">Test your knowledge for bonus XP</p>
+                    </div>
+                    <div 
+                      className="p-4 rounded-lg border hover-elevate cursor-pointer"
+                      onClick={() => setLocation('/skills')}
+                      data-testid="link-skill-tree"
+                    >
+                      <Award className="h-5 w-5 text-blue-500 mb-2" />
+                      <p className="font-medium text-sm">Skill Tree</p>
+                      <p className="text-xs text-muted-foreground">Review your progress and skills</p>
+                    </div>
+                    <div 
+                      className="p-4 rounded-lg border hover-elevate cursor-pointer"
+                      onClick={() => setLocation('/badges')}
+                      data-testid="link-badges"
+                    >
+                      <Trophy className="h-5 w-5 text-yellow-500 mb-2" />
+                      <p className="font-medium text-sm">Earn Badges</p>
+                      <p className="text-xs text-muted-foreground">Check your badge progress</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           <div className="space-y-6">
@@ -241,6 +416,23 @@ export default function Dashboard() {
                     <p className="text-sm text-muted-foreground">
                       Best: {userStats.longestStreak} days
                     </p>
+                  )}
+                  {userStats?.currentStreak && userStats.currentStreak > 0 && userStats?.lastActivityDate && (
+                    (() => {
+                      const lastActivity = new Date(userStats.lastActivityDate);
+                      const today = new Date();
+                      const isActiveToday = lastActivity.toDateString() === today.toDateString();
+                      if (!isActiveToday) {
+                        return (
+                          <div className="mt-4 p-3 rounded-lg bg-orange-500/10 border border-orange-500/20">
+                            <p className="text-sm text-orange-400 font-medium">
+                              Keep your {userStats.currentStreak}-day streak alive! Complete a lesson today.
+                            </p>
+                          </div>
+                        );
+                      }
+                      return null;
+                    })()
                   )}
                 </div>
               </CardContent>

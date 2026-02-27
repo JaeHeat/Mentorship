@@ -1,4 +1,4 @@
-import { Badge as BadgeType, UserBadge } from "@shared/schema";
+import { Badge as BadgeType, UserBadge, UserStats } from "@shared/schema";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import * as LucideIcons from "lucide-react";
@@ -9,10 +9,37 @@ interface BadgeGalleryProps {
   allBadges: BadgeType[];
   showLocked?: boolean;
   compact?: boolean;
+  userStats?: UserStats | null;
 }
 
-export function BadgeGallery({ userBadges, allBadges, showLocked = false, compact = false }: BadgeGalleryProps) {
+export function BadgeGallery({ userBadges, allBadges, showLocked = false, compact = false, userStats }: BadgeGalleryProps) {
   const earnedBadgeIds = new Set(userBadges.map(ub => ub.badgeId));
+
+  const getProgress = (requirement: Record<string, any>) => {
+    if (!userStats) return null;
+    
+    if (requirement.streak) {
+      const target = Number(requirement.streak);
+      const current = userStats.currentStreak || 0;
+      return { current, target, label: `${current}/${target} day streak` };
+    }
+    if (requirement.total_lessons) {
+      const target = Number(requirement.total_lessons);
+      const current = userStats.totalLessonsCompleted || 0;
+      return { current, target, label: `${current}/${target} lessons completed` };
+    }
+    if (requirement.quiz_average) {
+      const target = Number(requirement.quiz_average);
+      const current = Math.round(Number(userStats.averageQuizScore) || 0);
+      return { current, target, label: `${current}%/${target}% quiz average` };
+    }
+    if (requirement.level) {
+      const target = Number(requirement.level);
+      const current = userStats.currentLevel || 1;
+      return { current, target, label: `Level ${current}/${target}` };
+    }
+    return null;
+  };
   const badgesToShow = showLocked 
     ? allBadges 
     : allBadges.filter(b => earnedBadgeIds.has(b.id));
@@ -150,10 +177,32 @@ export function BadgeGallery({ userBadges, allBadges, showLocked = false, compac
                 {/* Locked State */}
                 {!isEarned && (
                   <div className="pt-3 border-t">
-                    <div className="text-sm text-muted-foreground flex items-center gap-1">
-                      <LucideIcons.Lock className="h-4 w-4" />
-                      Not yet unlocked
-                    </div>
+                    {(() => {
+                      const progress = getProgress(requirement);
+                      if (progress) {
+                        const percent = progress.target > 0 ? Math.min(100, Math.round((progress.current / progress.target) * 100)) : 0;
+                        return (
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between text-sm">
+                              <span className="text-muted-foreground">{progress.label}</span>
+                              <span className="font-mono text-xs">{percent}%</span>
+                            </div>
+                            <div className="w-full bg-muted rounded-full h-1.5">
+                              <div
+                                className="bg-primary h-1.5 rounded-full transition-all"
+                                style={{ width: `${percent}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      }
+                      return (
+                        <div className="text-sm text-muted-foreground flex items-center gap-1">
+                          <LucideIcons.Lock className="h-4 w-4" />
+                          Not yet unlocked
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
               </div>

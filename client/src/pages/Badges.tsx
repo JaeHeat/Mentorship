@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Badge as BadgeType, UserBadge } from "@shared/schema";
+import { Badge as BadgeType, UserBadge, UserStats } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,6 +17,11 @@ export default function Badges() {
 
   const { data: userBadges = [], isLoading: userBadgesLoading } = useQuery<Array<UserBadge & { badge: BadgeType }>>({
     queryKey: user?.id ? ['/api/badges/user', user.id] : ['/api/badges/user/none'],
+    enabled: !!user?.id,
+  });
+
+  const { data: userStatsData } = useQuery<UserStats>({
+    queryKey: ['/api/stats', user?.id],
     enabled: !!user?.id,
   });
 
@@ -189,6 +194,7 @@ export default function Badges() {
               userBadges={userBadges} 
               allBadges={allBadges}
               showLocked={false}
+              userStats={userStatsData}
             />
           </TabsContent>
           
@@ -197,6 +203,7 @@ export default function Badges() {
               userBadges={userBadges} 
               allBadges={allBadges}
               showLocked={true}
+              userStats={userStatsData}
             />
           </TabsContent>
         </Tabs>

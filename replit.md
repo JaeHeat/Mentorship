@@ -89,3 +89,15 @@ The platform features a dark-first, fintech-inspired UI with glass morphism effe
 *   **Crypto Prices**: CoinGecko API.
 *   **Chart Visualization**: TradingView Advanced Chart Widget (FREE iframe embed with 100+ indicators, drawing tools, and Bar Replay feature).
 *   **Security**: `express-rate-limit`.
+
+### Quality of Life Features
+*   **Smart Continue Learning**: Dashboard button navigates directly to next incomplete lesson (not just chapter), with subtitle showing lesson title. Falls back to first unlocked chapter. API: `GET /api/continue-learning`.
+*   **Specific Lock Reasons**: Locked chapters show exactly what's needed to unlock (e.g., "Complete 2 more lessons in Week 1" or "Pass the Week 1 quiz") instead of generic messages. Lock details include `lockReason` ('time' or 'completion') and `lockDetails` with remaining lessons count and quiz status.
+*   **XP Toast Notifications**: Every XP-earning action (lesson completion, quiz pass) shows a toast with exact XP amount. API responses include `xpInfo` field with `xpAwarded`, `totalXP`, and `currentLevel`.
+*   **Lesson Mark as Complete**: Functional "Mark as Complete" button replaces static checklist, calls `POST /api/progress` and shows XP feedback. Individual lesson progress via `GET /api/progress/:lessonId`.
+*   **Post-Last-Lesson Quiz Prompt**: After completing all lessons in a chapter, sidebar shows a prompt to take the chapter quiz.
+*   **Streak Warning**: Dashboard streak card warns when active streak is at risk (no activity today).
+*   **Badge Progress Indicators**: Locked badges show progress bars with current/target values based on user stats (streak, lessons, quiz average, level).
+*   **While You Wait Suggestions**: When between chapters, dashboard suggests activities (paper trading, weekly challenge, skill tree, badges).
+*   **Chapter Unlock Banner**: Dismissible celebration banner when a new chapter unlocks, using user-scoped localStorage.
+*   **Welcome Onboarding**: First-time users see a getting-started card with key platform features, dismissible and user-scoped.

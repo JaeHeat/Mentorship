@@ -52,6 +52,11 @@ interface QuizAttempt {
   passed: boolean;
   answers: Record<string, number>;
   xpEarned?: number;
+  xpInfo?: {
+    xpAwarded: number;
+    totalXP: number;
+    currentLevel: number;
+  } | null;
 }
 
 export default function QuizPlayer() {
@@ -147,15 +152,16 @@ export default function QuizPlayer() {
       setShowResultsDialog(true);
       setShowSubmitDialog(false);
       
-      // Invalidate relevant queries
       queryClient.invalidateQueries({ queryKey: ['/api/quizzes', quizId, 'attempts'] });
       queryClient.invalidateQueries({ queryKey: ['/api/progress'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/continue-learning'] });
       
-      // Award XP (handled by backend, but we show it in results)
-      if (data.passed) {
+      if (data.passed && data.xpInfo) {
         toast({
           title: "Quiz Passed!",
-          description: `You earned ${data.xpEarned || 200} XP!`,
+          description: `You earned +${data.xpInfo.xpAwarded} XP!`,
         });
       }
     },
@@ -516,7 +522,7 @@ export default function QuizPlayer() {
                       <div className="flex items-center justify-center gap-2 text-green-500">
                         <Award className="h-5 w-5" />
                         <span className="font-semibold" data-testid="text-xp-earned">
-                          +{attemptResult.xpEarned || 200} XP Earned
+                          +{attemptResult.xpInfo?.xpAwarded || 200} XP Earned
                         </span>
                       </div>
                     )}

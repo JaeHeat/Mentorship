@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { isAdmin } from "./middleware/isAdmin";
 import { apiLimiter, authLimiter, paymentLimiter, uploadLimiter, aiChatLimiter, tradingLimiter, statsLimiter } from "./middleware/rateLimiter";
-import { insertEnrollmentSchema, insertLessonProgressSchema, insertQuizAttemptSchema, insertAchievementSchema, insertAssignmentSubmissionSchema } from "@shared/schema";
+import { insertEnrollmentSchema, insertLessonProgressSchema, insertQuizAttemptSchema, insertAchievementSchema, insertAssignmentSubmissionSchema, XP_REWARDS } from "@shared/schema";
 import { z } from "zod";
 import { getChatResponse } from "./ai";
 import { cryptoPriceService } from "./cryptoPriceService";
@@ -226,11 +226,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         const isUnlocked = isEarlyUnlocked || (timePassed && isPreviousChapterCompleted);
         
+        let lockReason = null;
+        let lockDetails = null;
+
+        if (!isUnlocked && i > 0) {
+          if (!timePassed) {
+            lockReason = 'time';
+          } else if (!isPreviousChapterCompleted) {
+            lockReason = 'completion';
+            const prevChapter = chapters[i - 1];
+            const prevLessons = await storage.getLessonsByChapter(prevChapter.id);
+            let incompleteLessons = 0;
+            for (const lesson of prevLessons) {
+              const progress = await storage.getLessonProgress(userId, lesson.id);
+              if (!progress || !progress.isCompleted) {
+                incompleteLessons++;
+              }
+            }
+            const prevQuiz = await storage.getQuizByChapter(prevChapter.id);
+            let quizPassed = true;
+            if (prevQuiz) {
+              const attempts = await storage.getUserQuizAttempts(userId, prevQuiz.id);
+              quizPassed = attempts.some(a => a.passed);
+            }
+            lockDetails = {
+              previousChapterTitle: prevChapter.title,
+              previousChapterWeek: prevChapter.weekNumber,
+              remainingLessons: incompleteLessons,
+              totalLessons: prevLessons.length,
+              quizExists: !!prevQuiz,
+              quizPassed,
+            };
+          }
+        } else if (!isUnlocked && i === 0) {
+          lockReason = 'time';
+        }
+
         chaptersWithStatus.push({
           ...chapter,
           isUnlocked,
           isEarlyUnlocked,
-          unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000)
+          unlockDate: new Date(enrollment.enrolledAt.getTime() + chapter.unlockDelayDays * 24 * 60 * 60 * 1000),
+          lockReason,
+          lockDetails,
         });
       }
 
@@ -405,6 +443,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/progress/:lessonId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const progress = await storage.getLessonProgress(userId, req.params.lessonId);
+      if (!progress) {
+        return res.json({ isCompleted: false });
+      }
+      res.json(progress);
+    } catch (error) {
+      console.error("Error fetching lesson progress:", error);
+      res.status(500).json({ message: "Failed to fetch lesson progress" });
+    }
+  });
+
   app.post('/api/progress', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -414,10 +466,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       const progress = await storage.createOrUpdateLessonProgress(validated);
-      res.status(201).json(progress);
+      
+      let xpInfo = null;
+      if (validated.isCompleted) {
+        const stats = await storage.getUserStats(userId);
+        xpInfo = {
+          xpAwarded: XP_REWARDS.LESSON_COMPLETE,
+          totalXP: stats?.totalXP || 0,
+          currentLevel: stats?.currentLevel || 1,
+        };
+      }
+      
+      res.status(201).json({ ...progress, xpInfo });
     } catch (error: any) {
       console.error("Error updating progress:", error);
       res.status(400).json({ message: error.message || "Failed to update progress" });
+    }
+  });
+
+  app.get('/api/continue-learning', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const enrollments = await storage.getUserEnrollments(userId);
+      if (!enrollments.length || enrollments[0].status !== 'active') {
+        return res.json({ nextLesson: null });
+      }
+      
+      const enrollment = enrollments[0];
+      const chapters = await storage.getChaptersByCourse(enrollment.courseId);
+      const earlyUnlockedChapters = enrollment.earlyUnlockedChapters || [];
+      const daysSinceEnrollment = Math.floor(
+        (Date.now() - enrollment.enrolledAt.getTime()) / (1000 * 60 * 60 * 24)
+      );
+      
+      for (let i = 0; i < chapters.length; i++) {
+        const chapter = chapters[i];
+        const isEarlyUnlocked = earlyUnlockedChapters.includes(chapter.id);
+        const timePassed = daysSinceEnrollment >= chapter.unlockDelayDays;
+        
+        let isPreviousChapterCompleted = true;
+        if (i > 0) {
+          isPreviousChapterCompleted = await storage.isChapterFullyCompleted(userId, chapters[i - 1].id);
+        }
+        
+        const isUnlocked = isEarlyUnlocked || (timePassed && isPreviousChapterCompleted);
+        if (!isUnlocked) continue;
+        
+        const lessons = await storage.getLessonsByChapter(chapter.id);
+        const sortedLessons = [...lessons].sort((a, b) => a.orderIndex - b.orderIndex);
+        
+        for (const lesson of sortedLessons) {
+          const progress = await storage.getLessonProgress(userId, lesson.id);
+          if (!progress || !progress.isCompleted) {
+            return res.json({ 
+              nextLesson: lesson,
+              chapter: { id: chapter.id, title: chapter.title, weekNumber: chapter.weekNumber }
+            });
+          }
+        }
+      }
+      
+      res.json({ nextLesson: null });
+    } catch (error) {
+      console.error("Error finding next lesson:", error);
+      res.status(500).json({ message: "Failed to find next lesson" });
     }
   });
 
@@ -556,7 +668,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       const attempt = await storage.createQuizAttempt(validated);
-      res.status(201).json(attempt);
+      
+      let xpInfo = null;
+      if (validated.passed) {
+        const scorePercentage = (validated.score / validated.totalQuestions) * 100;
+        const stats = await storage.getUserStats(userId);
+        xpInfo = {
+          xpAwarded: scorePercentage === 100 ? XP_REWARDS.QUIZ_PERFECT : XP_REWARDS.QUIZ_PASS,
+          totalXP: stats?.totalXP || 0,
+          currentLevel: stats?.currentLevel || 1,
+        };
+      }
+      
+      res.status(201).json({ ...attempt, xpInfo });
     } catch (error: any) {
       console.error("Error creating quiz attempt:", error);
       res.status(400).json({ message: error.message || "Failed to submit quiz" });

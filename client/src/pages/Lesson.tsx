@@ -4,12 +4,14 @@ import { QuizCard } from "@/components/QuizCard";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Download, FileText, MessageSquare, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Download, FileText, MessageSquare, Loader2, ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { useLocation, useParams } from "wouter";
-import type { Lesson as LessonType, Chapter } from "@shared/schema";
+import type { Lesson as LessonType, Chapter, LessonProgress } from "@shared/schema";
 
 const quizQuestions = [
   {
@@ -32,6 +34,7 @@ const quizQuestions = [
 export default function Lesson() {
   const [, setLocation] = useLocation();
   const { id: lessonId } = useParams<{ id: string }>();
+  const { toast } = useToast();
 
   const { data: lesson, isLoading: lessonLoading } = useQuery<LessonType>({
     queryKey: [`/api/lessons/${lessonId}`],
@@ -47,6 +50,70 @@ export default function Lesson() {
   const { data: allLessons = [] } = useQuery<LessonType[]>({
     queryKey: ['/api/chapters', lesson?.chapterId, 'lessons'],
     enabled: !!lesson?.chapterId,
+  });
+
+  const { data: lessonProgress } = useQuery<LessonProgress>({
+    queryKey: ['/api/progress', lessonId],
+    queryFn: async () => {
+      const res = await fetch(`/api/progress/${lessonId}`);
+      if (!res.ok) return null;
+      return res.json();
+    },
+    enabled: !!lessonId,
+  });
+
+  const { data: chapterQuiz } = useQuery<{ id: string; title: string; isPassed?: boolean } | null>({
+    queryKey: ['/api/chapters', lesson?.chapterId, 'quiz'],
+    enabled: !!lesson?.chapterId,
+  });
+
+  const { data: chapterLessonsProgress } = useQuery<LessonProgress[]>({
+    queryKey: ['/api/progress'],
+    enabled: !!lesson?.chapterId,
+  });
+
+  const markCompleteMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest('POST', '/api/progress', {
+        lessonId,
+        isCompleted: true,
+      });
+      return response.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/progress'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/chapters', lesson?.chapterId, 'lessons'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/continue-learning'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
+      
+      if (data?.xpInfo) {
+        toast({
+          title: "Lesson Complete!",
+          description: `You earned +${data.xpInfo.xpAwarded} XP!`,
+        });
+      } else {
+        toast({
+          title: "Lesson Complete!",
+          description: "Great work! Keep going.",
+        });
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to mark lesson as complete",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const isCompleted = lessonProgress?.isCompleted || false;
+
+  const allChapterLessonsComplete = allLessons.length > 0 && allLessons.every(l => {
+    if (l.id === lessonId) return isCompleted;
+    const progress = chapterLessonsProgress?.find((p: any) => p.lessonId === l.id);
+    return progress?.isCompleted;
   });
 
   // Find previous and next lessons
@@ -237,29 +304,40 @@ export default function Lesson() {
 
           <div className="space-y-8">
             <Card className="p-8">
-              <h3 className="font-semibold text-xl mb-6">Lesson Checklist</h3>
-              <div className="space-y-4 text-sm">
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" checked className="w-4 h-4 rounded" readOnly />
-                  <span className="line-through text-muted-foreground">Watch introduction video</span>
-                </label>
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" checked className="w-4 h-4 rounded" readOnly />
-                  <span className="line-through text-muted-foreground">Read lesson guide</span>
-                </label>
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" className="w-4 h-4 rounded" onChange={(e) => console.log('Checkbox:', e.target.checked)} />
-                  <span>Complete practice quiz</span>
-                </label>
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" className="w-4 h-4 rounded" onChange={(e) => console.log('Checkbox:', e.target.checked)} />
-                  <span>Download resources</span>
-                </label>
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" className="w-4 h-4 rounded" onChange={(e) => console.log('Checkbox:', e.target.checked)} />
-                  <span>Join community discussion</span>
-                </label>
-              </div>
+              <h3 className="font-semibold text-xl mb-6">Lesson Progress</h3>
+              {isCompleted ? (
+                <div className="text-center py-4">
+                  <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-3" />
+                  <p className="font-semibold text-green-500 mb-1">Lesson Completed</p>
+                  <p className="text-sm text-muted-foreground">
+                    You've completed this lesson
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <p className="text-sm text-muted-foreground">
+                    Finished reviewing this lesson? Mark it as complete to earn XP and track your progress.
+                  </p>
+                  <Button 
+                    className="w-full glow-orange" 
+                    onClick={() => markCompleteMutation.mutate()}
+                    disabled={markCompleteMutation.isPending}
+                    data-testid="button-mark-complete"
+                  >
+                    {markCompleteMutation.isPending ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Marking Complete...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="mr-2 h-4 w-4" />
+                        Mark as Complete
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
             </Card>
 
             {nextLesson && (
@@ -285,6 +363,22 @@ export default function Lesson() {
                     Continue to Next Lesson
                   </Button>
                 </div>
+              </Card>
+            )}
+
+            {!nextLesson && allChapterLessonsComplete && chapterQuiz && !chapterQuiz.isPassed && (
+              <Card className="p-8 border-primary/30">
+                <h3 className="font-semibold text-xl mb-4">Ready for the Quiz?</h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  You've completed all lessons in {chapter ? `Week ${chapter.weekNumber}` : 'this chapter'}. Test your knowledge!
+                </p>
+                <Button 
+                  className="w-full"
+                  onClick={() => setLocation(`/quiz/${chapterQuiz.id}`)}
+                  data-testid="button-take-quiz-prompt"
+                >
+                  Take Chapter Quiz
+                </Button>
               </Card>
             )}
           </div>

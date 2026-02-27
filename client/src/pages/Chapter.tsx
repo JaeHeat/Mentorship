@@ -16,6 +16,15 @@ interface Lesson {
   isCompleted?: boolean;
 }
 
+interface LockDetails {
+  previousChapterTitle: string;
+  previousChapterWeek: number;
+  remainingLessons: number;
+  totalLessons: number;
+  quizExists: boolean;
+  quizPassed: boolean;
+}
+
 interface Chapter {
   id: string;
   title: string;
@@ -23,6 +32,8 @@ interface Chapter {
   weekNumber: number;
   isUnlocked: boolean;
   unlockDate: Date;
+  lockReason?: string | null;
+  lockDetails?: LockDetails | null;
 }
 
 interface Quiz {
@@ -121,13 +132,36 @@ export default function ChapterPage() {
               Chapter Locked
             </CardTitle>
             <CardDescription>
-              This chapter will unlock on {new Date(chapter.unlockDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+              {chapter.lockReason === 'completion' && chapter.lockDetails ? (
+                <>
+                  Complete Week {chapter.lockDetails.previousChapterWeek} to unlock this chapter
+                </>
+              ) : (
+                <>
+                  This chapter will unlock on {new Date(chapter.unlockDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                </>
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground">
-              Complete previous chapters and wait for your unlock date to access this content.
-            </p>
+            {chapter.lockReason === 'completion' && chapter.lockDetails ? (
+              <div className="space-y-2">
+                {chapter.lockDetails.remainingLessons > 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    Complete {chapter.lockDetails.remainingLessons} more lesson{chapter.lockDetails.remainingLessons !== 1 ? 's' : ''} in Week {chapter.lockDetails.previousChapterWeek}
+                  </p>
+                )}
+                {chapter.lockDetails.quizExists && !chapter.lockDetails.quizPassed && (
+                  <p className="text-sm text-muted-foreground">
+                    Pass the Week {chapter.lockDetails.previousChapterWeek} quiz
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-muted-foreground">
+                This chapter is scheduled to unlock based on your enrollment date.
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>
