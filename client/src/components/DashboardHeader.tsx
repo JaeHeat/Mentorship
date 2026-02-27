@@ -93,9 +93,8 @@ export function DashboardHeader({ onMenuClick }: DashboardHeaderProps) {
             <Award className="h-5 w-5" />
           </Button>
           
-          <Button variant="ghost" size="icon" className="relative" data-testid="button-notifications">
+          <Button variant="ghost" size="icon" data-testid="button-notifications">
             <Bell className="h-5 w-5" />
-            <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full" />
           </Button>
           
           <DropdownMenu>

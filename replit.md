@@ -101,3 +101,10 @@ The platform features a dark-first, fintech-inspired UI with glass morphism effe
 *   **While You Wait Suggestions**: When between chapters, dashboard suggests activities (paper trading, weekly challenge, skill tree, badges).
 *   **Chapter Unlock Banner**: Dismissible celebration banner when a new chapter unlocks, using user-scoped localStorage.
 *   **Welcome Onboarding**: First-time users see a getting-started card with key platform features, dismissible and user-scoped.
+*   **Dynamic Recent Activity Feed**: Dashboard shows real user activity (lesson completions, quiz attempts, assignment submissions) from `GET /api/activity/recent` with relative timestamps, replacing previous static data.
+*   **Streak Tracking on Actions**: `updateUserActivity()` called on lesson completion, quiz attempts, and assignment submissions to correctly maintain daily streaks.
+*   **Breadcrumb Navigation**: Chapter, Lesson, and Quiz pages show hierarchical breadcrumbs (Dashboard > Week X > Lesson/Quiz) using the shadcn breadcrumb components.
+*   **Quiz Redirect to Chapter**: After viewing quiz results, "Return to Course" navigates back to the chapter page (not dashboard) so users see their completion state.
+*   **Chapter Quiz Celebration**: Passing a quiz triggers confetti animation using the existing ConfettiEffect component.
+*   **Course Graduation Banner**: Dashboard shows a graduation celebration card with stats summary (Total XP, Lessons, Level, Best Streak) when course progress reaches 100%.
+*   **Paper Trading Portfolio Reset**: Users can reset their paper trading portfolio back to $10,000 via `POST /api/paper-trading/reset/:portfolioId` with a confirmation dialog.

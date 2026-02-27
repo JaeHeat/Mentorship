@@ -27,7 +27,9 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, ArrowRight, CheckCircle2, XCircle, Award, Clock, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, XCircle, Award, Clock, Loader2, Trophy } from "lucide-react";
+import { triggerConfetti } from "@/components/ConfettiEffect";
+import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 
 interface Quiz {
   id: string;
@@ -35,6 +37,7 @@ interface Quiz {
   description: string | null;
   passingScore: number;
   timeLimit: number | null;
+  chapterId: string | null;
 }
 
 interface Question {
@@ -101,6 +104,11 @@ export default function QuizPlayer() {
     enabled: !!user && !!quizId,
   });
 
+  const { data: quizChapter } = useQuery<{ id: string; title: string; weekNumber: number }>({
+    queryKey: [`/api/chapters/${quiz?.chapterId}`],
+    enabled: !!quiz?.chapterId,
+  });
+
   const sortedQuestions = [...questions].sort((a, b) => a.orderIndex - b.orderIndex);
   const currentQuestion = sortedQuestions[currentQuestionIndex];
   const progress = sortedQuestions.length > 0 ? ((currentQuestionIndex + 1) / sortedQuestions.length) * 100 : 0;
@@ -158,11 +166,14 @@ export default function QuizPlayer() {
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
       queryClient.invalidateQueries({ queryKey: ['/api/continue-learning'] });
       
-      if (data.passed && data.xpInfo) {
-        toast({
-          title: "Quiz Passed!",
-          description: `You earned +${data.xpInfo.xpAwarded} XP!`,
-        });
+      if (data.passed) {
+        triggerConfetti('quiz');
+        if (data.xpInfo) {
+          toast({
+            title: "Quiz Passed!",
+            description: `You earned +${data.xpInfo.xpAwarded} XP!`,
+          });
+        }
       }
     },
     onError: (error: Error) => {
@@ -217,7 +228,11 @@ export default function QuizPlayer() {
 
   const handleCloseResults = () => {
     setShowResultsDialog(false);
-    setLocation('/dashboard');
+    if (quiz?.chapterId) {
+      setLocation(`/chapters/${quiz.chapterId}`);
+    } else {
+      setLocation('/dashboard');
+    }
   };
 
   const formatTime = (seconds: number): string => {
@@ -243,15 +258,19 @@ export default function QuizPlayer() {
   if (!quiz || sortedQuestions.length === 0) {
     return (
       <div className="container mx-auto px-4 py-8 max-w-4xl">
-        <Button
-          variant="ghost"
-          onClick={() => setLocation('/dashboard')}
-          className="mb-6"
-          data-testid="button-back"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Dashboard
-        </Button>
+        <div className="mb-4">
+          <Breadcrumb data-testid="breadcrumb-nav">
+            <BreadcrumbList className="text-sm text-muted-foreground">
+              <BreadcrumbItem>
+                <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); setLocation('/dashboard'); }} data-testid="breadcrumb-dashboard">Dashboard</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>Quiz Not Found</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
         <Card>
           <CardHeader>
             <CardTitle>Quiz Not Found</CardTitle>
@@ -273,15 +292,27 @@ export default function QuizPlayer() {
   if (hasPassedBefore && !showResultsDialog) {
     return (
       <div className="container mx-auto px-4 py-8 max-w-4xl">
-        <Button
-          variant="ghost"
-          onClick={() => setLocation('/dashboard')}
-          className="mb-6"
-          data-testid="button-back"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Dashboard
-        </Button>
+        <div className="mb-4">
+          <Breadcrumb data-testid="breadcrumb-nav">
+            <BreadcrumbList className="text-sm text-muted-foreground">
+              <BreadcrumbItem>
+                <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); setLocation('/dashboard'); }} data-testid="breadcrumb-dashboard">Dashboard</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              {quizChapter && (
+                <>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); setLocation(`/chapters/${quizChapter.id}`); }} data-testid="breadcrumb-chapter">Week {quizChapter.weekNumber}: {quizChapter.title}</BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                </>
+              )}
+              <BreadcrumbItem>
+                <BreadcrumbPage>Quiz: {quiz.title}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
         <Card className="border-green-500/20">
           <CardHeader>
             <div className="flex items-center gap-2 mb-2">
@@ -301,11 +332,17 @@ export default function QuizPlayer() {
                 You can retake this quiz if you'd like to improve your score, but you won't earn additional XP.
               </p>
               <Button
-                onClick={() => setLocation('/dashboard')}
+                onClick={() => {
+                  if (quiz?.chapterId) {
+                    setLocation(`/chapters/${quiz.chapterId}`);
+                  } else {
+                    setLocation('/dashboard');
+                  }
+                }}
                 className="mt-4"
-                data-testid="button-return-dashboard"
+                data-testid="button-return-to-course"
               >
-                Return to Dashboard
+                Return to Course
               </Button>
             </div>
           </CardContent>
@@ -316,15 +353,27 @@ export default function QuizPlayer() {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <Button
-        variant="ghost"
-        onClick={() => setLocation('/dashboard')}
-        className="mb-6"
-        data-testid="button-back"
-      >
-        <ArrowLeft className="h-4 w-4 mr-2" />
-        Back to Dashboard
-      </Button>
+      <div className="mb-4">
+        <Breadcrumb data-testid="breadcrumb-nav">
+          <BreadcrumbList className="text-sm text-muted-foreground">
+            <BreadcrumbItem>
+              <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); setLocation('/dashboard'); }} data-testid="breadcrumb-dashboard">Dashboard</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            {quizChapter && (
+              <>
+                <BreadcrumbItem>
+                  <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); setLocation(`/chapters/${quizChapter.id}`); }} data-testid="breadcrumb-chapter">Week {quizChapter.weekNumber}: {quizChapter.title}</BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+              </>
+            )}
+            <BreadcrumbItem>
+              <BreadcrumbPage>Quiz: {quiz.title}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
 
       {/* Quiz Header */}
       <Card className="mb-6">
@@ -488,10 +537,10 @@ export default function QuizPlayer() {
       <Dialog open={showResultsDialog} onOpenChange={setShowResultsDialog}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+            <DialogTitle className="flex items-center gap-2" data-testid="text-quiz-result">
               {attemptResult?.passed ? (
                 <>
-                  <CheckCircle2 className="h-6 w-6 text-green-500" />
+                  <Trophy className="h-6 w-6 text-green-500" />
                   <span className="text-green-500">Quiz Passed!</span>
                 </>
               ) : (
@@ -571,7 +620,7 @@ export default function QuizPlayer() {
               </div>
 
               <div className="flex justify-end">
-                <Button onClick={handleCloseResults} data-testid="button-close-results">
+                <Button onClick={handleCloseResults} data-testid="button-return-to-course">
                   Return to Course
                 </Button>
               </div>

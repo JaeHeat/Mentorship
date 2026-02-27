@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, BookOpen, CheckCircle2, Lock, PlayCircle, FileQuestion } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 
 interface Lesson {
   id: string;
@@ -94,15 +95,19 @@ export default function ChapterPage() {
   if (!chapter) {
     return (
       <div className="container mx-auto px-4 py-8 max-w-4xl">
-        <Button
-          variant="ghost"
-          onClick={() => setLocation('/dashboard')}
-          className="mb-6"
-          data-testid="button-back"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Dashboard
-        </Button>
+        <div className="mb-4">
+          <Breadcrumb data-testid="breadcrumb-nav">
+            <BreadcrumbList className="text-sm text-muted-foreground">
+              <BreadcrumbItem>
+                <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); setLocation('/dashboard'); }} data-testid="breadcrumb-dashboard">Dashboard</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>Chapter Not Found</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
         <Card>
           <CardHeader>
             <CardTitle>Chapter Not Found</CardTitle>
@@ -116,15 +121,19 @@ export default function ChapterPage() {
   if (!chapter.isUnlocked) {
     return (
       <div className="container mx-auto px-4 py-8 max-w-4xl">
-        <Button
-          variant="ghost"
-          onClick={() => setLocation('/dashboard')}
-          className="mb-6"
-          data-testid="button-back"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Dashboard
-        </Button>
+        <div className="mb-4">
+          <Breadcrumb data-testid="breadcrumb-nav">
+            <BreadcrumbList className="text-sm text-muted-foreground">
+              <BreadcrumbItem>
+                <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); setLocation('/dashboard'); }} data-testid="breadcrumb-dashboard">Dashboard</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>Week {chapter.weekNumber}: {chapter.title}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
         <Card className="border-primary/20" data-testid="card-chapter-locked">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -174,15 +183,19 @@ export default function ChapterPage() {
 
   return (
     <div className="container mx-auto px-6 py-12 max-w-5xl">
-      <Button
-        variant="ghost"
-        onClick={() => setLocation('/dashboard')}
-        className="mb-8"
-        data-testid="button-back"
-      >
-        <ArrowLeft className="h-4 w-4 mr-2" />
-        Back to Dashboard
-      </Button>
+      <div className="mb-4">
+        <Breadcrumb data-testid="breadcrumb-nav">
+          <BreadcrumbList className="text-sm text-muted-foreground">
+            <BreadcrumbItem>
+              <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); setLocation('/dashboard'); }} data-testid="breadcrumb-dashboard">Dashboard</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>Week {chapter.weekNumber}: {chapter.title}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
 
       {/* Chapter Header */}
       <Card className="mb-10 border-primary/20" data-testid="card-chapter-header">

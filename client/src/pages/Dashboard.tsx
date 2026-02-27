@@ -10,13 +10,50 @@ import { ActivityHeatmap } from "@/components/ActivityHeatmap";
 import { CountdownCard } from "@/components/CountdownTimer";
 import { ActiveMultiplierBanner } from "@/components/ActiveMultiplierBanner";
 import { QueryErrorState } from "@/components/QueryErrorState";
-import { TrendingUp, CheckCircle2, Target, Award, Play, Loader2, Trophy, Flame, Unlock, X } from "lucide-react";
+import { TrendingUp, CheckCircle2, Target, Award, Play, Loader2, Trophy, Flame, Unlock, X, BookOpen, FileQuestion, FileText, GraduationCap, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation } from "wouter";
 import type { Enrollment, Chapter, UserStats } from "@shared/schema";
+
+function formatTimeAgo(timestamp: string | Date): string {
+  const date = typeof timestamp === 'string' ? new Date(timestamp) : timestamp;
+  const now = new Date();
+  const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+  if (seconds < 60) return "Just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} minute${Math.floor(seconds / 60) !== 1 ? 's' : ''} ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} hour${Math.floor(seconds / 3600) !== 1 ? 's' : ''} ago`;
+  
+  const days = Math.floor(seconds / 86400);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  if (days < 30) return `${Math.floor(days / 7)} week${Math.floor(days / 7) !== 1 ? 's' : ''} ago`;
+  if (days < 365) return `${Math.floor(days / 30)} month${Math.floor(days / 30) !== 1 ? 's' : ''} ago`;
+  
+  return `${Math.floor(days / 365)} year${Math.floor(days / 365) !== 1 ? 's' : ''} ago`;
+}
+
+function isActivityFromToday(timestamp: string | Date): boolean {
+  const date = typeof timestamp === 'string' ? new Date(timestamp) : timestamp;
+  const today = new Date();
+  return date.toDateString() === today.toDateString();
+}
+
+function getActivityIcon(type: string) {
+  switch (type.toLowerCase()) {
+    case 'lesson':
+      return BookOpen;
+    case 'quiz':
+      return FileQuestion;
+    case 'assignment':
+      return FileText;
+    default:
+      return BookOpen;
+  }
+}
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -69,6 +106,12 @@ export default function Dashboard() {
   const { data: continueData } = useQuery<{ nextLesson: any; chapter: any } | null>({
     queryKey: ['/api/continue-learning'],
     enabled: !!user,
+  });
+
+  const { data: recentActivities, isLoading: activitiesLoading, isError: isActivitiesError } = useQuery<Array<{ type: string; label: string; timestamp: string }>>({
+    queryKey: ['/api/activity/recent'],
+    enabled: !!user,
+    retry: 1,
   });
 
   const isLoading = statsLoading || enrollmentsLoading || chaptersLoading;
@@ -194,6 +237,43 @@ export default function Dashboard() {
                 >
                   <X className="h-4 w-4" />
                 </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {stats?.courseProgress === 100 && (
+          <Card className="border-primary/40 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent" data-testid="banner-graduation">
+            <CardContent className="pt-6">
+              <div className="flex items-start gap-4 flex-wrap">
+                <div className="p-3 rounded-xl bg-primary/20">
+                  <GraduationCap className="h-8 w-8 text-primary" />
+                </div>
+                <div className="flex-1 min-w-[200px]">
+                  <h3 className="text-xl font-bold mb-1">Congratulations, you've graduated!</h3>
+                  <p className="text-muted-foreground mb-4">You've completed the entire 90-Day Trading Bootcamp. Here's your achievement summary:</p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div className="text-center p-3 rounded-lg bg-background/50">
+                      <p className="text-2xl font-bold text-primary">{userStats?.totalXP?.toLocaleString() || 0}</p>
+                      <p className="text-xs text-muted-foreground">Total XP</p>
+                    </div>
+                    <div className="text-center p-3 rounded-lg bg-background/50">
+                      <p className="text-2xl font-bold text-primary">{stats?.lessonsCompleted || 0}</p>
+                      <p className="text-xs text-muted-foreground">Lessons</p>
+                    </div>
+                    <div className="text-center p-3 rounded-lg bg-background/50">
+                      <p className="text-2xl font-bold text-primary">Lv.{userStats?.currentLevel || 1}</p>
+                      <p className="text-xs text-muted-foreground">Level Reached</p>
+                    </div>
+                    <div className="text-center p-3 rounded-lg bg-background/50">
+                      <div className="flex items-center justify-center gap-1">
+                        <Star className="h-5 w-5 text-yellow-500" />
+                        <p className="text-2xl font-bold text-primary">{userStats?.longestStreak || 0}</p>
+                      </div>
+                      <p className="text-xs text-muted-foreground">Best Streak</p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -460,19 +540,43 @@ export default function Dashboard() {
             <div className="glass p-6 rounded-xl">
               <h3 className="font-semibold text-lg mb-4">Recent Activity</h3>
               <div className="space-y-4 text-sm">
-                {[
-                  { label: "Completed Quiz 7", time: "2 hours ago", active: true },
-                  { label: "Watched \"Trading Psychology\"", time: "Yesterday", active: true },
-                  { label: "Completed Chapter 6", time: "3 days ago", active: false }
-                ].map((activity, i) => (
-                  <div key={i} className="flex items-start gap-3">
-                    <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${activity.active ? 'bg-primary glow-orange' : 'bg-muted-foreground'}`} />
-                    <div>
-                      <p className="font-medium">{activity.label}</p>
-                      <p className="text-muted-foreground font-mono text-xs">{activity.time}</p>
+                {activitiesLoading ? (
+                  Array.from({ length: 3 }).map((_, i) => (
+                    <div key={i} className="flex items-start gap-3 animate-pulse">
+                      <div className="w-2 h-2 rounded-full mt-2 flex-shrink-0 bg-muted" />
+                      <div className="flex-1">
+                        <div className="h-4 bg-muted rounded w-3/4 mb-2" />
+                        <div className="h-3 bg-muted rounded w-1/2" />
+                      </div>
                     </div>
+                  ))
+                ) : isActivitiesError ? (
+                  <div className="text-center py-6">
+                    <p className="text-muted-foreground">Could not load recent activity.</p>
                   </div>
-                ))}
+                ) : recentActivities && recentActivities.length > 0 ? (
+                  recentActivities.map((activity, i) => {
+                    const isToday = isActivityFromToday(activity.timestamp);
+                    const timeAgo = formatTimeAgo(activity.timestamp);
+                    const IconComponent = getActivityIcon(activity.type);
+                    
+                    return (
+                      <div key={i} className="flex items-start gap-3" data-testid={`recent-activity-item-${i}`}>
+                        <div className={isToday ? 'glow-orange' : ''}>
+                          <IconComponent className={`w-4 h-4 mt-1 flex-shrink-0 ${isToday ? 'text-primary' : 'text-muted-foreground'}`} />
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-medium">{activity.label}</p>
+                          <p className="text-muted-foreground font-mono text-xs">{timeAgo}</p>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="text-center py-6">
+                    <p className="text-muted-foreground">No activity yet. Complete a lesson to get started!</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>

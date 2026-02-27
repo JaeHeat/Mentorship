@@ -11,7 +11,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
-import { TrendingUp, TrendingDown, Wallet, DollarSign, Activity, Plus, ArrowUpRight, ArrowDownRight, AlertTriangle, Play, Pause, BarChart3, ChevronDown } from "lucide-react";
+import { TrendingUp, TrendingDown, Wallet, DollarSign, Activity, Plus, ArrowUpRight, ArrowDownRight, AlertTriangle, Play, Pause, BarChart3, ChevronDown, RotateCcw } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { TradingViewAdvancedChart } from "@/components/TradingViewAdvancedChart";
 import type { PaperTradingPortfolio, PaperTradingHolding, PaperTradingTransaction } from "@shared/schema";
@@ -99,6 +110,20 @@ export default function PaperTrading() {
         title: error.message || "Trade failed", 
         variant: "destructive" 
       });
+    },
+  });
+
+  const resetPortfolioMutation = useMutation({
+    mutationFn: async (portfolioId: string) => {
+      return await apiRequest("POST", `/api/paper-trading/reset/${portfolioId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/paper-trading/portfolios"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/paper-trading/portfolio", selectedPortfolioId] });
+      toast({ title: "Portfolio reset to $10,000" });
+    },
+    onError: () => {
+      toast({ title: "Failed to reset portfolio", variant: "destructive" });
     },
   });
 
@@ -235,18 +260,51 @@ export default function PaperTrading() {
           <p className="text-muted-foreground">Practice crypto trading with virtual money</p>
         </div>
         {selectedPortfolioId && (
-          <Select value={selectedPortfolioId} onValueChange={setSelectedPortfolioId}>
-            <SelectTrigger className="w-[250px]" data-testid="select-portfolio">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {portfolios.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Select value={selectedPortfolioId} onValueChange={setSelectedPortfolioId}>
+              <SelectTrigger className="w-[250px]" data-testid="select-portfolio">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {portfolios.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="text-destructive border-destructive/50"
+                  data-testid="button-reset-portfolio"
+                >
+                  <RotateCcw className="mr-2 h-4 w-4" />
+                  Reset Portfolio
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Reset Portfolio?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will reset your portfolio to $10,000 and delete all trade history and holdings. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-destructive text-destructive-foreground"
+                    data-testid="button-confirm-reset"
+                    disabled={resetPortfolioMutation.isPending}
+                    onClick={() => resetPortfolioMutation.mutate(selectedPortfolioId)}
+                  >
+                    {resetPortfolioMutation.isPending ? "Resetting..." : "Reset Portfolio"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
         )}
       </div>
 

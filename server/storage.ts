@@ -203,6 +203,12 @@ export interface IStorage {
   getStudyBuddies(userId: string, courseId: string, limit: number): Promise<Array<{ user: User; stats: UserStats; completedLessons: number; progressMatch: number }>>;
   getUserPercentileRank(userId: string): Promise<{ percentile: number; rank: number; totalStudents: number; userXP: number }>;
   
+  // Recent activity feed
+  getUserRecentActivity(userId: string, limit?: number): Promise<Array<{ type: string; label: string; timestamp: Date }>>;
+  
+  // Paper trading reset
+  resetPaperTradingPortfolio(portfolioId: string, userId: string): Promise<void>;
+
   // Assessment operations
   getAssessmentsByCourse(courseId: string): Promise<Assessment[]>;
   getAssessmentById(assessmentId: string): Promise<Assessment | undefined>;
@@ -699,6 +705,99 @@ export class DatabaseStorage implements IStorage {
         });
       }
     }
+  }
+
+  async getUserRecentActivity(userId: string, limit: number = 8): Promise<Array<{ type: string; label: string; timestamp: Date }>> {
+    const activities: Array<{ type: string; label: string; timestamp: Date }> = [];
+
+    const completedLessons = await db
+      .select({
+        lessonTitle: lessons.title,
+        completedAt: lessonProgress.completedAt,
+      })
+      .from(lessonProgress)
+      .innerJoin(lessons, eq(lessonProgress.lessonId, lessons.id))
+      .where(and(eq(lessonProgress.userId, userId), eq(lessonProgress.isCompleted, true)))
+      .orderBy(desc(lessonProgress.completedAt))
+      .limit(limit);
+
+    for (const lp of completedLessons) {
+      if (lp.completedAt) {
+        activities.push({
+          type: 'lesson',
+          label: `Completed "${lp.lessonTitle}"`,
+          timestamp: lp.completedAt,
+        });
+      }
+    }
+
+    const recentQuizAttempts = await db
+      .select({
+        quizTitle: quizzes.title,
+        score: quizAttempts.score,
+        totalQuestions: quizAttempts.totalQuestions,
+        passed: quizAttempts.passed,
+        attemptedAt: quizAttempts.attemptedAt,
+      })
+      .from(quizAttempts)
+      .innerJoin(quizzes, eq(quizAttempts.quizId, quizzes.id))
+      .where(eq(quizAttempts.userId, userId))
+      .orderBy(desc(quizAttempts.attemptedAt))
+      .limit(limit);
+
+    for (const qa of recentQuizAttempts) {
+      const scorePercent = Math.round((qa.score / qa.totalQuestions) * 100);
+      activities.push({
+        type: 'quiz',
+        label: qa.passed ? `Passed "${qa.quizTitle}" (${scorePercent}%)` : `Attempted "${qa.quizTitle}" (${scorePercent}%)`,
+        timestamp: qa.attemptedAt,
+      });
+    }
+
+    const recentSubmissions = await db
+      .select({
+        assignmentTitle: assignments.title,
+        submittedAt: assignmentSubmissions.submittedAt,
+      })
+      .from(assignmentSubmissions)
+      .innerJoin(assignments, eq(assignmentSubmissions.assignmentId, assignments.id))
+      .where(eq(assignmentSubmissions.userId, userId))
+      .orderBy(desc(assignmentSubmissions.submittedAt))
+      .limit(limit);
+
+    for (const sub of recentSubmissions) {
+      activities.push({
+        type: 'assignment',
+        label: `Submitted "${sub.assignmentTitle}"`,
+        timestamp: sub.submittedAt,
+      });
+    }
+
+    activities.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+    return activities.slice(0, limit);
+  }
+
+  async resetPaperTradingPortfolio(portfolioId: string, userId: string): Promise<void> {
+    const portfolio = await db
+      .select()
+      .from(paperTradingPortfolios)
+      .where(and(eq(paperTradingPortfolios.id, portfolioId), eq(paperTradingPortfolios.userId, userId)))
+      .limit(1);
+
+    if (!portfolio.length) {
+      throw new Error("Portfolio not found");
+    }
+
+    await db.delete(paperTradingHoldings).where(eq(paperTradingHoldings.portfolioId, portfolioId));
+    await db.delete(paperTradingTransactions).where(eq(paperTradingTransactions.portfolioId, portfolioId));
+    await db.update(paperTradingPortfolios)
+      .set({
+        currentBalance: '10000',
+        totalValue: '10000',
+        returnPercentage: '0',
+        updatedAt: new Date(),
+      })
+      .where(eq(paperTradingPortfolios.id, portfolioId));
   }
 
   // Leaderboard operations

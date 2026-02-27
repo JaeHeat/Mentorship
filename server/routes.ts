@@ -469,6 +469,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       let xpInfo = null;
       if (validated.isCompleted) {
+        await storage.updateUserActivity(userId);
         const stats = await storage.getUserStats(userId);
         xpInfo = {
           xpAwarded: XP_REWARDS.LESSON_COMPLETE,
@@ -669,6 +670,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const attempt = await storage.createQuizAttempt(validated);
       
+      await storage.updateUserActivity(userId);
+      
       let xpInfo = null;
       if (validated.passed) {
         const scorePercentage = (validated.score / validated.totalQuestions) * 100;
@@ -864,6 +867,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const submission = await storage.createAssignmentSubmission(validated);
+      await storage.updateUserActivity(userId);
       res.status(201).json(submission);
     } catch (error: any) {
       console.error("Error submitting assignment:", error);
@@ -879,6 +883,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user assignments:", error);
       res.status(500).json({ message: "Failed to fetch assignments" });
+    }
+  });
+
+  // Recent activity feed
+  app.get('/api/activity/recent', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const activities = await storage.getUserRecentActivity(userId, 8);
+      res.json(activities);
+    } catch (error) {
+      console.error("Error fetching recent activity:", error);
+      res.status(500).json({ message: "Failed to fetch recent activity" });
     }
   });
 
@@ -2462,6 +2478,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching portfolio details:", error);
       res.status(500).json({ message: "Failed to fetch portfolio details" });
+    }
+  });
+
+  // Reset paper trading portfolio
+  app.post('/api/paper-trading/reset/:portfolioId', tradingLimiter, isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const portfolioId = req.params.portfolioId;
+      await storage.resetPaperTradingPortfolio(portfolioId, userId);
+      res.json({ message: "Portfolio reset to $10,000" });
+    } catch (error: any) {
+      console.error("Error resetting portfolio:", error);
+      res.status(400).json({ message: error.message || "Failed to reset portfolio" });
     }
   });
 

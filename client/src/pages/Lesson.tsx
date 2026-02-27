@@ -12,6 +12,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, useParams } from "wouter";
 import type { Lesson as LessonType, Chapter, LessonProgress } from "@shared/schema";
+import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 
 const quizQuestions = [
   {
@@ -172,6 +173,28 @@ export default function Lesson() {
       <DashboardHeader />
 
       <main className="max-w-7xl mx-auto px-8 py-12">
+        <div className="mb-4">
+          <Breadcrumb data-testid="breadcrumb-nav">
+            <BreadcrumbList className="text-sm text-muted-foreground">
+              <BreadcrumbItem>
+                <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); setLocation('/dashboard'); }} data-testid="breadcrumb-dashboard">Dashboard</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              {chapter && (
+                <>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); setLocation(`/chapters/${chapter.id}`); }} data-testid="breadcrumb-chapter">Week {chapter.weekNumber}: {chapter.title}</BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                </>
+              )}
+              <BreadcrumbItem>
+                <BreadcrumbPage>{lesson.title}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
+
         {/* Lesson Navigation */}
         <div className="flex items-center justify-between mb-8">
           {previousLesson ? (
