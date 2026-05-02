@@ -145,7 +145,7 @@ export default function HelpCenter() {
               <AccordionItem value="item-7" data-testid="faq-reset-portfolio">
                 <AccordionTrigger className="text-left">Can I reset my paper trading portfolio?</AccordionTrigger>
                 <AccordionContent className="text-muted-foreground">
-                  Currently, portfolios cannot be reset. This is intentional to encourage realistic trading practices and long-term thinking. Treat your virtual portfolio as if it were real money to maximize learning.
+                  Yes. On the Paper Trading page, use the "Reset Portfolio" button to start fresh with $10,000 virtual balance. You'll be asked to confirm before the reset takes effect, as this action cannot be undone. All previous trade history will be cleared.
                 </AccordionContent>
               </AccordionItem>
 

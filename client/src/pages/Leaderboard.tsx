@@ -3,9 +3,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import { Trophy, Zap, Target, Medal, Clock, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import { DashboardHeader } from "@/components/DashboardHeader";
 
 type LeaderboardUser = {
   user: {
@@ -86,7 +88,9 @@ export default function Leaderboard() {
   };
 
   return (
-    <div className="container max-w-6xl mx-auto p-6">
+    <div className="min-h-screen bg-background">
+      <DashboardHeader />
+      <div className="container max-w-6xl mx-auto p-6">
       <div className="mb-8">
         <h1 className="text-4xl font-bold mb-2" data-testid="heading-leaderboard">
           Leaderboard
@@ -301,6 +305,34 @@ export default function Leaderboard() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Your position callout – shown when current user isn't visible in the list */}
+      {xpLeaders && xpLeaders.length > 0 && !xpLeaders.some(e => e.user.id === user?.id) && (
+        <div className="mt-4" data-testid="section-your-position">
+          <Separator className="mb-4" />
+          <Card className="border-primary/30 bg-primary/5">
+            <CardContent className="py-4">
+              <div className="flex items-center gap-4">
+                <Avatar className="w-10 h-10">
+                  <AvatarImage src={user?.profileImageUrl || ""} />
+                  <AvatarFallback className="bg-primary/20 text-primary font-semibold">
+                    {user?.firstName?.[0]}{user?.lastName?.[0]}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                  <p className="font-semibold">
+                    {user?.firstName} {user?.lastName}
+                    <Badge variant="secondary" className="ml-2">You</Badge>
+                  </p>
+                  <p className="text-sm text-muted-foreground">Keep learning to climb the rankings</p>
+                </div>
+                <p className="text-sm text-muted-foreground text-right">Not yet ranked</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
     </div>
   );
 }

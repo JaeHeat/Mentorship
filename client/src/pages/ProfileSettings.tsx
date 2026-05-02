@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Upload, User, Camera } from "lucide-react";
+import { DashboardHeader } from "@/components/DashboardHeader";
 import type { User as UserType } from "@shared/schema";
 
 export default function ProfileSettings() {
@@ -113,8 +114,9 @@ export default function ProfileSettings() {
     : userProfile?.email?.[0]?.toUpperCase() || 'U';
 
   return (
-    <div className="min-h-screen bg-background p-6">
-      <div className="max-w-4xl mx-auto space-y-8">
+    <div className="min-h-screen bg-background">
+      <DashboardHeader />
+      <div className="max-w-4xl mx-auto p-6 space-y-8">
         <div>
           <h1 className="text-4xl font-serif font-bold text-gradient-orange mb-2">
             Profile Settings

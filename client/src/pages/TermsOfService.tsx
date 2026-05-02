@@ -18,7 +18,7 @@ export default function TermsOfService() {
         <Card>
           <CardHeader>
             <CardTitle className="text-3xl font-heading">Terms of Service</CardTitle>
-            <p className="text-sm text-muted-foreground">Last updated: November 2025</p>
+            <p className="text-sm text-muted-foreground">Last updated: May 2026</p>
           </CardHeader>
           <CardContent className="prose prose-neutral dark:prose-invert max-w-none space-y-6">
             <section>

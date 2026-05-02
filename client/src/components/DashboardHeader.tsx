@@ -132,7 +132,7 @@ export function DashboardHeader({ onMenuClick }: DashboardHeaderProps) {
                 </>
               ) : null}
               
-              <DropdownMenuItem data-testid="menu-item-settings">
+              <DropdownMenuItem onClick={() => setLocation('/profile')} data-testid="menu-item-settings">
                 <Settings className="mr-2 h-4 w-4" />
                 <span>Settings</span>
               </DropdownMenuItem>

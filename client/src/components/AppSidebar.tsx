@@ -31,6 +31,12 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 
+type WeeklyChallengeStatus = {
+  id: string;
+  isCompleted: boolean;
+  endsAt: string;
+} | null;
+
 const menuItems = [
   {
     title: "Dashboard",
@@ -99,6 +105,15 @@ export function AppSidebar() {
     enabled: !!user,
   });
 
+  // Check if weekly challenge is available and not yet completed
+  const { data: weeklyChallenge } = useQuery<WeeklyChallengeStatus>({
+    queryKey: ['/api/weekly-challenge'],
+    enabled: !!user,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const hasActiveChallenge = weeklyChallenge && !weeklyChallenge.isCompleted;
+
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     window.location.href = "/";
@@ -136,6 +151,12 @@ export function AppSidebar() {
                     }}>
                       <item.icon />
                       <span>{item.title}</span>
+                      {item.title === "Weekly Challenge" && hasActiveChallenge && (
+                        <span
+                          className="ml-auto flex h-2 w-2 rounded-full bg-primary animate-pulse"
+                          data-testid="indicator-challenge-available"
+                        />
+                      )}
                     </a>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

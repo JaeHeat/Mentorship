@@ -82,7 +82,7 @@ export default function EnrollmentSuccess() {
             </Button>
             <Button 
               variant="outline"
-              onClick={() => window.location.href = 'mailto:support@bitcoindaily.com'}
+              onClick={() => window.location.href = 'mailto:support@bitcoindailymentorship.com'}
               data-testid="button-contact-support"
             >
               Contact Support

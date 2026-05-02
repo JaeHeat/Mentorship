@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { CheckCircle2, Clock, FileText, Calendar, Lock, X, Sparkles, Send } from "lucide-react";
 import { format } from "date-fns";
 import { AssignmentRenderer } from "@/components/assignments/AssignmentRenderer";
+import { DashboardHeader } from "@/components/DashboardHeader";
 import type { Assignment, AssignmentSubmission, Chapter } from "@shared/schema";
 
 type AssignmentWithSubmission = Assignment & {
@@ -116,8 +117,9 @@ export default function Assignments() {
   }
 
   return (
-    <div className="min-h-screen bg-background p-6">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen bg-background">
+      <DashboardHeader />
+      <div className="max-w-7xl mx-auto p-6">
         <div className="mb-8">
           <h1 className="font-serif text-4xl md:text-5xl font-bold text-gradient-orange mb-3">
             Homework Assignments
